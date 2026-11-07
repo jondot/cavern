@@ -20,6 +20,27 @@ from shapely import affinity
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "maps")
 
+CLEARANCE = 40     # ship clearance radius (px): free space is eroded by this much
+COMFORT = 55       # informational: are pads still connected with roomier (110 px) passages?
+LIFT = 25          # a ship may rise this far off its pad before it needs full clearance
+POCKET_MAX = 400   # largest air piece (px^2) a ship can't sweep into before check_map complains
+CRATE_KINDS = ("parachute", "shield", "ammo", "missiles")
+
+
+def polys(g):
+    """Geometry -> list of its non-empty polygons."""
+    if g.is_empty:
+        return []
+    gs = list(g.geoms) if hasattr(g, "geoms") else [g]
+    return [x for x in gs if x.geom_type == "Polygon" and not x.is_empty]
+
+
+def reachable(free, seeds):
+    """Free space eroded by the ship clearance, keeping only the parts a seed (spawn point) touches."""
+    comps = polys(free.buffer(-CLEARANCE))
+    keep = [c for c in comps if any(c.distance(Point(x, y)) <= LIFT for x, y in seeds)]
+    return unary_union(keep), comps
+
 
 def noisy_line(pts, rng, wobble=40, step=60):
     """Densify a polyline and wobble it so tunnels look organic."""
@@ -99,6 +120,30 @@ def pad_json(p):
     return out
 
 
+def crate_json(c):
+    """Spec crate -> map crate. pos = bottom centre of the ~30 px crate, resting on rock."""
+    out = {"pos": list(c["pos"]), "kind": c["kind"]}
+    if "respawn" in c:
+        out["respawn"] = c["respawn"]
+    return out
+
+
+def crate(x, y, kind, **kw):
+    """Spec helper: a crate at (x, y). perch=r puts it on a floating boulder, else it sits on a small
+    rock ledge (ledge = width, plinth = depth) that merges into the floor when placed on one."""
+    return dict(pos=[x, y], kind=kind, **kw)
+
+
+def seal_pockets(solid, W, H, seeds):
+    """Turn air the ship can't get into (sealed bubbles, crevices narrower than its clearance) into rock,
+    so no level has a hole you can see but never reach."""
+    free = box(0, 0, W, H).difference(solid)
+    reach, _ = reachable(free, seeds)
+    left = free.difference(reach.buffer(CLEARANCE + 1, quad_segs=16))
+    fill = [g for g in polys(left) if g.area > 150]
+    return unary_union([solid] + fill) if fill else solid
+
+
 def build(spec):
     rng = np.random.default_rng(spec["seed"])
     W, H = spec["size"]
@@ -109,6 +154,8 @@ def build(spec):
     for c in spec.get("chambers", []):
         x, y, rx, ry = c
         open_parts.append(affinity.scale(Point(x, y).buffer(1, quad_segs=24), rx, ry))
+    for r in spec.get("rooms", []):          # boxy rooms (x0, y0, x1, y1), roughened like the rest
+        open_parts.append(box(*r))
     cave = unary_union(open_parts).intersection(box(60, 60, W - 60, H - 60))
     cave = roughen(cave.simplify(4), rng, spec.get("rough", 16))
 
@@ -117,6 +164,13 @@ def build(spec):
     for p in spec["pads"]:
         x, y = p["pos"]; w = p.get("width", 110)
         pad_rooms.append(box(x - w / 2 - 50, y - 150, x + w / 2 + 50, y))
+    for c in spec.get("crates", []):
+        x, y = c["pos"]
+        pad_rooms.append(box(x - 45, y - 100, x + 45, y))
+    for t in spec.get("extra_tunnels", []):   # added to older maps later; own rng keeps the rest unchanged
+        r2 = np.random.default_rng(spec["seed"] + 1000)
+        pad_rooms.append(roughen(noisy_line(t["path"], r2, t.get("wobble", 25)).buffer(t["width"] / 2, quad_segs=6)
+                                 .simplify(4), r2, spec.get("rough", 16)))
     cave = unary_union([cave] + pad_rooms)
 
     solid = frame.difference(cave)
@@ -127,7 +181,8 @@ def build(spec):
         islands.append(roughen(g, rng, r * 0.12, 18))
     # free-form rock (pillars, stalactites, walls): [(x, y), ...] outlines, lightly roughened
     for pts in spec.get("rocks", []):
-        islands.append(roughen(Polygon(pts).buffer(0), rng, spec.get("rock_rough", 10), 20))
+        g = pts if isinstance(pts, (Polygon, MultiPolygon)) else Polygon(pts).buffer(0)
+        islands.append(roughen(g, rng, spec.get("rock_rough", 10), 20))
     # "perch": r on a pad puts it on top of a floating boulder of radius r
     for p in spec["pads"]:
         if "perch" in p:
@@ -139,9 +194,25 @@ def build(spec):
         x, y = p["pos"]; w = p.get("width", 110)
         plinth = p.get("plinth", 40 + 0.9 * p["perch"] if "perch" in p else 260)
         islands.append(box(x - w / 2 - 12, y, x + w / 2 + 12, y + plinth))
+    # crates rest on a small ledge (or a floating boulder with perch=r)
+    for c in spec.get("crates", []):
+        x, y = c["pos"]
+        if "perch" in c:
+            r = c["perch"]
+            g = affinity.scale(Point(x, y + 0.75 * r).buffer(1, quad_segs=10), r * 1.1, r * 0.75)
+            g = roughen(g, np.random.default_rng(int(x * 7 + y)), r * 0.08, 18)
+            islands.append(g.intersection(box(x - 3 * r, y, x + 3 * r, y + 3 * r)))   # flat top under the crate
+        lw = c.get("ledge", 70)
+        islands.append(box(x - lw / 2, y, x + lw / 2, y + c.get("plinth", 40 if "perch" in c else 50)))
     if islands:
         solid = unary_union([solid] + islands)
+    # crates need their air even when they sit on a roughened rock (dune, pillar, bumper)
+    crate_air = [box(c["pos"][0] - 40, c["pos"][1] - 80, c["pos"][0] + 40, c["pos"][1]) for c in spec.get("crates", [])]
+    if crate_air:
+        solid = solid.difference(unary_union(crate_air))
     solid = solid.simplify(1.5)
+    seeds = [(p["pos"][0], p["pos"][1] - 30) for p in spec["pads"]]
+    solid = seal_pockets(solid, W, H, seeds)
 
     edges = []
     for g in (solid.geoms if hasattr(solid, "geoms") else [solid]):
@@ -176,6 +247,7 @@ def build(spec):
         "size": [W, H],
         "physics": spec["physics"],
         "pads": [pad_json(p) for p in spec["pads"]],
+        **({"crates": [crate_json(c) for c in spec["crates"]]} if spec.get("crates") else {}),
         "solids": solids,
         "edges": edges,
     }
@@ -183,7 +255,7 @@ def build(spec):
 
 SPECS = [
     {
-        "id": "twin-caverns", "version": 2, "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
+        "id": "twin-caverns", "version": 3, "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
         "description": "Two home caves joined by a winding gallery. The classic duel.",
         "size": [2600, 1700],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -195,6 +267,7 @@ SPECS = [
         ],
         "chambers": [(1300, 1000, 300, 160)],
         "islands": [(1050, 980, 90), (1560, 980, 90)],
+        "crates": [crate(1260, 1492, "shield"), crate(1100, 382, "parachute")],
         "pads": [
             {"pos": [350, 1420], "width": 120, "home": 0},
             {"pos": [2250, 1420], "width": 120, "home": 1},
@@ -206,7 +279,7 @@ SPECS = [
         ],
     },
     {
-        "id": "the-shaft", "version": 2, "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
+        "id": "the-shaft", "version": 3, "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
         "description": "A deep vertical mine. Fuel is tight, gravity is not your friend.",
         "size": [1800, 3400],
         "physics": {"gravity": 175, "linear_damp": 0.1},
@@ -217,8 +290,13 @@ SPECS = [
             {"path": [(820, 2300), (400, 2600), (350, 3000)], "width": 190},
             {"path": [(900, 250), (1400, 400), (1450, 800)], "width": 190},
         ],
+        "extra_tunnels": [   # v3: side shafts so the mine has loops, not just dead-end branches
+            {"path": [(420, 1560), (480, 2000), (380, 2650)], "width": 170},
+            {"path": [(1500, 720), (1650, 900), (1650, 1400), (1520, 2250)], "width": 170},
+        ],
         "chambers": [(900, 3000, 320, 160), (900, 260, 260, 140)],
         "islands": [(900, 1250, 70), (900, 2650, 80)],
+        "crates": [crate(1050, 390, "parachute"), crate(900, 1900, "shield", perch=55)],
         "pads": [
             {"pos": [300, 1700], "width": 110, "home": 0},
             {"pos": [1500, 2400], "width": 110, "home": 1},
@@ -230,7 +308,7 @@ SPECS = [
         ],
     },
     {
-        "id": "crossroads", "version": 2, "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
+        "id": "crossroads", "version": 3, "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
         "description": "Four corners, one central hall full of rocks. Built for four.",
         "size": [3200, 2200],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -245,6 +323,7 @@ SPECS = [
         ],
         "chambers": [(1600, 1100, 480, 330)],
         "islands": [(1450, 1050, 70), (1760, 1180, 80), (1600, 920, 45)],
+        "crates": [crate(1300, 364, "shield"), crate(1900, 307, "missiles")],
         "pads": [
             {"pos": [450, 560], "width": 110, "home": 0},
             {"pos": [2750, 1860], "width": 110, "home": 1},
@@ -256,7 +335,7 @@ SPECS = [
         ],
     },
     {
-        "id": "low-g-arena", "version": 2, "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
+        "id": "low-g-arena", "version": 3, "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
         "description": "A wide moon cavern. Floaty flight, long ballistic arcs.",
         "size": [2800, 1500],
         "physics": {"gravity": 60, "linear_damp": 0.04},
@@ -265,6 +344,7 @@ SPECS = [
         ],
         "chambers": [(1400, 800, 900, 450)],
         "islands": [(900, 800, 110), (1900, 800, 110), (1400, 1050, 70), (1400, 500, 60)],
+        "crates": [crate(1400, 1005, "shield"), crate(600, 1191, "missiles")],
         "pads": [
             {"pos": [300, 1300], "width": 120, "home": 0},
             {"pos": [2500, 1300], "width": 120, "home": 1},
@@ -276,7 +356,7 @@ SPECS = [
         ],
     },
     {
-        "id": "paper-folds", "version": 1, "name": "Paper Folds", "style": "papercraft", "seed": 42, "players": [2, 4],
+        "id": "paper-folds", "version": 2, "name": "Paper Folds", "style": "papercraft", "seed": 42, "players": [2, 4],
         "description": "Two long folds joined by three chutes. Ammo up top, missiles down in the basin.",
         "size": [3000, 1800],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -289,6 +369,7 @@ SPECS = [
         ],
         "chambers": [(1500, 900, 320, 210)],
         "islands": [(1500, 930, 85)],
+        "crates": [crate(1250, 566, "parachute"), crate(1750, 1440, "shield")],
         "pads": [
             {"pos": [560, 500], "width": 110, "home": 0},
             {"pos": [2440, 500], "width": 110, "home": 1},
@@ -301,7 +382,7 @@ SPECS = [
         ],
     },
     {
-        "id": "reactor", "version": 1, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
+        "id": "reactor", "version": 2, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
         "description": "A ring around a sealed core. The missile depot sits in the core; get in and out alive.",
         "size": [2800, 2600],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -316,6 +397,7 @@ SPECS = [
             {"path": [(2000, 1900), (2370, 2170)], "width": 190, "wobble": 15},
         ],
         "chambers": [(1400, 1300, 270, 200)],
+        "crates": [crate(850, 1360, "shield"), crate(1950, 1360, "missiles")],
         "pads": [
             {"pos": [420, 520], "width": 110, "home": 0},
             {"pos": [2380, 2260], "width": 110, "home": 1},
@@ -345,7 +427,7 @@ def ceiling_pillar(x, bottom, w, base=0):
 # Levels 7-16: each one is a route network (chambers + tunnels with loops), checked by check_map().
 SPECS += [
     {
-        "id": "worm-burrow", "version": 1, "name": "Wiggly Worm Burrow", "style": "papercraft", "seed": 101,
+        "id": "worm-burrow", "version": 2, "name": "Wiggly Worm Burrow", "style": "papercraft", "seed": 101,
         "players": [2, 4],
         "description": "Zoom along two long wiggly burrows and loop round to surprise your friends.",
         "size": [3400, 1600],
@@ -359,6 +441,7 @@ SPECS += [
         ],
         "chambers": [(330, 1180, 230, 150), (3070, 1180, 230, 150), (360, 420, 230, 140), (3040, 420, 230, 140),
                      (1700, 820, 290, 170), (1000, 1230, 180, 120), (2400, 430, 180, 120)],
+        "crates": [crate(1700, 1290, "shield"), crate(1250, 514, "parachute")],
         "pads": [
             {"pos": [330, 1300], "width": 120, "home": 0},
             {"pos": [3070, 1300], "width": 120, "home": 1},
@@ -371,7 +454,7 @@ SPECS += [
         ],
     },
     {
-        "id": "crystal-racetrack", "version": 1, "name": "Crystal Racetrack", "style": "luminara", "seed": 102,
+        "id": "crystal-racetrack", "version": 2, "name": "Crystal Racetrack", "style": "luminara", "seed": 102,
         "players": [2, 4],
         "description": "Race round the glowing loop and ambush your friends from the middle shortcut.",
         "size": [3200, 2000],
@@ -383,6 +466,7 @@ SPECS += [
         "chambers": [(350, 1000, 200, 170), (2850, 1000, 200, 170), (1600, 1680, 300, 140), (1600, 320, 300, 140),
                      (1600, 1000, 280, 170), (900, 1560, 190, 130), (2300, 1560, 190, 130),
                      (900, 440, 190, 130), (2300, 440, 190, 130)],
+        "crates": [crate(350, 1274, "shield"), crate(2850, 1334, "shield")],
         "pads": [
             {"pos": [900, 1670], "width": 120, "home": 0},
             {"pos": [2300, 1670], "width": 120, "home": 1},
@@ -394,7 +478,7 @@ SPECS += [
         ],
     },
     {
-        "id": "beanstalk-tower", "version": 1, "name": "Beanstalk Tower", "style": "steel-abyss", "seed": 103,
+        "id": "beanstalk-tower", "version": 2, "name": "Beanstalk Tower", "style": "steel-abyss", "seed": 103,
         "players": [2, 4],
         "description": "Climb the giant tower ledge by ledge and grab fuel on the way up.",
         "size": [1900, 3400],
@@ -413,6 +497,7 @@ SPECS += [
         ],
         "chambers": [(950, 330, 420, 170), (950, 3080, 460, 170),
                      (560, 2800, 170, 120), (1340, 1200, 170, 120), (560, 650, 170, 120), (1340, 2250, 170, 120)],
+        "crates": [crate(950, 700, "parachute", perch=50), crate(950, 2000, "shield", perch=50)],
         "pads": [
             {"pos": [560, 2910], "width": 110, "home": 0, "plinth": 90},
             {"pos": [1340, 1310], "width": 110, "home": 1},
@@ -426,7 +511,7 @@ SPECS += [
         ],
     },
     {
-        "id": "shadow-maze", "version": 1, "name": "Shadow Twins Maze", "style": "umbra", "seed": 104,
+        "id": "shadow-maze", "version": 2, "name": "Shadow Twins Maze", "style": "umbra", "seed": 104,
         "players": [2, 4],
         "description": "Two spooky mazes side by side; find the two secret ways across.",
         "size": [3000, 2200],
@@ -453,6 +538,7 @@ SPECS += [
         "chambers": [(350, 1750, 170, 130), (2650, 1750, 170, 130), (370, 450, 200, 130), (2630, 450, 200, 130),
                      (800, 1100, 170, 120), (2200, 1750, 170, 120), (1500, 450, 230, 130), (1500, 1750, 260, 140),
                      (800, 450, 120, 100), (1250, 1100, 120, 100), (1750, 1100, 120, 100), (2200, 450, 120, 100)],
+        "crates": [crate(800, 1810, "shield"), crate(2200, 520, "shield")],
         "pads": [
             {"pos": [350, 1860], "width": 120, "home": 0},
             {"pos": [2650, 1860], "width": 120, "home": 1},
@@ -465,7 +551,7 @@ SPECS += [
         ],
     },
     {
-        "id": "moon-park", "version": 1, "name": "Bouncy Moon Park", "style": "voxel-storm", "seed": 105,
+        "id": "moon-park", "version": 2, "name": "Bouncy Moon Park", "style": "voxel-storm", "seed": 105,
         "players": [2, 4],
         "description": "Float between tall moon pillars where everything drifts slowly.",
         "size": [3200, 1900],
@@ -479,6 +565,7 @@ SPECS += [
                   floor_pillar(1600, 1350, 230, 1900),
                   ceiling_pillar(1250, 680, 170), ceiling_pillar(1950, 680, 170)],
         "islands": [(520, 900, 110), (2680, 900, 110)],
+        "crates": [crate(520, 828, "shield"), crate(2680, 818, "missiles")],
         "pads": [
             {"pos": [350, 1740], "width": 120, "home": 0},
             {"pos": [2850, 1740], "width": 120, "home": 1},
@@ -491,7 +578,7 @@ SPECS += [
         ],
     },
     {
-        "id": "zigzag-slide", "version": 1, "name": "Zig-Zag Slide", "style": "papercraft", "seed": 106,
+        "id": "zigzag-slide", "version": 2, "name": "Zig-Zag Slide", "style": "papercraft", "seed": 106,
         "players": [2, 4],
         "description": "Swoop down the zig-zag slide and zip back up the shortcut shaft.",
         "size": [2200, 3400],
@@ -503,6 +590,7 @@ SPECS += [
         ],
         "chambers": [(330, 320, 230, 150), (1870, 750, 230, 150), (330, 1250, 230, 150), (1870, 1750, 230, 150),
                      (330, 2250, 230, 150), (1870, 2750, 230, 150), (600, 3150, 380, 150)],
+        "crates": [crate(1100, 3095, "shield"), crate(800, 520, "parachute")],
         "pads": [
             {"pos": [250, 450], "width": 110, "home": 0, "plinth": 120},
             {"pos": [1950, 880], "width": 110, "home": 1, "plinth": 120},
@@ -515,7 +603,7 @@ SPECS += [
         ],
     },
     {
-        "id": "star-hourglass", "version": 1, "name": "Starry Hourglass", "style": "luminara", "seed": 107,
+        "id": "star-hourglass", "version": 2, "name": "Starry Hourglass", "style": "luminara", "seed": 107,
         "players": [2, 4],
         "description": "Two big glowing caves joined by a skinny middle and two secret side paths.",
         "size": [2600, 3200],
@@ -526,6 +614,7 @@ SPECS += [
             {"path": [(2080, 1150), (2370, 1600), (2080, 2050)], "width": 165, "wobble": 25},
         ],
         "chambers": [(1300, 850, 1000, 560), (1300, 2350, 1000, 560)],
+        "crates": [crate(300, 1591, "shield"), crate(2300, 1600, "shield")],
         "pads": [
             {"pos": [800, 1320], "width": 120, "home": 0},
             {"pos": [1800, 1320], "width": 120, "home": 1},
@@ -537,7 +626,7 @@ SPECS += [
         ],
     },
     {
-        "id": "spider-hub", "version": 1, "name": "Spider Hub", "style": "steel-abyss", "seed": 108,
+        "id": "spider-hub", "version": 2, "name": "Spider Hub", "style": "steel-abyss", "seed": 108,
         "players": [2, 4],
         "description": "Four tunnels meet in a giant hub, with an outer ring for sneaky flanking.",
         "size": [2800, 2800],
@@ -552,6 +641,7 @@ SPECS += [
         "chambers": [(1400, 1400, 380, 300), (1400, 380, 280, 150), (1400, 2420, 280, 150),
                      (380, 1400, 220, 170), (2420, 1400, 220, 170),
                      (679, 679, 170, 130), (2121, 679, 170, 130), (679, 2121, 170, 130), (2121, 2121, 170, 130)],
+        "crates": [crate(1400, 1700, "shield"), crate(1600, 520, "parachute")],
         "pads": [
             {"pos": [560, 1560], "width": 110, "home": 0, "plinth": 120},
             {"pos": [2240, 1560], "width": 110, "home": 1, "plinth": 120},
@@ -565,7 +655,7 @@ SPECS += [
         ],
     },
     {
-        "id": "cheese-cave", "version": 1, "name": "Cheese Cave", "style": "voxel-storm", "seed": 109,
+        "id": "cheese-cave", "version": 2, "name": "Cheese Cave", "style": "voxel-storm", "seed": 109,
         "players": [2, 4],
         "description": "A cave full of holes and floating rocks to dodge round and hide behind.",
         "size": [3200, 2200],
@@ -575,6 +665,7 @@ SPECS += [
                      (1600, 1100, 800, 600)],
         "islands": [(1150, 430, 115), (1600, 680, 170), (2050, 430, 115),
                     (1350, 1720, 95), (1850, 1720, 95), (330, 1250, 100), (2870, 1250, 100)],
+        "crates": [crate(2050, 373, "shield"), crate(1150, 353, "parachute")],
         "pads": [
             {"pos": [400, 2000], "width": 120, "home": 0},
             {"pos": [2800, 2000], "width": 120, "home": 1},
@@ -588,7 +679,7 @@ SPECS += [
         ],
     },
     {
-        "id": "keyhole-duel", "version": 1, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
+        "id": "keyhole-duel", "version": 2, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
         "players": [2, 2],
         "description": "A two-pilot duel where the quick way through is a tiny keyhole in the wall.",
         "size": [2400, 1800],
@@ -602,6 +693,7 @@ SPECS += [
         "rocks": [[(1140, 350), (1260, 350), (1250, 820), (1150, 820)],
                   [(1150, 965), (1250, 965), (1260, 1450), (1140, 1450)]],
         "rock_rough": 7,
+        "crates": [crate(1200, 965, "shield")],
         "pads": [
             {"pos": [330, 1440], "width": 120, "home": 0},
             {"pos": [2070, 1440], "width": 120, "home": 1},
@@ -614,9 +706,473 @@ SPECS += [
 ]
 
 
-CLEARANCE = 40     # ship clearance radius (px): free space is eroded by this much
-COMFORT = 55       # informational: are pads still connected with roomier (110 px) passages?
-LIFT = 25          # a ship may rise this far off its pad before it needs full clearance
+
+def rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def circle(x, y, r, n=20):
+    return [(x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def spiral(cx, cy, r0, dr, t1, step=0.12):
+    """Spiral centre-line winding inwards: radius r0 - dr*t, angle t (clockwise on screen)."""
+    pts, t = [], 0.0
+    while t <= t1:
+        r = r0 - dr * t
+        pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
+        t += step
+    return pts
+
+
+def mirror(pts, W):
+    return [(W - x, y) for x, y in pts]
+
+
+# The hill in King of the Hill, with a low tunnel bored through its foot.
+_HILL = Polygon([(760, 1900), (1385, 880), (1615, 880), (2240, 1900)]).difference(
+    LineString([(820, 1790), (1500, 1755), (2180, 1790)]).buffer(88))
+
+_SNAIL = spiral(1400, 1400, 1180, 60, 16.0)
+
+# Levels 17-32: one clear idea ("sting") per level, stated in its description.
+SPECS += [
+    {
+        "id": "king-hill", "version": 1, "name": "King of the Hill", "style": "steel-abyss", "seed": 201,
+        "players": [2, 4],
+        "description": "The only missile depot is on top of the hill. Grab the shield and hold the peak!",
+        "size": [3000, 2000],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(250, 1720), (1500, 1740), (2750, 1720)], "width": 320, "wobble": 20},
+        ],
+        "chambers": [(1500, 1080, 1380, 820)],
+        "rocks": [_HILL, rect(60, 1150, 480, 1250), rect(2520, 1150, 2940, 1250)],
+        "crates": [crate(1500, 560, "shield", perch=45), crate(440, 1150, "parachute"),
+                   crate(2560, 1150, "parachute")],
+        "pads": [
+            {"pos": [350, 1880], "width": 120, "home": 0},
+            {"pos": [2650, 1880], "width": 120, "home": 1},
+            {"pos": [280, 1150], "width": 110, "home": 2, "plinth": 60},
+            {"pos": [2720, 1150], "width": 110, "home": 3, "plinth": 60},
+            {"pos": [1500, 880], "width": 120, "kind": "missiles", "stock": 3, "plinth": 60},
+            {"pos": [1500, 1843], "width": 110, "kind": "fuel", "plinth": 60},
+            {"pos": [1010, 1460], "width": 100, "kind": "ammo"},
+            {"pos": [1990, 1460], "width": 100, "kind": "ammo"},
+        ],
+    },
+    {
+        "id": "chimney-race", "version": 1, "name": "Chimney Race", "style": "luminara", "seed": 202,
+        "players": [2, 4],
+        "description": "Everyone starts at the bottom. Race up the twin chimneys to the shield and missiles at the top!",
+        "size": [2000, 3400],
+        "physics": {"gravity": 160, "linear_damp": 0.1},
+        "tunnels": [
+            {"path": [(600, 3100), (600, 450)], "width": 210, "wobble": 20},
+            {"path": [(1400, 3100), (1400, 450)], "width": 210, "wobble": 20},
+            {"path": [(600, 2300), (1400, 2300)], "width": 160, "wobble": 15},
+            {"path": [(600, 1500), (1400, 1500)], "width": 160, "wobble": 15},
+            {"path": [(600, 1900), (300, 1900)], "width": 160, "wobble": 15},
+            {"path": [(1400, 1100), (1700, 1100)], "width": 160, "wobble": 15},
+        ],
+        "chambers": [(1000, 380, 540, 210), (1000, 3070, 780, 230), (290, 1910, 170, 130), (1710, 1110, 170, 130)],
+        "crates": [crate(790, 560, "shield"), crate(1210, 560, "parachute"), crate(1000, 1580, "missiles")],
+        "pads": [
+            {"pos": [420, 3270], "width": 110, "home": 0},
+            {"pos": [1580, 3270], "width": 110, "home": 1},
+            {"pos": [720, 3270], "width": 110, "home": 2},
+            {"pos": [1280, 3270], "width": 110, "home": 3},
+            {"pos": [1000, 3270], "width": 110, "kind": "ammo"},
+            {"pos": [290, 2030], "width": 110, "kind": "fuel", "plinth": 80},
+            {"pos": [1710, 1230], "width": 110, "kind": "fuel", "plinth": 80},
+            {"pos": [1000, 585], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "sky-plunge", "version": 1, "name": "Parachute Plunge", "style": "luminara", "seed": 203,
+        "players": [2, 4],
+        "description": "Grab a parachute and jump into the giant pit. Heavy gravity makes the climb back a real fight!",
+        "size": [2400, 3400],
+        "physics": {"gravity": 190, "linear_damp": 0.08},
+        "tunnels": [
+            {"path": [(200, 500), (1200, 520), (2200, 500)], "width": 260, "wobble": 25},
+            {"path": [(1200, 520), (1200, 1000)], "width": 420, "wobble": 10},
+            {"path": [(190, 560), (150, 1500), (250, 2400), (560, 3060)], "width": 170, "wobble": 30},
+            {"path": [(2210, 560), (2250, 1500), (2150, 2400), (1840, 3060)], "width": 170, "wobble": 30},
+            {"path": [(560, 3060), (1840, 3060)], "width": 260, "wobble": 15},
+        ],
+        "chambers": [(1200, 1950, 650, 1150)],
+        "crates": [crate(880, 640, "parachute"), crate(1520, 640, "parachute"), crate(1200, 3190, "shield")],
+        "pads": [
+            {"pos": [380, 630], "width": 110, "home": 0, "plinth": 120},
+            {"pos": [2020, 630], "width": 110, "home": 1, "plinth": 120},
+            {"pos": [700, 3190], "width": 110, "home": 2},
+            {"pos": [1700, 3190], "width": 110, "home": 3},
+            {"pos": [960, 3190], "width": 110, "kind": "fuel"},
+            {"pos": [1440, 3190], "width": 110, "kind": "missiles", "stock": 3},
+            {"pos": [880, 1750], "width": 100, "kind": "ammo", "perch": 80},
+            {"pos": [1520, 2350], "width": 100, "kind": "ammo", "perch": 80},
+        ],
+    },
+    {
+        "id": "treasure-vault", "version": 1, "name": "Treasure Vault", "style": "steel-abyss", "seed": 204,
+        "players": [2, 4],
+        "description": "All the goodies are locked in the vault behind one skinny door. Get in, grab them, get out!",
+        "size": [3000, 2200],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "rough": 14,
+        "tunnels": [
+            {"path": [(350, 420), (1500, 400), (2650, 420)], "width": 240, "wobble": 25},
+            {"path": [(350, 1830), (1500, 1850), (2650, 1830)], "width": 260, "wobble": 25},
+            {"path": [(350, 420), (350, 1830)], "width": 230, "wobble": 30},
+            {"path": [(2650, 420), (2650, 1830)], "width": 230, "wobble": 30},
+        ],
+        "rooms": [(1425, 480, 1575, 820)],
+        "chambers": [(1500, 1130, 560, 350)],
+        "crates": [crate(1180, 1410, "shield"), crate(1820, 1410, "missiles"),
+                   crate(1240, 1060, "ammo", perch=40), crate(1760, 1060, "missiles", perch=40)],
+        "pads": [
+            {"pos": [470, 1960], "width": 120, "home": 0},
+            {"pos": [2530, 1960], "width": 120, "home": 1},
+            {"pos": [560, 540], "width": 110, "home": 2},
+            {"pos": [2440, 540], "width": 110, "home": 3},
+            {"pos": [1000, 1975], "width": 110, "kind": "fuel"},
+            {"pos": [2000, 1975], "width": 110, "kind": "ammo"},
+            {"pos": [1500, 1475], "width": 120, "kind": "missiles", "stock": 4},
+        ],
+    },
+    {
+        "id": "figure-eight", "version": 1, "name": "Figure-Eight Rally", "style": "voxel-storm", "seed": 205,
+        "players": [2, 4],
+        "description": "Two racing loops cross in the middle, and the only fuel is right at the crazy crossing!",
+        "size": [3200, 1900],
+        "physics": {"gravity": 120, "linear_damp": 0.06},
+        "tunnels": [
+            {"path": loop_path(950, 950, 650, 600, 32), "width": 230, "wobble": 15},
+            {"path": loop_path(2250, 950, 650, 600, 32), "width": 230, "wobble": 15},
+        ],
+        "chambers": [(1600, 950, 260, 230)],
+        "crates": [crate(1300, 1570, "shield"), crate(1900, 1570, "shield")],
+        "pads": [
+            {"pos": [950, 1665], "width": 120, "home": 0},
+            {"pos": [2250, 1665], "width": 120, "home": 1},
+            {"pos": [950, 465], "width": 110, "home": 2, "plinth": 120},
+            {"pos": [2250, 465], "width": 110, "home": 3, "plinth": 120},
+            {"pos": [1600, 1175], "width": 120, "kind": "fuel", "plinth": 60},
+            {"pos": [560, 1525], "width": 110, "kind": "ammo"},
+            {"pos": [2640, 1525], "width": 110, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "sky-islands", "version": 1, "name": "Floating Islands", "style": "luminara", "seed": 206,
+        "players": [2, 4],
+        "description": "Every pad is its own floating island. Hop from island to island over the deep drop!",
+        "size": [3200, 2200],
+        "physics": {"gravity": 100, "linear_damp": 0.08},
+        "tunnels": [],
+        "chambers": [(1600, 1100, 1520, 1020)],
+        "crates": [crate(1600, 1010, "shield", perch=50), crate(1100, 520, "parachute", perch=45),
+                   crate(2100, 520, "parachute", perch=45)],
+        "pads": [
+            {"pos": [560, 1600], "width": 120, "home": 0, "perch": 110},
+            {"pos": [2640, 1600], "width": 120, "home": 1, "perch": 110},
+            {"pos": [700, 800], "width": 110, "home": 2, "perch": 100},
+            {"pos": [2500, 800], "width": 110, "home": 3, "perch": 100},
+            {"pos": [1600, 1520], "width": 120, "kind": "fuel", "perch": 130},
+            {"pos": [1100, 1200], "width": 100, "kind": "ammo", "perch": 90},
+            {"pos": [2100, 1200], "width": 100, "kind": "ammo", "perch": 90},
+            {"pos": [1600, 640], "width": 110, "kind": "missiles", "stock": 3, "perch": 100},
+        ],
+    },
+    {
+        "id": "fuel-desert", "version": 1, "name": "Thirsty Desert", "style": "papercraft", "seed": 207,
+        "players": [2, 4],
+        "description": "A long, long desert with one oasis in the middle: the only fuel stop, and the missiles too.",
+        "size": [3400, 1600],
+        "physics": {"gravity": 165, "linear_damp": 0.1},
+        "tunnels": [
+            {"path": [(300, 300), (1100, 260), (1700, 300), (2300, 260), (3100, 300)], "width": 160, "wobble": 20},
+            {"path": [(300, 300), (300, 800)], "width": 180, "wobble": 15},
+            {"path": [(3100, 300), (3100, 800)], "width": 180, "wobble": 15},
+            {"path": [(1700, 300), (1700, 620)], "width": 160, "wobble": 10},
+        ],
+        "chambers": [(1700, 860, 1600, 420), (1700, 1240, 320, 190)],
+        "rocks": [[(620, 1400), (840, 1060), (960, 1060), (1180, 1400)],
+                  [(2220, 1400), (2440, 1060), (2560, 1060), (2780, 1400)]],
+        "crates": [crate(900, 1060, "shield"), crate(2500, 1060, "shield"), crate(1700, 380, "ammo")],
+        "pads": [
+            {"pos": [330, 1080], "width": 110, "home": 0},
+            {"pos": [3070, 1080], "width": 110, "home": 1},
+            {"pos": [520, 1170], "width": 110, "home": 2},
+            {"pos": [2880, 1170], "width": 110, "home": 3},
+            {"pos": [1590, 1420], "width": 110, "kind": "fuel"},
+            {"pos": [1810, 1420], "width": 110, "kind": "missiles", "stock": 3},
+            {"pos": [1100, 350], "width": 110, "kind": "ammo", "plinth": 100},
+            {"pos": [2300, 350], "width": 110, "kind": "ammo", "plinth": 100},
+        ],
+    },
+    {
+        "id": "pinball-palace", "version": 1, "name": "Pinball Palace", "style": "voxel-storm", "seed": 208,
+        "players": [2, 4],
+        "description": "Weave through a field of round bumpers on slippery air. The prizes sit on top of the bumpers!",
+        "size": [2800, 2200],
+        "physics": {"gravity": 120, "linear_damp": 0.02},
+        "tunnels": [],
+        "chambers": [(1400, 1100, 1330, 1030)],
+        "rock_rough": 6,
+        "rocks": [circle(x, y, 70) for y, xs in ((650, (800, 1100, 1700, 2000)),
+                                                  (950, (650, 950, 1250, 1550, 1850, 2150)),
+                                                  (1250, (800, 1100, 1400, 1700, 2000)),
+                                                  (1550, (950, 1250, 1550, 1850)))
+                  for x in xs],
+        "crates": [crate(1100, 580, "shield"), crate(1700, 580, "shield"), crate(1400, 1180, "missiles"),
+                   crate(950, 1480, "ammo"), crate(1850, 1480, "parachute")],
+        "pads": [
+            {"pos": [380, 1800], "width": 120, "home": 0},
+            {"pos": [2420, 1800], "width": 120, "home": 1},
+            {"pos": [300, 700], "width": 110, "home": 2, "plinth": 60},
+            {"pos": [2500, 700], "width": 110, "home": 3, "plinth": 60},
+            {"pos": [1400, 2090], "width": 120, "kind": "fuel"},
+            {"pos": [760, 1975], "width": 110, "kind": "ammo"},
+            {"pos": [2040, 1975], "width": 110, "kind": "ammo"},
+            {"pos": [1400, 400], "width": 100, "kind": "missiles", "stock": 3, "perch": 70},
+        ],
+    },
+    {
+        "id": "heavy-mine", "version": 1, "name": "Heavy Metal Mine", "style": "steel-abyss", "seed": 209,
+        "players": [2, 4],
+        "description": "Super heavy gravity! Hop floor to floor, fuel up often, and grab a parachute for the big drop.",
+        "size": [2600, 2600],
+        "physics": {"gravity": 250, "linear_damp": 0.18},
+        "tunnels": [
+            {"path": [(300, 450), (2300, 450)], "width": 210, "wobble": 20},
+            {"path": [(300, 1050), (2300, 1050)], "width": 210, "wobble": 20},
+            {"path": [(300, 1650), (2300, 1650)], "width": 210, "wobble": 20},
+            {"path": [(300, 2250), (2300, 2250)], "width": 210, "wobble": 20},
+            {"path": [(380, 450), (380, 1050)], "width": 170, "wobble": 15},
+            {"path": [(2220, 1050), (2220, 1650)], "width": 170, "wobble": 15},
+            {"path": [(380, 1650), (380, 2250)], "width": 170, "wobble": 15},
+            {"path": [(2220, 450), (2220, 1050)], "width": 170, "wobble": 15},
+            {"path": [(1300, 450), (1300, 2250)], "width": 175, "wobble": 15},
+        ],
+        "chambers": [],
+        "crates": [crate(1050, 555, "parachute"), crate(1550, 555, "parachute"), crate(1560, 1755, "shield")],
+        "pads": [
+            {"pos": [800, 2355], "width": 110, "home": 0},
+            {"pos": [1800, 2355], "width": 110, "home": 1},
+            {"pos": [760, 555], "width": 110, "home": 2},
+            {"pos": [1840, 555], "width": 110, "home": 3},
+            {"pos": [1800, 1155], "width": 110, "kind": "fuel"},
+            {"pos": [800, 1755], "width": 110, "kind": "fuel"},
+            {"pos": [800, 1155], "width": 110, "kind": "ammo"},
+            {"pos": [1840, 1755], "width": 110, "kind": "ammo"},
+            {"pos": [1300, 2355], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "space-station", "version": 1, "name": "Space Station Zero", "style": "voxel-storm", "seed": 210,
+        "players": [2, 4],
+        "description": "Almost no gravity! Drift through the boxy rooms and corridors of a quiet space station.",
+        "size": [3000, 2400],
+        "physics": {"gravity": 35, "linear_damp": 0.02},
+        "rough": 6,
+        "tunnels": [],
+        "rooms": [
+            (1150, 950, 1850, 1450),                                  # hub
+            (300, 300, 800, 650), (2200, 300, 2700, 650),             # top pods
+            (300, 1750, 800, 2100), (2200, 1750, 2700, 2100),         # bottom pods
+            (1300, 250, 1700, 550), (1300, 1850, 1700, 2150),         # top / bottom modules
+            (800, 390, 1300, 550), (1700, 390, 2200, 550),            # top corridors
+            (800, 1900, 1300, 2060), (1700, 1900, 2200, 2060),        # bottom corridors
+            (320, 650, 480, 1750), (2520, 650, 2680, 1750),           # side corridors
+            (1330, 550, 1470, 950), (1330, 1450, 1470, 1850),         # hub links
+            (480, 1120, 1150, 1280), (1850, 1120, 2520, 1280),        # hub spokes
+        ],
+        "crates": [crate(1500, 1200, "shield", perch=50), crate(900, 1280, "missiles"), crate(2100, 1280, "ammo")],
+        "pads": [
+            {"pos": [650, 2100], "width": 110, "home": 0},
+            {"pos": [2350, 2100], "width": 110, "home": 1},
+            {"pos": [650, 650], "width": 110, "home": 2},
+            {"pos": [2350, 650], "width": 110, "home": 3},
+            {"pos": [1280, 1450], "width": 110, "kind": "fuel"},
+            {"pos": [1720, 1450], "width": 110, "kind": "fuel"},
+            {"pos": [1600, 550], "width": 100, "kind": "missiles", "stock": 3},
+            {"pos": [1580, 2150], "width": 110, "kind": "ammo"},
+        ],
+    },
+    {
+        "id": "snail-shell", "version": 1, "name": "Snail Shell", "style": "umbra", "seed": 211,
+        "players": [2, 4],
+        "description": "Spiral all the way into the snail's middle for the missiles, or find the two secret shortcuts.",
+        "size": [2800, 2800],
+        "physics": {"gravity": 140, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": _SNAIL, "width": 200, "wobble": 12},
+            {"path": [(400, 1400), (800, 1400)], "width": 160, "wobble": 8},      # shortcut arm 1 -> 2
+            {"path": [(2215, 1400), (1810, 1400)], "width": 160, "wobble": 8},    # shortcut arm 2 -> 3
+        ],
+        "chambers": [(1400, 1400, 260, 210)],
+        "crates": [crate(1540, 1570, "shield"), crate(600, 1480, "ammo")],
+        "pads": [
+            {"pos": [1250, 2585], "width": 110, "home": 0, "plinth": 60},
+            {"pos": [1550, 2585], "width": 110, "home": 1, "plinth": 60},
+            {"pos": [1250, 600], "width": 110, "home": 2, "plinth": 60},
+            {"pos": [1550, 600], "width": 110, "home": 3, "plinth": 60},
+            {"pos": [1400, 2210], "width": 110, "kind": "fuel", "plinth": 60},
+            {"pos": [1400, 980], "width": 110, "kind": "ammo", "plinth": 60},
+            {"pos": [1330, 1600], "width": 110, "kind": "missiles", "stock": 3, "plinth": 60},
+        ],
+    },
+    {
+        "id": "castle-clash", "version": 1, "name": "Castle Clash", "style": "papercraft", "seed": 212,
+        "players": [2, 4],
+        "description": "Two castles face each other across a valley. Guard your castle and raid theirs!",
+        "size": [3400, 2000],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "rough": 12,
+        "tunnels": [
+            {"path": [(150, 330), (1700, 300), (3250, 330)], "width": 300, "wobble": 15},
+        ],
+        "chambers": [(1700, 1150, 620, 750)],
+        "rooms": [
+            (220, 1350, 880, 1620), (250, 700, 650, 1050), (480, 1050, 640, 1350),
+            (860, 1450, 1180, 1620), (640, 820, 1130, 960), (480, 460, 620, 700),
+            (3400 - 880, 1350, 3400 - 220, 1620), (3400 - 650, 700, 3400 - 250, 1050), (3400 - 640, 1050, 3400 - 480, 1350),
+            (3400 - 1180, 1450, 3400 - 860, 1620), (3400 - 1130, 820, 3400 - 640, 960), (3400 - 620, 460, 3400 - 480, 700),
+        ],
+        "crates": [crate(1000, 480, "parachute"), crate(2400, 480, "parachute"), crate(1700, 1100, "shield", perch=55)],
+        "pads": [
+            {"pos": [380, 1620], "width": 110, "home": 0},
+            {"pos": [3020, 1620], "width": 110, "home": 1},
+            {"pos": [360, 1050], "width": 110, "home": 2, "plinth": 120},
+            {"pos": [3040, 1050], "width": 110, "home": 3, "plinth": 120},
+            {"pos": [740, 1620], "width": 110, "kind": "fuel"},
+            {"pos": [2660, 1620], "width": 110, "kind": "fuel"},
+            {"pos": [800, 480], "width": 110, "kind": "ammo", "plinth": 120},
+            {"pos": [2600, 480], "width": 110, "kind": "ammo", "plinth": 120},
+            {"pos": [1700, 1890], "width": 130, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "slalom", "version": 1, "name": "Stalactite Slalom", "style": "papercraft", "seed": 213,
+        "players": [2, 4],
+        "description": "Weave up-down-up between rock spikes down the twistiest race lane in the caves.",
+        "size": [3600, 1600],
+        "physics": {"gravity": 140, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(250, 850), (3350, 850)], "width": 660, "wobble": 15},
+            {"path": [(250, 260), (3350, 260)], "width": 200, "wobble": 20},
+            {"path": [(250, 1400), (3350, 1400)], "width": 200, "wobble": 20},
+            {"path": [(300, 260), (300, 1400)], "width": 260, "wobble": 15},
+            {"path": [(3300, 260), (3300, 1400)], "width": 260, "wobble": 15},
+        ],
+        "rock_rough": 7,
+        "rocks": [([(x - 65, 1260), (x - 45, 750), (x + 45, 750), (x + 65, 1260)] if i % 2 == 0 else
+                   [(x - 65, 450), (x + 65, 450), (x + 45, 950), (x - 45, 950)])
+                  for i, x in enumerate(range(700, 2901, 275))],
+        "crates": [crate(700, 750, "shield", ledge=60), crate(2900, 750, "shield", ledge=60),
+                   crate(1200, 345, "missiles")],
+        "pads": [
+            {"pos": [470, 1180], "width": 110, "home": 0, "plinth": 80},
+            {"pos": [3130, 1180], "width": 110, "home": 1, "plinth": 80},
+            {"pos": [560, 345], "width": 110, "home": 2, "plinth": 80},
+            {"pos": [3040, 345], "width": 110, "home": 3, "plinth": 80},
+            {"pos": [1800, 1485], "width": 110, "kind": "fuel", "plinth": 50},
+            {"pos": [2400, 345], "width": 110, "kind": "fuel", "plinth": 80},
+            {"pos": [1250, 750], "width": 90, "kind": "ammo", "plinth": 40},
+            {"pos": [2350, 750], "width": 90, "kind": "ammo", "plinth": 40},
+            {"pos": [1800, 750], "width": 90, "kind": "missiles", "stock": 3, "plinth": 40},
+        ],
+    },
+    {
+        "id": "back-door", "version": 1, "name": "Sneaky Back Door", "style": "umbra", "seed": 214,
+        "players": [2, 4],
+        "description": "A secret tunnel runs under the big hall from base to base, with a treasure stash on the way.",
+        "size": [3000, 2000],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(780, 950), (1050, 900)], "width": 200, "wobble": 15},
+            {"path": [(1950, 900), (2220, 950)], "width": 200, "wobble": 15},
+            {"path": [(520, 640), (900, 420), (1500, 360), (2100, 420), (2480, 640)], "width": 170, "wobble": 20},
+            {"path": [(250, 1150), (200, 1500), (600, 1720), (1500, 1760), (2400, 1720), (2800, 1500), (2750, 1150)],
+             "width": 150, "wobble": 20},
+        ],
+        "chambers": [(520, 900, 330, 300), (2480, 900, 330, 300), (1500, 850, 520, 420), (1500, 1740, 230, 140)],
+        "crates": [crate(1420, 1875, "shield"), crate(1580, 1875, "missiles")],
+        "pads": [
+            {"pos": [430, 1185], "width": 110, "home": 0},
+            {"pos": [2570, 1185], "width": 110, "home": 1},
+            {"pos": [690, 1160], "width": 110, "home": 2},
+            {"pos": [2310, 1160], "width": 110, "home": 3},
+            {"pos": [1290, 1255], "width": 110, "kind": "fuel"},
+            {"pos": [1710, 1255], "width": 110, "kind": "ammo"},
+            {"pos": [1500, 800], "width": 110, "kind": "missiles", "stock": 3, "perch": 80},
+        ],
+    },
+    {
+        "id": "sniper-alley", "version": 1, "name": "Sniper Alley", "style": "steel-abyss", "seed": 215,
+        "players": [2, 4],
+        "description": "One dead-straight alley for long-range shots, and a winding cave below for sneaking round.",
+        "size": [3600, 1700],
+        "physics": {"gravity": 130, "linear_damp": 0.1},
+        "rough": 10,
+        "tunnels": [
+            {"path": [(300, 650), (3300, 650)], "width": 220, "wobble": 0},
+            {"path": [(150, 850), (200, 1300), (600, 1450), (1100, 1450), (1800, 1300), (2500, 1450),
+                      (3000, 1450), (3400, 1300), (3450, 850)], "width": 190, "wobble": 25},
+            {"path": [(1800, 760), (1800, 1300)], "width": 150, "wobble": 10},
+        ],
+        "chambers": [(330, 700, 260, 250), (3270, 700, 260, 250),
+                     (1000, 500, 110, 100), (1800, 500, 110, 100), (2600, 500, 110, 100),
+                     (1400, 820, 120, 110), (2200, 820, 120, 110)],
+        "crates": [crate(1400, 915, "shield"), crate(2200, 915, "shield"), crate(1450, 1540, "missiles")],
+        "pads": [
+            {"pos": [300, 945], "width": 110, "home": 0},
+            {"pos": [3300, 945], "width": 110, "home": 1},
+            {"pos": [800, 1540], "width": 110, "home": 2},
+            {"pos": [2800, 1540], "width": 110, "home": 3},
+            {"pos": [470, 900], "width": 100, "kind": "ammo"},
+            {"pos": [3130, 900], "width": 100, "kind": "ammo"},
+            {"pos": [1150, 1540], "width": 110, "kind": "fuel"},
+            {"pos": [2450, 1540], "width": 110, "kind": "fuel"},
+            {"pos": [2050, 1500], "width": 110, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "treasure-hunt", "version": 1, "name": "Treasure Hunt", "style": "umbra", "seed": 216,
+        "players": [2, 4],
+        "description": "The missile depot holds just one. The rest are hidden in treasure crates in secret nooks!",
+        "size": [3200, 2400],
+        "physics": {"gravity": 140, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(400, 450), (2800, 450)], "width": 220, "wobble": 25},
+            {"path": [(400, 1950), (2800, 1950)], "width": 230, "wobble": 25},
+            {"path": [(400, 450), (400, 1950)], "width": 210, "wobble": 25},
+            {"path": [(2800, 450), (2800, 1950)], "width": 210, "wobble": 25},
+            {"path": [(400, 1200), (2800, 1200)], "width": 200, "wobble": 25},
+            {"path": [(1600, 450), (1600, 1950)], "width": 190, "wobble": 25},
+            {"path": [(400, 850), (800, 820)], "width": 180, "wobble": 10},     # nooks
+            {"path": [(2800, 850), (2400, 820)], "width": 180, "wobble": 10},
+            {"path": [(1600, 1620), (1200, 1650)], "width": 180, "wobble": 10},
+            {"path": [(2800, 1600), (2400, 1580)], "width": 180, "wobble": 10},
+        ],
+        "chambers": [(850, 820, 150, 110), (2350, 820, 150, 110), (1150, 1650, 150, 110), (2350, 1580, 150, 110),
+                     (1600, 1200, 260, 170)],
+        "crates": [crate(850, 915, "missiles"), crate(2350, 915, "missiles"), crate(1150, 1745, "missiles"),
+                   crate(2350, 1675, "missiles"), crate(1420, 1330, "shield")],
+        "pads": [
+            {"pos": [650, 2065], "width": 110, "home": 0},
+            {"pos": [2550, 2065], "width": 110, "home": 1},
+            {"pos": [650, 560], "width": 110, "home": 2},
+            {"pos": [2550, 560], "width": 110, "home": 3},
+            {"pos": [1100, 2065], "width": 110, "kind": "fuel"},
+            {"pos": [2100, 560], "width": 110, "kind": "fuel"},
+            {"pos": [1100, 1300], "width": 110, "kind": "ammo", "plinth": 120},
+            {"pos": [2100, 1300], "width": 110, "kind": "ammo", "plinth": 120},
+            {"pos": [1250, 560], "width": 110, "kind": "missiles", "stock": 1},
+        ],
+    },
+]
 
 
 def check_map(m):
@@ -625,18 +1181,20 @@ def check_map(m):
     Free space = map rectangle minus solids, eroded by CLEARANCE. Every pad's spawn point
     (pos + (0, -30)) must reach ONE connected component of it within LIFT px (the floor is
     right under it, so the point itself sits inside the eroded band), and the point just
-    below each pad must be rock. Returns (ok, report_line, problems)."""
+    below each pad must be rock. Crates must sit on a rock ledge with air above and be
+    reachable the same way. Air the ship can't sweep into (reachable space grown back by
+    the clearance) must be negligible, no air bubble may be sealed off from the cave, and
+    the cave must have at least one loop (no dead-end-only levels).
+    Returns (ok, report_line, problems)."""
     W, H = m["size"]
     rock = unary_union([Polygon(list(zip(s[0::2], s[1::2]))).buffer(0) for s in m["solids"]])
     free = box(0, 0, W, H).difference(rock)
     problems = []
 
     def comps_of(r):
-        e = free.buffer(-r)
-        return [g for g in (e.geoms if hasattr(e, "geoms") else [e]) if not g.is_empty]
+        return polys(free.buffer(-r))
 
-    def pad_comp(comps, p, lift=LIFT):
-        x, y = p["pos"]
+    def comp_near(comps, x, y, lift=LIFT):
         sp = Point(x, y - 30)
         best, dist = None, 1e9
         for i, c in enumerate(comps):
@@ -648,25 +1206,54 @@ def check_map(m):
     comps = comps_of(CLEARANCE)
     hit = []
     for k, p in enumerate(m["pads"]):
-        ci, d = pad_comp(comps, p)
+        x, y = p["pos"]
+        ci, d = comp_near(comps, x, y)
         hit.append(ci)
         if ci is None:
             problems.append(f"pad {k} {p['pos']}: no clearance within {LIFT}px of spawn (nearest {d:.0f}px)")
-        x, y = p["pos"]
         if not rock.contains(Point(x, y + 4)):
             problems.append(f"pad {k} {p['pos']}: no rock under the pad")
     used = {c for c in hit if c is not None}
     if len(used) > 1:
         groups = {c: [k for k, h in enumerate(hit) if h == c] for c in used}
         problems.append(f"pads split across {len(used)} regions: {sorted(groups.values())}")
-    # free space nobody can reach from a pad (sealed pockets); not fatal, but reported
-    pockets = [c for i, c in enumerate(comps) if i not in used and c.area > 2000]
+    main = max(used, key=lambda c: hit.count(c)) if used else None
+
+    for k, c in enumerate(m.get("crates", [])):
+        x, y = c["pos"]
+        if c.get("kind") not in CRATE_KINDS:
+            problems.append(f"crate {k}: unknown kind {c.get('kind')!r}")
+        ci, d = comp_near(comps, x, y)
+        if ci is None or ci != main:
+            problems.append(f"crate {k} {c['pos']}: not reachable from the pads (nearest clearance {d:.0f}px)")
+        if not all(rock.contains(Point(x + dx, y + 4)) for dx in (-25, 0, 25)):
+            problems.append(f"crate {k} {c['pos']}: no 50px rock ledge under it")
+        if rock.intersection(box(x - 15, y - 60, x + 15, y - 2)).area > 20:
+            problems.append(f"crate {k} {c['pos']}: rock in the 60px of air above it")
+
+    reach = comps[main] if main is not None else Polygon()
+    # air no ship can get into: free space minus what the ship's clearance disc can sweep
+    left = free.difference(reach.buffer(CLEARANCE + 6, quad_segs=16))
+    holes = [g for g in polys(left) if g.area > POCKET_MAX]
+    for g in sorted(holes, key=lambda g: -g.area)[:5]:
+        c = g.representative_point()
+        problems.append(f"unreachable air {g.area:.0f}px^2 near ({c.x:.0f}, {c.y:.0f})")
+    if len(holes) > 5:
+        problems.append(f"... and {len(holes) - 5} more unreachable air pieces")
+    sealed = [g for g in polys(free) if not reach.is_empty and not g.intersects(reach) and g.area > 30]
+    for g in sealed:
+        c = g.representative_point()
+        problems.append(f"air bubble sealed in rock ({g.area:.0f}px^2) near ({c.x:.0f}, {c.y:.0f})")
+    loops = len(reach.interiors) if reach.geom_type == "Polygon" else 0
+    if loops < 1:
+        problems.append("no loop: every route is a dead end")
+
     comfy = comps_of(COMFORT)
-    ch = {pad_comp(comfy, p, LIFT + COMFORT - CLEARANCE)[0] for p in m["pads"]}
+    ch = {comp_near(comfy, *p["pos"], LIFT + COMFORT - CLEARANCE)[0] for p in m["pads"]}
     comfort = "yes" if len(ch) == 1 and None not in ch else "no"
     ok = not problems
-    line = (f"{m['id']:<18} {'OK  ' if ok else 'FAIL'} pads={len(m['pads'])} regions@{CLEARANCE}px={len(comps)} "
-            f"sealed_pockets={len(pockets)} connected@{COMFORT}px={comfort}")
+    line = (f"{m['id']:<20} {'OK  ' if ok else 'FAIL'} pads={len(m['pads'])} crates={len(m.get('crates', []))} "
+            f"loops={loops} lost_air={left.area:.0f}px^2 connected@{COMFORT}px={comfort}")
     return ok, line, problems
 
 
