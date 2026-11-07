@@ -23,6 +23,15 @@ const PAD_KINDS := ["home", "fuel", "ammo", "missiles"]
 const DEPOT_REGROW := 9.0           # seconds per missile restocked at a depot
 
 var _racks := {}                     # pad index -> Array[Node3D] (one per missile in stock)
+var _bobbers: Array = []             # [node, base_y, phase]: pad badges
+var _beacons: Array = []             # pulsing beacon bulbs
+
+## Pickups lying in the cave: fly through one to take it (the host decides, see Game).
+const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles"]
+const CRATE_SIZE := 30.0             # px
+var crates: Array[Dictionary] = []   # {idx, pos (bottom centre), kind, respawn, present, t}
+var _crate_nodes := {}               # idx -> Node3D
+var _crate_areas := {}               # idx -> Area2D
 
 var _polys: Array[PackedVector2Array] = []   # solids in px
 var _vis: Node3D
@@ -66,8 +75,87 @@ func build(map: Dictionary) -> void:
 				if p["kind"] in ["home", "fuel"]:
 					p["services"].append(svc)
 
+	for c in map.get("crates", []):
+		add_crate(c)
+
 	App.style_changed.connect(_rebuild_visuals)
 	_rebuild_visuals()
+
+
+func add_crate(c: Dictionary) -> int:
+	## a pickup resting on the rock at pos (bottom centre); an Area2D finds ships touching it
+	var idx := crates.size()
+	var pos := Vector2(c["pos"][0], c["pos"][1])
+	crates.append({"idx": idx, "pos": pos, "kind": str(c.get("kind", "shield")),
+		"respawn": float(c.get("respawn", 20.0)), "present": true, "t": 0.0})
+	var area := Area2D.new()
+	area.collision_layer = 0
+	area.collision_mask = 2          # ships (Ship.LAYER_SHIP)
+	area.monitorable = false
+	area.position = pos - Vector2(0, CRATE_SIZE / 2.0)
+	var cs := CollisionShape2D.new()
+	var circ := CircleShape2D.new()
+	circ.radius = CRATE_SIZE * 0.8   # generous: a kid's fly-by should count
+	cs.shape = circ
+	area.add_child(cs)
+	add_child(area)
+	_crate_areas[idx] = area
+	if _vis:
+		_build_crate(_vis, crates[idx])
+	return idx
+
+
+func _build_crate(root: Node3D, c: Dictionary) -> void:
+	var holder := Node3D.new()
+	holder.position = Look.to3(c["pos"])
+	root.add_child(holder)
+	var cr := Look.crate(c["kind"], CRATE_SIZE * Look.K)
+	holder.add_child(cr)
+	var gl := OmniLight3D.new()
+	gl.light_color = Look.kind_color(c["kind"])
+	gl.light_energy = maxf(0.4, App.num("pad.light", 0.0))
+	gl.omni_range = 0.7
+	gl.shadow_enabled = false
+	gl.position = Vector3(0, 0.2, 0.3)
+	cr.add_child(gl)
+	_crate_nodes[c["idx"]] = cr
+
+
+func crate_touching(idx: int) -> Array:
+	## host: live ships overlapping a crate
+	var a: Area2D = _crate_areas.get(idx)
+	return a.get_overlapping_bodies() if a else []
+
+
+func set_crate(idx: int, present: bool) -> void:
+	## host and peers: show / hide a crate; sounds follow the change, so peers need no audio RPCs
+	if idx < 0 or idx >= crates.size() or crates[idx]["present"] == present:
+		return
+	var c := crates[idx]
+	c["present"] = present
+	c["t"] = c["respawn"]
+	Sound.play("pickup" if not present else "crate_back", c["pos"] - Vector2(0, 15), self)
+
+
+func tick_crates(delta: float) -> Array:
+	## host: count down taken crates; returns indices that came back
+	var back := []
+	for c in crates:
+		if not c["present"]:
+			c["t"] -= delta
+			if c["t"] <= 0.0:
+				set_crate(c["idx"], true)
+				back.append(c["idx"])
+	return back
+
+
+func reset_crates() -> Array:
+	var changed := []
+	for c in crates:
+		if not c["present"]:
+			set_crate(c["idx"], true)
+			changed.append(c["idx"])
+	return changed
 
 
 # ------------------------------------------------------------------ 2.5D visuals
@@ -119,6 +207,9 @@ func _rebuild_visuals() -> void:
 		root.add_child(mi)
 
 	_build_pads(root, front, back)
+	_crate_nodes.clear()
+	for c in crates:
+		_build_crate(root, c)
 
 	if _vis:
 		_vis.queue_free()
@@ -171,10 +262,16 @@ func _extrude(p: PackedVector2Array, z_front: float, depth: float, op: int) -> C
 
 
 func _build_pads(root: Node3D, front: float, back: float) -> void:
+	## pads must read from across the cave: a glowing deck with landing lights, blinking beacon
+	## posts at both ends, a soft column of light, and a floating badge with the pad's icon
 	_racks.clear()
+	_bobbers.clear()
+	_beacons.clear()
 	for idx in pads.size():
 		var pad: Dictionary = pads[idx]
 		var w: float = pad["width"]
+		var col := _pad_color(pad)
+		var icon_kind := _pad_icon(pad)
 		var n := Node3D.new()
 		n.position = Look.to3(pad["pos"])
 		root.add_child(n)
@@ -187,19 +284,52 @@ func _build_pads(root: Node3D, front: float, back: float) -> void:
 		n.add_child(top)
 		var lights := 5
 		var lm_key := _light_key(pad)
+		var strip := MeshInstance3D.new()   # a glowing lip along the whole front edge
+		var sm := BoxMesh.new()
+		sm.size = Vector3(w * Look.K + 0.04, 0.02, 0.03)
+		strip.mesh = sm
+		strip.material_override = Look.material(lm_key)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		strip.position = Vector3(0, -0.06, front + 0.07)
+		n.add_child(strip)
 		for i in lights:
 			var li := MeshInstance3D.new()
 			var lb := BoxMesh.new()
-			lb.size = Vector3(w * Look.K / lights * 0.55, 0.025, 0.06)
+			lb.size = Vector3(w * Look.K / lights * 0.55, 0.03, 0.06)
 			li.mesh = lb
 			li.material_override = Look.material(lm_key)
 			li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			li.position = Vector3((-w / 2 + (i + 0.5) * w / lights) * Look.K, -0.02, front + 0.07)
+			li.position = Vector3((-w / 2 + (i + 0.5) * w / lights) * Look.K, -0.015, front + 0.07)
 			n.add_child(li)
+		# beacon posts: thin masts with a light on top that pulses
+		for sx in [-1.0, 1.0]:
+			var mast := MeshInstance3D.new()
+			var mm := BoxMesh.new()
+			mm.size = Vector3(0.025, 0.3, 0.025)
+			mast.mesh = mm
+			mast.material_override = Look.material("pad")
+			mast.position = Vector3(sx * (w / 2.0 * Look.K + 0.015), 0.15, front * 0.5)
+			n.add_child(mast)
+			var bulb := MeshInstance3D.new()
+			bulb.mesh = Look.mesh("beacon")
+			bulb.material_override = Look.material(lm_key)
+			bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			bulb.position = mast.position + Vector3(0, 0.17, 0)
+			n.add_child(bulb)
+			_beacons.append(bulb)
+		# a soft column of light rising off the deck, behind the play plane
+		var beam := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(w * Look.K * 0.9, 1.1)
+		beam.mesh = qm
+		beam.material_override = Look.material("beam_" + _beam_key(pad))
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.position = Vector3(0, 0.55, minf(back * 0.5, -0.2))
+		n.add_child(beam)
 		var energy := App.num("pad.light", 0.0)
 		if energy > 0.0:
 			var ol := OmniLight3D.new()
-			ol.light_color = _pad_color(pad)
+			ol.light_color = col
 			ol.light_energy = energy
 			ol.omni_range = 1.6
 			ol.position = Vector3(0, 0.35, 0.4)
@@ -207,13 +337,17 @@ func _build_pads(root: Node3D, front: float, back: float) -> void:
 		# supplies sit at the back of the pad, behind the play plane, so ships land in front of them
 		var zb := back * 0.5 if back < -0.4 else -0.3
 		if pad["kind"] == "ammo":
-			for c in [Vector3(-0.32, 0.06, 0), Vector3(-0.32, 0.18, 0.02), Vector3(-0.15, 0.06, 0.05), Vector3(0.3, 0.06, -0.03)]:
-				var crate := MeshInstance3D.new()
-				crate.mesh = Look.mesh("crate")
-				crate.material_override = Look.material("crate_ammo")
-				crate.position = Vector3(c.x * w / 110.0, c.y, zb + c.z)
-				crate.rotation.y = c.x * 0.6
-				n.add_child(crate)
+			for c in [Vector3(-0.3, 0.0, 0), Vector3(-0.3, 0.2, 0.02), Vector3(0.28, 0.0, -0.03)]:
+				var cr := Look.crate("ammo", 0.2)
+				cr.position = Vector3(c.x * w / 110.0, c.y, zb + c.z)
+				cr.rotation.y = c.x * 0.5
+				n.add_child(cr)
+		elif pad["kind"] == "fuel":
+			for c in [Vector3(-0.3, 0.0, 0), Vector3(0.3, 0.0, 0.02)]:
+				var cr := Look.crate("fuel", 0.2)
+				cr.position = Vector3(c.x * w / 110.0, c.y, zb + c.z)
+				cr.rotation.y = c.x * 0.4
+				n.add_child(cr)
 		elif pad["kind"] == "missiles":
 			var rack: Array = []
 			for i in pad["stock_max"]:
@@ -231,18 +365,51 @@ func _build_pads(root: Node3D, front: float, back: float) -> void:
 				rack.append(m)
 			_racks[idx] = rack
 			_show_stock(idx)
-		if pad["kind"] != "home":
-			var tag := Label3D.new()
-			tag.text = {"fuel": "FUEL", "ammo": "AMMO", "missiles": "MISSILES"}[pad["kind"]]
-			tag.font_size = 40
-			tag.pixel_size = 0.0035
-			tag.outline_size = 8
-			tag.modulate = _pad_color(pad)
-			tag.outline_modulate = Color(0, 0, 0, 0.6)
-			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			tag.position = Vector3(0, 0.55, zb)
-			tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			n.add_child(tag)
+		# floating badge: the pad's icon on a dark disc, bobbing gently
+		var badge := Node3D.new()
+		badge.position = Vector3(0, 0.62, zb * 0.5)
+		var disc := Look.icon_sprite("badge", 0.3, true)
+		disc.modulate = Color(0, 0, 0, 0.55)
+		disc.render_priority = 0
+		badge.add_child(disc)
+		var ring := Look.icon_sprite("ring", 0.3, true)
+		ring.modulate = Color(col * 1.6, 1.0)
+		ring.render_priority = 1
+		badge.add_child(ring)
+		var ic := Look.icon_sprite(icon_kind, 0.19, true)
+		ic.modulate = Color(col * 1.6, 1.0)
+		ic.render_priority = 2
+		badge.add_child(ic)
+		n.add_child(badge)
+		_bobbers.append([badge, badge.position.y, idx * 0.9])
+
+
+func _pad_icon(pad: Dictionary) -> String:
+	return pad["kind"]   # home / fuel / ammo / missiles each have an icon
+
+
+func _beam_key(pad: Dictionary) -> String:
+	if pad["kind"] == "home" and pad["home"] >= 0:
+		return "home%d" % pad["home"]
+	return pad["kind"]
+
+
+func _process(_d: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for b in _bobbers:
+		if is_instance_valid(b[0]):
+			b[0].position.y = b[1] + sin(t * 2.0 + b[2]) * 0.03
+	var pulse := 0.75 + 0.45 * absf(sin(t * 2.6))
+	for bl in _beacons:
+		if is_instance_valid(bl):
+			bl.scale = Vector3.ONE * pulse
+	for c in crates:
+		var node: Node3D = _crate_nodes.get(c["idx"])
+		if node and is_instance_valid(node):
+			# present crates hover and turn a little so they catch the eye; taken ones pop back in
+			node.visible = c["present"]
+			node.scale = node.scale.lerp(Vector3.ONE if c["present"] else Vector3.ONE * 0.2, 0.2)
+			node.rotation.y = sin(t * 1.3 + c["idx"]) * 0.35
 
 
 func _light_key(pad: Dictionary) -> String:

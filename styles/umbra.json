@@ -158,7 +158,7 @@
   "emission": 3.0,
   "light": 0.6,
   "ammo": "#d8d0b8",
-  "missiles": "#e0392b"
+  "missiles": "#e0392b", "parachute": "#9cc4e4", "shield": "#7ef0ff"
  },
  "explosion": [
   "#ffffff",

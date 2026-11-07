@@ -120,12 +120,39 @@ static func _configure(key: String, m: Material) -> void:
 		_glow(m, App.col("missile", Color.ORANGE_RED).lightened(0.4), App.num("fx.proj_emission", 4.0) * 1.5)
 	elif key == "trail":
 		_particle(m, App.col("fx.trail", App.col("fx.smoke", Color(0.8, 0.8, 0.8, 0.6))), 0.0, false)
-	elif key == "crate_ammo" or key == "crate_missiles":
-		var c := App.col("pad." + key.trim_prefix("crate_"), Color.ORANGE)
-		_std(m, c.darkened(0.35), App.num("pad.metallic", 0.3), App.num("pad.roughness", 0.5))
+	elif key == "crate_strap":
+		_std(m, App.col("ship.trim", Color(0.1, 0.1, 0.12)), 0.5, 0.5)
+	elif key.begins_with("crate_"):
+		var c := kind_color(key.trim_prefix("crate_"))
+		_std(m, c.darkened(0.3), App.num("pad.metallic", 0.3), App.num("pad.roughness", 0.5))
 		m.emission_enabled = true
 		m.emission = c
-		m.emission_energy_multiplier = 0.25
+		m.emission_energy_multiplier = 0.3
+	elif key.begins_with("beam_"):
+		# soft column of light above a pad: additive, fades upward (texture alpha)
+		var k := key.trim_prefix("beam_")
+		var c := App.ship_color(int(k.trim_prefix("home"))) if k.begins_with("home") else kind_color(k)
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.disable_receive_shadows = true
+		m.albedo_texture = _fade_up()
+		m.albedo_color = Color(c, App.num("pad.beam", 0.35))
+	elif key.begins_with("shield"):
+		var c := App.ship_color(int(key.trim_prefix("shield")))
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.disable_receive_shadows = true
+		m.albedo_color = Color(c.lightened(0.3), 0.22)
+	elif key == "chute":
+		_std(m, kind_color("parachute"), 0.0, 0.8)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.emission_enabled = true
+		m.emission = kind_color("parachute")
+		m.emission_energy_multiplier = 0.35
 	elif key == "debris":
 		_std(m, App.col("fx.debris_color", Color(0.3, 0.3, 0.3)), App.num("fx.debris_metallic", 0.2), App.num("fx.debris_roughness", 0.6))
 		var e := App.num("fx.debris_emission", 0.0)
@@ -214,6 +241,92 @@ static func _soft_dot() -> Texture2D:
 	return _dot
 
 
+# ------------------------------------------------------------------ pickups: icons, colours, crates
+
+const KIND_DEFAULTS := {
+	"fuel": Color(1.0, 0.8, 0.1), "ammo": Color(1.0, 0.8, 0.3), "missiles": Color(1.0, 0.3, 0.3),
+	"parachute": Color(0.45, 0.7, 1.0), "shield": Color(0.4, 1.0, 0.9),
+}
+
+
+static var _icons := {}
+
+static func icon(kind: String) -> Texture2D:
+	## white silhouette (icons/*.svg, imported by the engine); tint with modulate.
+	## Served as an ImageTexture: an imported texture drawn only by a HUD canvas inside a cell
+	## SubViewport (never by the 3D scene) came out as a solid white square.
+	if not _icons.has(kind):
+		var path := "res://icons/%s.svg" % kind
+		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		_icons[kind] = ImageTexture.create_from_image(t.get_image()) if t else null
+	return _icons[kind]
+
+
+static func kind_color(kind: String, home := -1) -> Color:
+	## colour of a pickup / pad kind in the current style (pad.<kind>; fuel is pad.neutral)
+	if kind == "home" and home >= 0:
+		return App.ship_color(home)
+	if kind in ["fuel", "repair", "home"]:
+		return App.col("pad.neutral", KIND_DEFAULTS["fuel"])
+	return App.col("pad." + kind, KIND_DEFAULTS.get(kind, Color.WHITE))
+
+
+static func icon_sprite(kind: String, width_m: float, billboard := false) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = icon(kind)
+	if sp.texture:
+		sp.pixel_size = width_m / sp.texture.get_width()
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if billboard:
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	return sp
+
+
+static func crate(kind: String, size_m := 0.3) -> Node3D:
+	## a supply crate: a box in the kind's colour, dark straps, and the kind's icon on its face
+	var n := Node3D.new()
+	var box := MeshInstance3D.new()
+	box.mesh = mesh("crate")
+	box.scale = Vector3.ONE * size_m
+	box.position.y = size_m / 2.0
+	box.material_override = material("crate_" + kind)
+	n.add_child(box)
+	for sx in [-0.42, 0.42]:
+		var strap := MeshInstance3D.new()
+		strap.mesh = mesh("crate")
+		strap.scale = Vector3(0.1, 1.04, 1.04) * size_m
+		strap.position = Vector3(sx * size_m, size_m / 2.0, 0.0)
+		strap.material_override = material("crate_strap")
+		n.add_child(strap)
+	var face := icon_sprite(kind, size_m * 0.62)
+	face.position = Vector3(0, size_m / 2.0, size_m / 2.0 + 0.004)
+	n.add_child(face)
+	var top := icon_sprite(kind, size_m * 0.5)
+	top.rotation.x = -PI / 2
+	top.position = Vector3(0, size_m + 0.004, 0)
+	n.add_child(top)
+	return n
+
+
+static var _fade: GradientTexture2D
+
+static func _fade_up() -> Texture2D:
+	if _fade == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.35), Color(1, 1, 1, 1)])
+		_fade = GradientTexture2D.new()
+		_fade.gradient = g
+		_fade.fill_from = Vector2(0, 0)
+		_fade.fill_to = Vector2(0, 1)
+		_fade.width = 4
+		_fade.height = 64
+	return _fade
+
+
 # ------------------------------------------------------------------ meshes
 
 static func mesh(key: String) -> Mesh:
@@ -229,9 +342,12 @@ static func mesh(key: String) -> Mesh:
 			"missile_fin":
 				m = PrismMesh.new()
 				m.size = Vector3(0.09, 0.06, 0.012)
-			"crate":
+			"beacon":
+				m = SphereMesh.new()
+				m.radius = 0.035; m.height = 0.07; m.radial_segments = 10; m.rings = 5
+			"crate":   # unit cube, scaled per use
 				m = BoxMesh.new()
-				m.size = Vector3(0.16, 0.12, 0.16)
+				m.size = Vector3.ONE
 			_:
 				m = BoxMesh.new()
 		_meshes[key] = m
