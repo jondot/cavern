@@ -27,6 +27,9 @@ func _ready() -> void:
 	else:
 		show_menu()
 
+	if args.has("test"):   # --test=res://tests/x.gd: a scripted check that drives the match
+		var t: Node = load(args["test"]).new()
+		add_child(t)
 	if args.has("shots"):
 		_take_style_shots(args["shots"])
 	if args.has("snap"):   # --snap=file.png: one screenshot of whatever is showing, then quit

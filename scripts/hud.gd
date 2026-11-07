@@ -1,5 +1,5 @@
 extends Control
-## Per-viewport HUD: hull / fuel bars, ammo, bombs, scoreboard.
+## Per-viewport HUD: hull / fuel bars, ammo, missiles, supply status, missile-lock warning, scoreboard.
 
 var game: Node
 var ship_name := ""
@@ -34,12 +34,18 @@ func _draw() -> void:
 		_bar(Vector2(x + 18, y + 18), "HULL", ship.health / 100.0, hc)
 		_bar(Vector2(x + 18, y + 30), "FUEL", ship.fuel / 100.0, hc)
 		draw_string(font, Vector2(x + 180, y + 12), "K%d D%d" % [ship.kills, ship.deaths], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
-		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
-		draw_string(font, Vector2(x + 180, y + 40), "BOMB " + "●".repeat(ship.bombs) + "·".repeat(3 - ship.bombs), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
-		if ship.landed:
-			draw_string(font, Vector2(size.x / 2 - 40, size.y - 24), "REFUELLING", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
+		var warn := Color(1, 0.3, 0.2)
+		var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
+		var ammo_c := hc if ship.ammo > 10 or blink else warn
+		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo if ship.ammo > 0 else "NO AMMO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ammo_c)
+		var mx: int = ship.MISSILES_MAX
+		draw_string(font, Vector2(x + 180, y + 40), "MSL " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
+		if ship.landed and game.level:
+			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:
 			_center("WRECKED", 22, hc)
+		elif ship.alive:
+			_missile_warning(ship, warn)
 
 	if label_idx == 0:
 		# scoreboard
@@ -54,6 +60,50 @@ func _draw() -> void:
 
 	if message != "":
 		_center(message, 18, hc)
+
+
+func _supply_text(ship: Node) -> String:
+	var pad: Dictionary = game.level.pad_under(ship.position, 11.0)
+	if pad.is_empty():
+		return ""
+	var parts := []
+	for svc in pad["services"]:
+		match svc:
+			"fuel": parts.append("REFUEL")
+			"repair": parts.append("REPAIR")
+			"ammo": parts.append("REARM %d/%d" % [ship.ammo, ship.AMMO_MAX])
+			"missiles":
+				if pad["stock"] < 0: parts.append("MISSILES")
+				elif pad["stock"] == 0: parts.append("DEPOT EMPTY")
+				else: parts.append("MISSILES (%d in depot)" % pad["stock"])
+	return " · ".join(parts)
+
+
+func _missile_warning(ship: Node, warn: Color) -> void:
+	## a missile has a lock on us: flash a warning and point at each one from the screen centre
+	var ms: Array = game.missiles_tracking(ship.name)
+	if ms.is_empty():
+		return
+	if int(Time.get_ticks_msec() / 180) % 2 == 0:
+		_center_at("▲ MISSILE LOCK ▲", 16, warn, 86.0)
+	var c := size / 2.0
+	var r := minf(size.x, size.y) * 0.5 - 46.0
+	for m in ms:
+		var to: Vector2 = m.position - ship.position
+		var dir := to.normalized()
+		var near := clampf(1.0 - to.length() / 900.0, 0.15, 1.0)
+		var tip := c + dir * r
+		var side := dir.orthogonal() * 9.0
+		var col := Color(warn, 0.45 + 0.55 * near)
+		draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side, tip - side]), col)
+		draw_string(font, tip - dir * 18.0 - Vector2(10, -4), "%d" % int(to.length() / 10.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+
+
+func _center_at(t: String, sz: int, c: Color, y: float) -> void:
+	if t == "":
+		return
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	draw_string(font, Vector2((size.x - w) / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
 
 
 func _bar(p: Vector2, label: String, v: float, c: Color) -> void:

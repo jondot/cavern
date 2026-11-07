@@ -15,8 +15,10 @@ const HudScript := preload("res://scripts/hud.gd")
 const StageScript := preload("res://scripts/stage.gd")
 
 const BULLET_SPEED := 640.0
-const BOMB_SPEED := 160.0
-const BOMB_RADIUS := 130.0
+const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
+const MISSILE_RADIUS := 95.0     # blast radius, px
+const MISSILE_DAMAGE := 80.0     # at the centre of the blast, falls off linearly
+const MISSILE_RANGE := 1500.0    # seeker range, px
 const MAX_PEERS := 7
 
 var demo := false
@@ -320,11 +322,20 @@ func _physics_process(_d: float) -> void:
 	if multiplayer.is_server():
 		for s in all_ships():
 			s.input_bits = _inputs.get(s.name, 0)
+		if level:
+			for i in level.regrow_depots(_d):
+				_net_stock.rpc(i, level.pads[i]["stock"])
 	if "--trace" in OS.get_cmdline_user_args() and Engine.get_physics_frames() % 60 == 0:
 		var parts := []
 		for s in all_ships():
-			parts.append("%s(%d,%d hp%d f%d a%d k%d d%d %s)" % [s.name, s.position.x, s.position.y, s.health, s.fuel, s.ammo, s.kills, s.deaths, "L" if s.landed else ""])
-		print("[t%d peer%d] proj=%d %s" % [Engine.get_physics_frames() / 60, me, proj_root.get_child_count(), " ".join(parts)])
+			parts.append("%s(%d,%d hp%d f%d a%d m%d k%d d%d %s)" % [s.name, s.position.x, s.position.y, s.health, s.fuel, s.ammo, s.missiles, s.kills, s.deaths, "L" if s.landed else ""])
+		var msl := 0
+		var locked := 0
+		for p in _projectiles.values():
+			if is_instance_valid(p) and p.kind == "missile":
+				msl += 1
+				if p.target_name != "": locked += 1
+		print("[t%d peer%d] proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, proj_root.get_child_count(), msl, locked, " ".join(parts)])
 
 
 func _demo_bits(s: Node) -> int:
@@ -338,7 +349,7 @@ func _demo_bits(s: Node) -> int:
 	elif a > want + 0.1: b |= 1
 	if s.linear_velocity.y > -25.0 and s.fuel > 5.0: b |= 4
 	if fmod(t, 1.0) < 0.45: b |= 8
-	if fmod(t, 4.0) < 0.05: b |= 16
+	if fmod(t, 4.0) < 0.05: b |= 16   # a missile every few seconds
 	return b
 
 
@@ -346,16 +357,60 @@ func _demo_bits(s: Node) -> int:
 
 func server_fire(ship: RigidBody2D, kind: String) -> void:
 	var dir := Vector2.UP.rotated(ship.rotation)
-	var speed := BULLET_SPEED if kind == "bullet" else BOMB_SPEED
-	var pos := ship.position + dir * 17.0
+	var speed := BULLET_SPEED if kind == "bullet" else MISSILE_LAUNCH
+	var pos := ship.position + dir * (17.0 if kind == "bullet" else 20.0)
 	var vel: Vector2 = ship.linear_velocity + dir * speed
 	var bid := _next_bid
 	_next_bid += 1
 	var p := _spawn_projectile(bid, kind, pos, vel, ship.slot, true)
 	p.add_collision_exception_with(ship)
 	# Newton's third law: recoil from the projectile's momentum
-	ship.apply_central_impulse(-dir * speed * p.mass * (1.0 if kind == "bullet" else 0.6))
-	_net_projectile.rpc(bid, kind, pos, vel, ship.slot)
+	ship.apply_central_impulse(-dir * speed * p.mass)
+	var tname := ""
+	if kind == "missile":
+		# lock at launch: the enemy closest to the nose, in range and in line of sight
+		var t: Node = missile_seek(pos, dir.angle(), 1.25, ship.slot)
+		p.lock(t)
+		tname = p.target_name
+	_net_projectile.rpc(bid, kind, pos, vel, ship.slot, tname)
+
+
+func missile_seek(from: Vector2, heading: float, cone: float, shooter_slot: int) -> Node:
+	var best: Node = null
+	var best_score := INF
+	for s in all_ships():
+		if not s.alive or s.slot == shooter_slot:
+			continue
+		var to: Vector2 = s.position - from
+		var d := to.length()
+		var off := absf(angle_difference(heading, to.angle()))
+		if d > MISSILE_RANGE or off > cone or not line_of_sight(from, s.position):
+			continue
+		var score := d * (1.0 + off)          # prefer close and dead ahead
+		if score < best_score:
+			best_score = score
+			best = s
+	return best
+
+
+func line_of_sight(a: Vector2, b: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(a, b, 1)   # terrain only
+	return world.get_world_2d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func send_missile_state(p: RigidBody2D) -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	_net_missile.rpc(p.bid, p.position, p.linear_velocity, p.heading, p.target_name)
+
+
+func missiles_tracking(ship_name: String) -> Array:
+	## missiles currently locked on this ship (host and clients both know: see _net_missile)
+	var out := []
+	for p in _projectiles.values():
+		if is_instance_valid(p) and p.kind == "missile" and p.target_name == ship_name:
+			out.append(p)
+	return out
 
 
 func _spawn_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int, auth: bool) -> RigidBody2D:
@@ -375,9 +430,8 @@ func server_projectile_hit(p: RigidBody2D, body: Node) -> void:
 			server_projectile_end(p, false)
 		else:
 			server_projectile_end(p, true)
-	elif p.kind == "bullet":
-		server_projectile_end(p, false)
-	# bombs bounce off rock until the fuse runs out
+	else:
+		server_projectile_end(p, p.kind == "missile")   # missiles detonate on rock too
 
 
 func server_projectile_end(p: RigidBody2D, explode: bool) -> void:
@@ -390,11 +444,11 @@ func server_projectile_end(p: RigidBody2D, explode: bool) -> void:
 	_net_projectile_end.rpc(p.bid, pos, explode)
 
 
-func _explode(pos: Vector2, slot: int) -> void:
+func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_DAMAGE) -> void:
 	# physics-engine query for everything in the blast radius
 	var q := PhysicsShapeQueryParameters2D.new()
 	var c := CircleShape2D.new()
-	c.radius = BOMB_RADIUS
+	c.radius = radius
 	q.shape = c
 	q.transform = Transform2D(0.0, pos)
 	q.collision_mask = 2 | 4
@@ -402,10 +456,18 @@ func _explode(pos: Vector2, slot: int) -> void:
 		var b: Node = hit["collider"]
 		if b is RigidBody2D:
 			var d: Vector2 = b.global_position - pos
-			var f := clampf(1.0 - d.length() / BOMB_RADIUS, 0.0, 1.0)
+			var f := clampf(1.0 - d.length() / radius, 0.0, 1.0)
 			b.apply_central_impulse(d.normalized() * 420.0 * f * b.mass)
 			if b.has_method("damage"):
-				b.damage(75.0 * f, slot)
+				b.damage(dmg * minf(1.0, f * 1.25), slot)
+
+
+func server_take_missile(pad: Dictionary) -> bool:
+	if not level.take_missile(pad):
+		return false
+	if pad["stock"] >= 0:
+		_net_stock.rpc(pad["idx"], pad["stock"])
+	return true
 
 
 func on_ship_died(ship: Node, killer_slot: int) -> void:
@@ -421,6 +483,7 @@ func _end_projectile_local(bid: int, pos: Vector2, explode: bool) -> void:
 	var p = _projectiles.get(bid)
 	_projectiles.erase(bid)
 	if p and is_instance_valid(p):
+		p.detach_trail(fx_root)
 		p.queue_free()
 	_fx(pos, explode)
 
@@ -451,6 +514,9 @@ func _rq_join(count: int, pilot: String) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	_net_map.rpc_id(id, App.map_text(App.settings["map_id"]))
+	for pad in level.pads:
+		if pad["stock"] >= 0:
+			_net_stock.rpc_id(id, pad["idx"], pad["stock"])
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
 	_set_message("%s joined" % pilot, 2.0)
@@ -481,8 +547,22 @@ func _net_map(text: String) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _net_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int) -> void:
-	_spawn_projectile(bid, kind, pos, vel, slot, false)
+func _net_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int, tname: String) -> void:
+	var p := _spawn_projectile(bid, kind, pos, vel, slot, false)
+	p.target_name = tname
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _net_missile(bid: int, pos: Vector2, vel: Vector2, heading: float, tname: String) -> void:
+	var p = _projectiles.get(bid)
+	if p and is_instance_valid(p):
+		p.net_state(pos, vel, heading, tname)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_stock(idx: int, n: int) -> void:
+	if level:
+		level.set_stock(idx, n)
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -10,7 +10,8 @@
 #   ./run.sh maps                 serve ./maps on :8000 to try FETCH MAPS in the menu
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
-#   ./run.sh check                headless smoke test (local + loopback netplay)
+#   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
+#   ./run.sh test                 headless missile behaviour test (homing, evasion, lost lock)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -110,6 +111,14 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" /tmp/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-$l.log; exit 1; }
     done
     grep -q "\[t5 peer" /tmp/cavern-client.log || { echo "client never reached t5"; exit 1; }
+    echo "== missiles"
+    "$0" test || exit 1
     echo "OK" ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  test)
+    "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
+      --test=res://tests/missile_test.gd >/tmp/cavern-test.log 2>&1 || true
+    grep -E "RESULT|TEST" /tmp/cavern-test.log
+    grep -q "SCRIPT ERROR" /tmp/cavern-test.log && { grep -A3 "SCRIPT ERROR" /tmp/cavern-test.log; exit 1; }
+    grep -q "TEST OK" /tmp/cavern-test.log ;;
+  *) sed -n '2,17p' "$0"; exit 1 ;;
 esac

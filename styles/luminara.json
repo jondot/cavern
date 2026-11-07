@@ -174,14 +174,16 @@
  },
  "flame": "#ffe9a8",
  "bullet": "#fff8d8",
- "bomb": "#ff6fb0",
+ "missile": "#ff6fb0",
  "pad": {
   "color": "#284a5a",
   "metallic": 0.2,
   "roughness": 0.6,
   "neutral": "#9ff7d4",
   "emission": 3.0,
-  "light": 0.9
+  "light": 0.9,
+  "ammo": "#ffd36b",
+  "missiles": "#ff6fb0"
  },
  "explosion": [
   "#ffffff",
@@ -202,9 +204,10 @@
   "debris_emission": 3.0,
   "proj_emission": 5.0,
   "bullet_light": 0.0,
-  "bomb_light": 1.0,
+  "missile_light": 1.0,
   "flame_light": 1.0,
-  "flame_emission": 4.0
+  "flame_emission": 4.0,
+  "trail": "#c8fff0a0"
  },
  "post": {
   "vignette": 0.4,

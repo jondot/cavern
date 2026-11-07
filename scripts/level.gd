@@ -10,7 +10,19 @@ const LAYER_TERRAIN := 1
 
 var data: Dictionary
 var size := Vector2(2000, 1500)
-var pads: Array[Dictionary] = []   # {pos: Vector2, width: float, home: int}
+var pads: Array[Dictionary] = []   # {pos, width, home, kind, services, stock, stock_max}
+
+## What landing on each kind of pad does. Maps pick a kind per pad; see App.validate_map.
+const PAD_SERVICES := {
+	"home": ["fuel", "repair"],       # a pilot's base (respawn point)
+	"fuel": ["fuel", "repair"],       # neutral service pad
+	"ammo": ["ammo"],                 # ammo crates: cannon rounds
+	"missiles": ["missiles"],         # missile depot: limited stock that regrows
+}
+const PAD_KINDS := ["home", "fuel", "ammo", "missiles"]
+const DEPOT_REGROW := 9.0           # seconds per missile restocked at a depot
+
+var _racks := {}                     # pad index -> Array[Node3D] (one per missile in stock)
 
 var _polys: Array[PackedVector2Array] = []   # solids in px
 var _vis: Node3D
@@ -42,7 +54,17 @@ func build(map: Dictionary) -> void:
 		_polys.append(pts)
 
 	for p in map["pads"]:
-		pads.append({"pos": Vector2(p["pos"][0], p["pos"][1]), "width": float(p.get("width", 110)), "home": int(p.get("home", -1))})
+		var home := int(p.get("home", -1))
+		var kind := str(p.get("kind", "home" if home >= 0 else "fuel"))
+		var stock_max := int(p.get("stock", 3)) if kind == "missiles" else -1
+		pads.append({"idx": pads.size(), "pos": Vector2(p["pos"][0], p["pos"][1]), "width": float(p.get("width", 110)), "home": home,
+			"kind": kind, "services": PAD_SERVICES[kind].duplicate(), "stock": stock_max, "stock_max": stock_max, "regrow": 0.0})
+	# older maps without supply pads: bases hand out ammo / missiles themselves (unlimited)
+	for svc in ["ammo", "missiles"]:
+		if not pads.any(func(p): return p["kind"] == svc):
+			for p in pads:
+				if p["kind"] in ["home", "fuel"]:
+					p["services"].append(svc)
 
 	App.style_changed.connect(_rebuild_visuals)
 	_rebuild_visuals()
@@ -149,7 +171,9 @@ func _extrude(p: PackedVector2Array, z_front: float, depth: float, op: int) -> C
 
 
 func _build_pads(root: Node3D, front: float, back: float) -> void:
-	for pad in pads:
+	_racks.clear()
+	for idx in pads.size():
+		var pad: Dictionary = pads[idx]
 		var w: float = pad["width"]
 		var n := Node3D.new()
 		n.position = Look.to3(pad["pos"])
@@ -162,7 +186,7 @@ func _build_pads(root: Node3D, front: float, back: float) -> void:
 		top.position = Vector3(0, -0.035, (front + back) / 2.0)
 		n.add_child(top)
 		var lights := 5
-		var lm_key := "pad_home%d" % pad["home"] if pad["home"] >= 0 else "pad_neutral"
+		var lm_key := _light_key(pad)
 		for i in lights:
 			var li := MeshInstance3D.new()
 			var lb := BoxMesh.new()
@@ -175,11 +199,106 @@ func _build_pads(root: Node3D, front: float, back: float) -> void:
 		var energy := App.num("pad.light", 0.0)
 		if energy > 0.0:
 			var ol := OmniLight3D.new()
-			ol.light_color = App.ship_color(pad["home"]) if pad["home"] >= 0 else App.col("pad.neutral", Color.YELLOW)
+			ol.light_color = _pad_color(pad)
 			ol.light_energy = energy
 			ol.omni_range = 1.6
 			ol.position = Vector3(0, 0.35, 0.4)
 			n.add_child(ol)
+		# supplies sit at the back of the pad, behind the play plane, so ships land in front of them
+		var zb := back * 0.5 if back < -0.4 else -0.3
+		if pad["kind"] == "ammo":
+			for c in [Vector3(-0.32, 0.06, 0), Vector3(-0.32, 0.18, 0.02), Vector3(-0.15, 0.06, 0.05), Vector3(0.3, 0.06, -0.03)]:
+				var crate := MeshInstance3D.new()
+				crate.mesh = Look.mesh("crate")
+				crate.material_override = Look.material("crate_ammo")
+				crate.position = Vector3(c.x * w / 110.0, c.y, zb + c.z)
+				crate.rotation.y = c.x * 0.6
+				n.add_child(crate)
+		elif pad["kind"] == "missiles":
+			var rack: Array = []
+			for i in pad["stock_max"]:
+				var m := Node3D.new()
+				m.position = Vector3((i - (pad["stock_max"] - 1) / 2.0) * 0.12, 0.13, zb)
+				var body := MeshInstance3D.new()
+				body.mesh = Look.mesh("missile")
+				body.scale = Vector3(1.4, 1.4, 1.4)
+				m.add_child(body)
+				var fin := MeshInstance3D.new()
+				fin.mesh = Look.mesh("missile_fin")
+				fin.position.y = -0.1
+				m.add_child(fin)
+				n.add_child(m)
+				rack.append(m)
+			_racks[idx] = rack
+			_show_stock(idx)
+		if pad["kind"] != "home":
+			var tag := Label3D.new()
+			tag.text = {"fuel": "FUEL", "ammo": "AMMO", "missiles": "MISSILES"}[pad["kind"]]
+			tag.font_size = 40
+			tag.pixel_size = 0.0035
+			tag.outline_size = 8
+			tag.modulate = _pad_color(pad)
+			tag.outline_modulate = Color(0, 0, 0, 0.6)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.position = Vector3(0, 0.55, zb)
+			tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(tag)
+
+
+func _light_key(pad: Dictionary) -> String:
+	match pad["kind"]:
+		"home": return "pad_home%d" % pad["home"] if pad["home"] >= 0 else "pad_neutral"
+		"ammo", "missiles": return "pad_" + pad["kind"]
+	return "pad_neutral"
+
+
+func _pad_color(pad: Dictionary) -> Color:
+	match pad["kind"]:
+		"home": return App.ship_color(pad["home"]) if pad["home"] >= 0 else App.col("pad.neutral", Color.YELLOW)
+		"ammo", "missiles": return App.col("pad." + pad["kind"], Color.ORANGE)
+	return App.col("pad.neutral", Color.YELLOW)
+
+
+func _show_stock(idx: int) -> void:
+	var rack: Array = _racks.get(idx, [])
+	for i in rack.size():
+		if is_instance_valid(rack[i]):
+			rack[i].visible = i < pads[idx]["stock"]
+
+
+# ------------------------------------------------------------------ missile depots (host decides, peers mirror)
+
+func set_stock(idx: int, n: int) -> void:
+	if idx < 0 or idx >= pads.size():
+		return
+	pads[idx]["stock"] = n
+	_show_stock(idx)
+
+
+func take_missile(pad: Dictionary) -> bool:
+	## host: hand one missile out of a depot; unlimited where stock is -1
+	if pad["stock"] < 0:
+		return true
+	if pad["stock"] == 0:
+		return false
+	set_stock(pad["idx"], pad["stock"] - 1)
+	return true
+
+
+func regrow_depots(delta: float) -> Array:
+	## host: restock depots over time; returns indices whose stock changed
+	var changed := []
+	for i in pads.size():
+		var p: Dictionary = pads[i]
+		if p["stock_max"] < 0 or p["stock"] >= p["stock_max"]:
+			p["regrow"] = 0.0
+			continue
+		p["regrow"] += delta
+		if p["regrow"] >= DEPOT_REGROW:
+			p["regrow"] = 0.0
+			set_stock(i, p["stock"] + 1)
+			changed.append(i)
+	return changed
 
 
 static func _grow(polys: Array[PackedVector2Array], delta_px: float) -> Array[PackedVector2Array]:

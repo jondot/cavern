@@ -140,7 +140,7 @@ func _ready() -> void:
 	col.add_child(status)
 
 	var help := Label.new()
-	help.text = "P1  A/D turn · W thrust · F fire · G bomb\nP2  ←/→ turn · ↑ thrust · / fire · . bomb\nP3  J/L · I · ; · '      P4  numpad 4/6 · 8 · 0 · .\nGamepads 1-4 map to P1-P4 (stick/dpad, A thrust, X fire, B bomb)\nLand gently on a pad to refuel, rearm and repair."
+	help.text = "P1  A/D turn · W thrust · F fire · G missile\nP2  ←/→ turn · ↑ thrust · / fire · . missile\nP3  J/L · I · ; · '      P4  numpad 4/6 · 8 · 0 · .\nGamepads 1-4 map to P1-P4 (stick/dpad, A thrust, X fire, B missile)\nLand gently on a pad to refuel and repair. AMMO pads refill the cannon, MISSILE depots refill missiles."
 	help.modulate = Color(1, 1, 1, 0.6)
 	help.add_theme_font_size_override("font_size", 12)
 	col.add_child(help)

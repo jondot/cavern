@@ -111,13 +111,21 @@ static func _configure(key: String, m: Material) -> void:
 		_particle(m, App.col("dust.color", Color.WHITE), App.num("dust.emission", 1.0), App.style().get("dust", {}).get("additive", true))
 	elif key == "bullet":
 		_glow(m, App.col("bullet", Color.WHITE), App.num("fx.proj_emission", 4.0))
-	elif key == "bomb":
-		_std(m, App.col("bomb", Color.ORANGE_RED), 0.4, 0.35)
+	elif key == "missile":
+		_std(m, App.col("missile", Color.ORANGE_RED), 0.4, 0.35)
 		m.emission_enabled = true
-		m.emission = App.col("bomb", Color.ORANGE_RED)
-		m.emission_energy_multiplier = 0.3
-	elif key == "bomb_hot":
-		_glow(m, App.col("bomb", Color.ORANGE_RED).lightened(0.4), App.num("fx.proj_emission", 4.0) * 1.5)
+		m.emission = App.col("missile", Color.ORANGE_RED)
+		m.emission_energy_multiplier = 0.4
+	elif key == "missile_hot":
+		_glow(m, App.col("missile", Color.ORANGE_RED).lightened(0.4), App.num("fx.proj_emission", 4.0) * 1.5)
+	elif key == "trail":
+		_particle(m, App.col("fx.trail", App.col("fx.smoke", Color(0.8, 0.8, 0.8, 0.6))), 0.0, false)
+	elif key == "crate_ammo" or key == "crate_missiles":
+		var c := App.col("pad." + key.trim_prefix("crate_"), Color.ORANGE)
+		_std(m, c.darkened(0.35), App.num("pad.metallic", 0.3), App.num("pad.roughness", 0.5))
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 0.25
 	elif key == "debris":
 		_std(m, App.col("fx.debris_color", Color(0.3, 0.3, 0.3)), App.num("fx.debris_metallic", 0.2), App.num("fx.debris_roughness", 0.6))
 		var e := App.num("fx.debris_emission", 0.0)
@@ -128,6 +136,8 @@ static func _configure(key: String, m: Material) -> void:
 		_std(m, App.col("pad.color", Color(0.5, 0.5, 0.55)), App.num("pad.metallic", 0.5), App.num("pad.roughness", 0.4))
 	elif key == "pad_neutral":
 		_glow(m, App.col("pad.neutral", Color(1.0, 0.8, 0.1)), App.num("pad.emission", 2.0))
+	elif key == "pad_ammo" or key == "pad_missiles":
+		_glow(m, App.col("pad." + key.trim_prefix("pad_"), Color.ORANGE), App.num("pad.emission", 2.0))
 	elif key.begins_with("pad_home"):
 		_glow(m, App.ship_color(int(key.trim_prefix("pad_home"))), App.num("pad.emission", 2.0))
 	elif key == "trim":
@@ -213,9 +223,15 @@ static func mesh(key: String) -> Mesh:
 			"bullet":
 				m = CapsuleMesh.new()
 				m.radius = 0.018; m.height = 0.16; m.radial_segments = 8; m.rings = 2
-			"bomb":
-				m = SphereMesh.new()
-				m.radius = 0.05; m.height = 0.1; m.radial_segments = 12; m.rings = 6
+			"missile":   # body along +y (the 2D nose direction after Look.xform)
+				m = CapsuleMesh.new()
+				m.radius = 0.022; m.height = 0.2; m.radial_segments = 10; m.rings = 2
+			"missile_fin":
+				m = PrismMesh.new()
+				m.size = Vector3(0.09, 0.06, 0.012)
+			"crate":
+				m = BoxMesh.new()
+				m.size = Vector3(0.16, 0.12, 0.16)
 			_:
 				m = BoxMesh.new()
 		_meshes[key] = m
@@ -226,7 +242,7 @@ static func mesh(key: String) -> Mesh:
 static func _configure_mesh(key: String, m: Mesh) -> void:
 	match key:
 		"bullet": m.material = material("bullet")
-		"bomb": m.material = material("bomb")
+		"missile", "missile_fin": m.material = material("missile")
 
 
 static func particle_mesh(key: String, size: float) -> QuadMesh:

@@ -6,7 +6,11 @@ const ROT_SPEED := 3.9          # rad/s, classic instant-response rotation
 const THRUST := 440.0           # px/s^2 of thrust acceleration
 const FUEL_BURN := 8.0          # per second of thrust
 const FIRE_CD := 0.13
-const BOMB_CD := 0.8
+const MISSILE_CD := 0.7
+const AMMO_MAX := 60            # cannon rounds; refilled only at ammo pads
+const MISSILES_MAX := 3         # homing missiles; refilled at missile depots
+const AMMO_RATE := 0.05         # s per round while landed on ammo
+const MISSILE_RATE := 1.0       # s per missile while landed at a depot
 const CRASH_THRESHOLD := 135.0  # px/s of velocity change before a bump hurts
 const LAYER_SHIP := 2
 
@@ -25,8 +29,8 @@ var net_pos := Vector2.ZERO
 var net_rot := 0.0
 var health := 100.0
 var fuel := 100.0
-var ammo := 40
-var bombs := 3
+var ammo := AMMO_MAX
+var missiles := MISSILES_MAX
 var alive := true
 var kills := 0
 var deaths := 0
@@ -34,13 +38,14 @@ var thrusting := false
 var landed := false
 
 var _cd_fire := 0.0
-var _cd_bomb := 0.0
+var _cd_missile := 0.0
 var _prev_vel := Vector2.ZERO
 var _teleport := Vector2.INF
 var _respawn_t := 0.0
 var _last_hitter := -1
 var _last_hit_t := 0.0
-var _rearm_acc := 0.0
+var _ammo_acc := 0.0
+var _missile_acc := 0.0
 var _vis: Node3D          # 2.5D visual root, follows the 2D body
 var _bank: Node3D         # rolls around the nose axis when turning
 var _glow: OmniLight3D
@@ -93,7 +98,7 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for p in ["health", "fuel", "ammo", "bombs", "alive", "kills", "deaths", "landed"]:
+	for p in ["health", "fuel", "ammo", "missiles", "alive", "kills", "deaths", "landed"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
@@ -136,29 +141,40 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_cd_fire -= delta
-	_cd_bomb -= delta
+	_cd_missile -= delta
 	if thrusting:
 		fuel = maxf(0.0, fuel - FUEL_BURN * delta)
 	if input_bits & 8 and _cd_fire <= 0.0 and ammo > 0:
 		_cd_fire = FIRE_CD
 		ammo -= 1
 		game.server_fire(self, "bullet")
-	if input_bits & 16 and _cd_bomb <= 0.0 and bombs > 0:
-		_cd_bomb = BOMB_CD
-		bombs -= 1
-		game.server_fire(self, "bomb")
+	if input_bits & 16 and _cd_missile <= 0.0 and missiles > 0:
+		_cd_missile = MISSILE_CD
+		missiles -= 1
+		game.server_fire(self, "missile")
 
-	# landing pads: refuel, rearm, repair
+	# landing pads: each kind supplies something different (see Level.PAD_SERVICES)
 	var pad: Dictionary = game.level.pad_under(position, 11.0) if game.level else {}
 	landed = not pad.is_empty() and absf(wrapf(rotation, -PI, PI)) < 0.35 and linear_velocity.length() < 70.0
 	if landed:
-		fuel = minf(100.0, fuel + 28.0 * delta)
-		health = minf(100.0, health + 12.0 * delta)
-		_rearm_acc += delta
-		if _rearm_acc > 0.08 and ammo < 40:
-			ammo += 1; _rearm_acc = 0.0
-		if _rearm_acc > 1.2 and bombs < 3:
-			bombs += 1; _rearm_acc = 0.0
+		var svc: Array = pad["services"]
+		if "fuel" in svc:
+			fuel = minf(100.0, fuel + 28.0 * delta)
+		if "repair" in svc:
+			health = minf(100.0, health + 12.0 * delta)
+		if "ammo" in svc and ammo < AMMO_MAX:
+			_ammo_acc += delta
+			while _ammo_acc >= AMMO_RATE and ammo < AMMO_MAX:
+				ammo += 1; _ammo_acc -= AMMO_RATE
+		if "missiles" in svc and missiles < MISSILES_MAX:
+			_missile_acc += delta
+			if _missile_acc >= MISSILE_RATE:
+				_missile_acc = 0.0
+				if game.server_take_missile(pad):
+					missiles += 1
+	else:
+		_ammo_acc = 0.0
+		_missile_acc = 0.0
 
 	if Time.get_ticks_msec() / 1000.0 - _last_hit_t > 6.0:
 		_last_hitter = -1
@@ -226,8 +242,8 @@ func respawn() -> void:
 	net_rot = 0.0
 	health = 100.0
 	fuel = 100.0
-	ammo = 40
-	bombs = 3
+	ammo = AMMO_MAX
+	missiles = MISSILES_MAX
 	_last_hitter = -1
 	_prev_vel = Vector2.ZERO
 	alive = true

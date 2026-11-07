@@ -186,13 +186,13 @@ func save_downloaded_map(text: String) -> String:
 # ---------------------------------------------------------------- input
 
 const KEYS := [
-	# left, right, thrust, fire, bomb
+	# left, right, thrust, fire, missile
 	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G],
 	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD],
 	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE],
 	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD],
 ]
-const ACTIONS := ["left", "right", "thrust", "fire", "bomb"]
+const ACTIONS := ["left", "right", "thrust", "fire", "missile"]
 
 
 func setup_input() -> void:
@@ -215,7 +215,7 @@ func setup_input() -> void:
 					_joy_btn(act, p, JOY_BUTTON_A); _joy_axis(act, p, JOY_AXIS_TRIGGER_RIGHT, 1.0)
 				"fire":
 					_joy_btn(act, p, JOY_BUTTON_X); _joy_btn(act, p, JOY_BUTTON_RIGHT_SHOULDER)
-				"bomb":
+				"missile":
 					_joy_btn(act, p, JOY_BUTTON_B); _joy_btn(act, p, JOY_BUTTON_LEFT_SHOULDER)
 
 

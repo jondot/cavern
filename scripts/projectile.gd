@@ -1,9 +1,31 @@
 extends RigidBody2D
-## Ballistic projectile: real rigid body under map gravity, inherits shooter velocity.
-## Authoritative copies (host/local) do damage; client copies are cosmetic and
-## only collide with terrain until the host tells them where they ended.
+## Projectiles are real rigid bodies under map gravity that inherit the shooter's velocity.
+##
+## bullet  — light cannon round, flies ballistic, hurts what it touches.
+## missile — a homing rocket. While its motor burns it steers with proportional navigation
+##           (turn rate = gain x line-of-sight rate, the classic seeker law) plus fin drag
+##           that bends its velocity toward the nose. Motor fuel drains, and turn authority
+##           drops with it, so a late missile is sluggish: break hard, out-turn it, or put
+##           rock between you and it (it needs line of sight) and it loses the lock. Once the
+##           motor is spent it is a falling stick that still explodes on contact.
+##
+## Authoritative copies (host / local) do damage. Client copies are cosmetic: bullets fly
+## the same ballistic arc against terrain; missiles follow the host's ~20 Hz state stream.
 
 const LAYER_PROJ := 3
+
+const MOTOR_TIME := 3.6          # s of rocket fuel
+const MISSILE_THRUST := 760.0    # px/s^2 while the motor burns
+const MISSILE_DAMP := 1.4        # linear damp while burning: top speed ~ thrust / damp
+const TURN_MAX := 3.0            # rad/s with a full motor ...
+const TURN_MIN := 0.45           # ... down to this on the last drop of fuel
+const NAV_GAIN := 3.5            # proportional-navigation constant
+const PURSUIT := 1.2             # plus a little pure pursuit so a fresh lock swings onto the target
+const SEEK_CONE := 1.1           # rad either side of the nose when (re)acquiring
+const GIMBAL := 1.75             # rad: target further off the nose than this breaks the lock
+const BLIND_TIME := 0.6          # s without line of sight before the lock is lost
+const FUSE_RANGE := 24.0         # px proximity fuse
+const NET_EVERY := 3             # physics frames between missile state packets
 
 var kind := "bullet"
 var bid := 0
@@ -12,8 +34,21 @@ var authority := true
 var game: Node
 var life := 2.6
 var dmg := 9.0
-var _vis: MeshInstance3D
+
+# missile state
+var heading := 0.0               # nose direction, radians (Vector2.from_angle)
+var motor := 0.0                 # seconds of fuel left
+var target = null                # ship node (untyped: may be freed)
+var target_name := ""            # replicated to clients for the HUD warning
+var _los_prev := INF
+var _blind := 0.0
+var _seek_t := 0.0
+var _net_pos := Vector2.ZERO
+var _net_vel := Vector2.ZERO
+
+var _vis: Node3D
 var _light: OmniLight3D
+var _trail: CPUParticles3D
 
 
 func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: bool, g: Node) -> void:
@@ -31,19 +66,23 @@ func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: b
 	max_contacts_reported = 2
 	continuous_cd = RigidBody2D.CCD_MODE_CAST_RAY
 	physics_material_override = PhysicsMaterial.new()
+	physics_material_override.bounce = 0.0
 
 	var shape := CircleShape2D.new()
-	if kind == "bomb":
-		shape.radius = 5.0
-		mass = 0.6
-		life = 3.0
-		physics_material_override.bounce = 0.45
-		physics_material_override.friction = 0.8
+	if kind == "missile":
+		shape.radius = 4.0
+		mass = 0.3
+		life = MOTOR_TIME + 2.4
+		motor = MOTOR_TIME
+		heading = vel.angle()
+		_net_pos = pos
+		_net_vel = vel
+		linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
+		linear_damp = MISSILE_DAMP
 	else:
 		shape.radius = 2.0
 		mass = 0.04
 		life = 2.6
-		physics_material_override.bounce = 0.0
 	var cs := CollisionShape2D.new()
 	cs.shape = shape
 	add_child(cs)
@@ -51,32 +90,100 @@ func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: b
 	if authority:
 		collision_layer = 1 << (LAYER_PROJ - 1)
 		collision_mask = 1 | 2   # terrain + ships
+	elif kind == "missile":
+		freeze = true            # follows the host's stream instead of simulating
+		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		collision_layer = 0
+		collision_mask = 0
 	else:
 		collision_layer = 0
 		collision_mask = 1       # terrain only, cosmetic
 	body_entered.connect(_on_body_entered)
+	_build_visual()
 
-	# 2.5D visual: shared mesh/material from Look, follows the 2D body
-	_vis = MeshInstance3D.new()
-	_vis.mesh = Look.mesh(kind)
-	_vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_vis)
-	var e := App.num("fx.%s_light" % kind, 0.0)
-	if e > 0.0:
-		_light = OmniLight3D.new()
-		_light.light_color = App.col(kind, Color.WHITE)
-		_light.light_energy = e
-		_light.omni_range = 0.9 if kind == "bomb" else 0.5
-		_vis.add_child(_light)
 
+func lock(t: Node) -> void:
+	target = t
+	target_name = str(t.name) if t else ""
+	_los_prev = INF
+	_blind = 0.0
+
+
+# ------------------------------------------------------------------ simulation
 
 func _physics_process(delta: float) -> void:
 	life -= delta
+	if kind == "missile":
+		motor = maxf(0.0, motor - delta)
+		if authority:
+			_guide(delta)
+		else:
+			# cosmetic copy: dead-reckon with the last velocity and ease onto the host's position
+			_net_pos += _net_vel * delta
+			position = position.lerp(_net_pos, 0.25) + _net_vel * delta * 0.75
 	if life <= 0.0:
 		if authority:
-			game.server_projectile_end(self, kind == "bomb")
+			game.server_projectile_end(self, kind == "missile")
 		else:
 			queue_free()
+
+
+func _guide(delta: float) -> void:
+	var frac := motor / MOTOR_TIME
+	if target != null and (not is_instance_valid(target) or not target.alive):
+		lock(null)
+	if target != null:
+		var los: float = (target.position - position).angle()
+		if absf(angle_difference(heading, los)) > GIMBAL:
+			lock(null)                               # out-turned: the seeker can't see that far off-axis
+		elif not game.line_of_sight(position, target.position):
+			_blind += delta
+			if _blind > BLIND_TIME:
+				lock(null)                           # lost behind rock
+		else:
+			_blind = 0.0
+	if target == null and motor > 0.0:
+		_seek_t -= delta
+		if _seek_t <= 0.0:
+			_seek_t = 0.25
+			var t: Node = game.missile_seek(position, heading, SEEK_CONE, shooter_slot)
+			if t:
+				lock(t)
+
+	if motor > 0.0:
+		var turn := 0.0
+		if target != null:
+			var los: float = (target.position - position).angle()
+			var los_rate := 0.0 if _los_prev == INF else angle_difference(_los_prev, los) / delta
+			_los_prev = los
+			turn = NAV_GAIN * los_rate + PURSUIT * angle_difference(heading, los)
+			if position.distance_to(target.position) < FUSE_RANGE:
+				game.server_projectile_end(self, true)
+				return
+		var max_turn := lerpf(TURN_MIN, TURN_MAX, frac * frac)   # authority fades fast as fuel runs out
+		heading += clampf(turn, -max_turn, max_turn) * delta
+		var dir := Vector2.from_angle(heading)
+		apply_central_force(dir * MISSILE_THRUST * mass)
+		# fins: kill sideways slip so the velocity follows the nose; weaker as it slows down
+		var v := linear_velocity
+		var slip := v - dir * v.dot(dir)
+		apply_central_force(-slip * lerpf(0.8, 5.0, frac) * mass)
+	else:
+		linear_damp = 0.15
+		if linear_velocity.length_squared() > 100.0:
+			heading = lerp_angle(heading, linear_velocity.angle(), 0.08)   # spent: noses into its fall
+
+	if Engine.get_physics_frames() % NET_EVERY == bid % NET_EVERY:
+		game.send_missile_state(self)
+
+
+func net_state(pos: Vector2, vel: Vector2, h: float, tname: String) -> void:
+	_net_pos = pos
+	_net_vel = vel
+	heading = h
+	target_name = tname
+	if position.distance_to(pos) > 120.0:
+		position = pos
 
 
 func _on_body_entered(body: Node) -> void:
@@ -86,12 +193,79 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 
 
+# ------------------------------------------------------------------ 2.5D visual
+
+func _build_visual() -> void:
+	_vis = Node3D.new()
+	add_child(_vis)
+	var body := MeshInstance3D.new()
+	body.mesh = Look.mesh(kind)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vis.add_child(body)
+	if kind == "missile":
+		var fin := MeshInstance3D.new()
+		fin.mesh = Look.mesh("missile_fin")
+		fin.position.y = -0.085
+		fin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vis.add_child(fin)
+		var tip := MeshInstance3D.new()      # seeker head blinks while it holds a lock
+		var sm := SphereMesh.new()
+		sm.radius = 0.02; sm.height = 0.04; sm.radial_segments = 8; sm.rings = 4
+		tip.mesh = sm
+		tip.name = "Tip"
+		tip.position.y = 0.1
+		tip.material_override = Look.material("missile_hot")
+		_vis.add_child(tip)
+		_trail = CPUParticles3D.new()
+		_trail.local_coords = false
+		_trail.amount = 70
+		_trail.lifetime = 0.9
+		_trail.direction = Vector3.DOWN
+		_trail.spread = 8.0
+		_trail.initial_velocity_min = 0.1
+		_trail.initial_velocity_max = 0.3
+		_trail.gravity = Vector3(0, 0.15, 0)
+		_trail.scale_amount_min = 0.8
+		_trail.scale_amount_max = 1.3
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.4)); grow.add_point(Vector2(1, 1.6))
+		_trail.scale_amount_curve = grow
+		var c := App.col("fx.trail", Color(0.8, 0.8, 0.8, 0.6))
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+		g.colors = PackedColorArray([App.col("flame", Color.ORANGE) * Color(1, 1, 1, 1), c, Color(c, 0.0)])
+		_trail.color_ramp = g
+		_trail.mesh = Look.particle_mesh("trail", 0.07)
+		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_trail)
+	var e := App.num("fx.%s_light" % kind, 0.0)
+	if e > 0.0:
+		_light = OmniLight3D.new()
+		_light.light_color = App.col(kind, Color.WHITE)
+		_light.light_energy = e
+		_light.omni_range = 0.9 if kind == "missile" else 0.5
+		_vis.add_child(_light)
+
+
 func _process(_d: float) -> void:
-	var v := linear_velocity
-	var rot := v.angle() + PI / 2 if kind == "bullet" and v.length_squared() > 1.0 else 0.0
-	_vis.transform = Look.xform(position, rot)
-	if kind == "bomb":
-		var hot := int(life * 6.0) % 2 == 0
-		_vis.material_override = Look.material("bomb_hot") if hot else null
-		if _light:
-			_light.light_energy = App.num("fx.bomb_light", 0.0) * (1.6 if hot else 0.5)
+	if kind == "bullet":
+		var v := linear_velocity
+		_vis.transform = Look.xform(position, v.angle() + PI / 2 if v.length_squared() > 1.0 else 0.0)
+		return
+	var dir := Vector2.from_angle(heading)
+	_vis.transform = Look.xform(position, heading + PI / 2)
+	_trail.position = Look.to3(position - dir * 11.0)
+	_trail.emitting = motor > 0.0
+	var blink := target_name != "" and int(Time.get_ticks_msec() / 90) % 2 == 0
+	_vis.get_node("Tip").visible = blink or target_name == ""
+	if _light:
+		_light.light_energy = App.num("fx.missile_light", 0.0) * (1.4 if motor > 0.0 else 0.4)
+
+
+func detach_trail(parent: Node) -> void:
+	## let the smoke linger after the missile is gone
+	if _trail == null:
+		return
+	_trail.emitting = false
+	_trail.reparent(parent)
+	_trail.get_tree().create_timer(_trail.lifetime + 0.1).timeout.connect(_trail.queue_free)
