@@ -341,6 +341,11 @@ static func _inside_any(p: PackedVector2Array, others: Array) -> bool:
 
 # ------------------------------------------------------------------ queries
 
+func solid_polys() -> Array[PackedVector2Array]:
+	## the cave's rock in map px (minimap)
+	return _polys
+
+
 func home_pad(slot: int) -> Dictionary:
 	for p in pads:
 		if p["home"] == slot:

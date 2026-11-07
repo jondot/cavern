@@ -12,6 +12,7 @@ const LevelScript := preload("res://scripts/level.gd")
 const ShipScript := preload("res://scripts/ship.gd")
 const ProjectileScript := preload("res://scripts/projectile.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const MinimapScript := preload("res://scripts/minimap.gd")
 const StageScript := preload("res://scripts/stage.gd")
 
 const BULLET_SPEED := 640.0
@@ -192,6 +193,10 @@ func _build_views() -> void:
 		cell.add_child(hud)
 		if i < local_count:
 			hud.ship_name = _ship_name(multiplayer.get_unique_id() if App.mode != "client" else 0, i)
+			var mm: Control = MinimapScript.new()
+			mm.game = self
+			mm.hud = hud
+			cell.add_child(mm)
 		cells.append(cell); viewports.append(vp); cameras.append(cam); huds.append(hud)
 		cam_focus.append(Vector2(-1, -1))
 
@@ -468,6 +473,14 @@ func send_missile_state(p: RigidBody2D) -> void:
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		return
 	_net_missile.rpc(p.bid, p.position, p.linear_velocity, p.heading, p.target_name)
+
+
+func missiles() -> Array:
+	var out := []
+	for p in _projectiles.values():
+		if is_instance_valid(p) and p.kind == "missile":
+			out.append(p)
+	return out
 
 
 func missiles_tracking(ship_name: String) -> Array:
