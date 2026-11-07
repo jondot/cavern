@@ -1,7 +1,12 @@
 extends Control
 ## Main menu: map, players, style, local / host / join, and map downloads.
+## Behind it, a live 2.5D preview of the selected map in the selected style
+## (its own World3D: Level + Stage + a slowly drifting camera).
 
 signal start_requested(mode: String)
+
+const LevelScript := preload("res://scripts/level.gd")
+const StageScript := preload("res://scripts/stage.gd")
 
 var map_opt: OptionButton
 var style_opt: OptionButton
@@ -15,11 +20,20 @@ var desc: Label
 var http: HTTPRequest
 var font: SystemFont
 var title: Label
-var bg: ColorRect
+var panel: PanelContainer
+var panel_box := StyleBoxFlat.new()
+var quality_opt: OptionButton
+var preview_vp: SubViewport
+var preview_cam: Camera3D
+var preview_level: Node2D
+var preview_stage: Node3D
+var _pan := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# parent is a plain Node, so anchors alone don't size us: follow the window
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["JetBrains Mono", "Menlo", "SF Mono", "Consolas", "DejaVu Sans Mono", "monospace"])
 	var th := Theme.new()
@@ -27,18 +41,20 @@ func _ready() -> void:
 	th.default_font_size = 15
 	theme = th
 
-	bg = ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.name = "Bg"
-	add_child(bg)
+	_build_preview()
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	panel = PanelContainer.new()
+	panel_box.set_corner_radius_all(6)
+	panel_box.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", panel_box)
+	center.add_child(panel)
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(560, 0)
-	col.add_theme_constant_override("separation", 10)
-	center.add_child(col)
+	col.add_theme_constant_override("separation", 6)
+	panel.add_child(col)
 
 	title = Label.new()
 	title.text = "C A V E R N"
@@ -48,7 +64,7 @@ func _ready() -> void:
 	col.add_child(title)
 	var sub := Label.new()
 	sub.name = "Sub"
-	sub.text = "a cave flyer — thrust, gravity, ballistics"
+	sub.text = "a 2.5D cave flyer — thrust, gravity, ballistics"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 	col.add_child(HSeparator.new())
@@ -73,6 +89,13 @@ func _ready() -> void:
 	style_opt.selected = App.style_index
 	style_opt.item_selected.connect(func(i): App.set_style(i))
 	col.add_child(_row("Style (F1-F5)", style_opt))
+
+	quality_opt = OptionButton.new()
+	quality_opt.add_item("High (volumetric fog, SSAO, shadows)")
+	quality_opt.add_item("Low (faster on older GPUs)")
+	quality_opt.selected = 0 if App.settings.get("quality", "high") == "high" else 1
+	quality_opt.item_selected.connect(func(i): App.set_quality("high" if i == 0 else "low"))
+	col.add_child(_row("Effects", quality_opt))
 
 	var b_local := Button.new()
 	b_local.text = "▶  PLAY LOCAL"
@@ -130,6 +153,11 @@ func _ready() -> void:
 	_restyle()
 
 
+func _fit() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
+
+
 func _row(label: String, ctl: Control) -> Control:
 	var h := HBoxContainer.new()
 	var l := Label.new()
@@ -158,16 +186,68 @@ func _on_map(i: int) -> void:
 	var m: Dictionary = App.maps[i]
 	App.settings["map_id"] = m["id"]
 	desc.text = "%s  [%s-%s pilots]" % [m["description"], m["players"][0], m["players"][1]]
+	_preview_map(m["id"])
 
 
 func _restyle() -> void:
 	style_opt.selected = App.style_index
-	bg.color = App.col("bg.top").lerp(App.col("bg.bottom"), 0.4)
-	var hc := App.col("hud", Color.WHITE)
-	var ec := App.col("edge.color", Color.WHITE)
-	title.add_theme_color_override("font_color", ec)
-	theme.set_color("font_color", "Label", hc)
-	status.text = App.style().get("tagline", "")
+	var fg := App.col("ui.fg", Color.WHITE)
+	var bgc := App.col("ui.bg", Color(0.05, 0.05, 0.08))
+	panel_box.bg_color = App.col("ui.panel", Color(bgc, 0.82))
+	panel_box.border_color = Color(App.col("ui.accent", fg), 0.5)
+	panel_box.set_border_width_all(1)
+	title.add_theme_color_override("font_color", App.col("ui.accent", fg))
+	for t in ["Label", "Button", "OptionButton", "LineEdit"]:
+		theme.set_color("font_color", t, fg)
+	status.text = "%s — inspired by %s.\n%s" % [App.style()["name"], App.style().get("inspired_by", "?"), App.style().get("tagline", "")]
+
+
+# ------------------------------------------------------------------ live preview
+
+func _build_preview() -> void:
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(svc)
+	preview_vp = SubViewport.new()
+	preview_vp.own_world_3d = true
+	preview_vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
+	svc.add_child(preview_vp)
+	preview_stage = StageScript.new()
+	preview_vp.add_child(preview_stage)
+	preview_cam = Camera3D.new()
+	preview_cam.near = 0.1
+	preview_cam.far = 80.0
+	preview_vp.add_child(preview_cam)
+	preview_cam.make_current()
+
+
+func _preview_map(id: String) -> void:
+	var d = JSON.parse_string(App.map_text(id))
+	if not App.validate_map(d):
+		return
+	if preview_level:
+		preview_level.queue_free()
+	preview_level = LevelScript.new()
+	preview_vp.add_child(preview_level)
+	preview_level.build(d)
+	preview_stage.build(preview_level.size)
+
+
+func _process(delta: float) -> void:
+	if not preview_level:
+		return
+	_pan += delta * 0.05
+	var sz: Vector2 = preview_level.size
+	var target := sz / 2.0 + Vector2(cos(_pan) * sz.x * 0.3, sin(_pan * 0.73) * sz.y * 0.28)
+	var d := Look.cam_distance()
+	var view_h := 820.0
+	var pitch := deg_to_rad(App.num("camera.pitch", 0.0) + 4.0)
+	preview_cam.fov = rad_to_deg(2.0 * atan(view_h * Look.K / (2.0 * d)))
+	var p := Look.to3(target)
+	preview_cam.position = p + Vector3(sin(_pan * 0.5) * 0.8, sin(pitch) * d, cos(pitch) * d)
+	preview_cam.look_at(p, Vector3.UP)
 
 
 # ------------------------------------------------------------------ map download

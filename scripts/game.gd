@@ -12,6 +12,7 @@ const LevelScript := preload("res://scripts/level.gd")
 const ShipScript := preload("res://scripts/ship.gd")
 const ProjectileScript := preload("res://scripts/projectile.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const StageScript := preload("res://scripts/stage.gd")
 
 const BULLET_SPEED := 640.0
 const BOMB_SPEED := 160.0
@@ -30,7 +31,14 @@ var spawner: MultiplayerSpawner
 var screen: Control
 var cells: Array[Control] = []
 var viewports: Array[SubViewport] = []
-var cameras: Array[Camera2D] = []
+var cameras: Array[Camera3D] = []
+var cam_focus: Array[Vector2] = []     # smoothed camera target per cell, px
+var sim_view: SubViewport               # hosts the 2D simulation world; never rendered
+var world3d := World3D.new()            # what every split-screen cell looks at
+var stage: Node3D
+var _overview_env := Environment.new()      # the whole-map cell sits further back:
+var _overview_attrs := CameraAttributesPractical.new()   # its own fog distances, no DOF
+var _overview_dist := 20.0
 var huds: Array = []
 var posts: Array[ColorRect] = []
 var local_count := 1
@@ -85,13 +93,37 @@ func _ready() -> void:
 			multiplayer.multiplayer_peer = peer
 			multiplayer.connected_to_server.connect(_on_connected)
 			multiplayer.connection_failed.connect(func(): _fail("Connection failed"))
-			multiplayer.server_disconnected.connect(func(): _fail("Host left"))
+			multiplayer.server_disconnected.connect(func():
+				_fail("Host left")
+				set_process(false)            # the peer is closed: stop polling it
+				set_physics_process(false))
 			_set_message("CONNECTING to %s:%s" % [App.settings["address"], App.settings["port"]], 0.0)
 
 
 # ------------------------------------------------------------------ views
 
 func _build_views() -> void:
+	# The simulation (physics bodies, game nodes) lives in a SubViewport that is never drawn.
+	# Its nodes carry 3D visuals that register in `world3d`, which every cell renders.
+	sim_view = SubViewport.new()
+	sim_view.name = "Sim"
+	sim_view.size = Vector2i(2, 2)
+	sim_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	sim_view.world_3d = world3d
+	add_child(sim_view)
+	world = Node2D.new()
+	world.name = "World"
+	sim_view.add_child(world)
+	ships_root = Node2D.new(); ships_root.name = "Ships"
+	proj_root = Node2D.new(); proj_root.name = "Projectiles"
+	fx_root = Node2D.new(); fx_root.name = "Fx"
+	world.add_child(ships_root)
+	world.add_child(proj_root)
+	world.add_child(fx_root)
+	stage = StageScript.new()
+	stage.name = "Stage"
+	sim_view.add_child(stage)
+
 	screen = Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(screen)
@@ -114,23 +146,16 @@ func _build_views() -> void:
 		svc.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cell.add_child(svc)
 		var vp := SubViewport.new()
-		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		vp.world_3d = world3d                   # every split-screen view looks into the same world
+		vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		svc.add_child(vp)
-		if i == 0:
-			world = Node2D.new()
-			world.name = "World"
-			vp.add_child(world)
-			ships_root = Node2D.new(); ships_root.name = "Ships"; ships_root.z_index = 4
-			proj_root = Node2D.new(); proj_root.name = "Projectiles"; proj_root.z_index = 3
-			fx_root = Node2D.new(); fx_root.name = "Fx"; fx_root.z_index = 6
-			world.add_child(ships_root)
-			world.add_child(proj_root)
-			world.add_child(fx_root)
-		else:
-			vp.world_2d = viewports[0].world_2d   # every split-screen view looks into the same world
-		var cam := Camera2D.new()
-		cam.position_smoothing_enabled = true
-		cam.position_smoothing_speed = 7.0
+		var cam := Camera3D.new()
+		cam.near = 0.1
+		cam.far = 80.0
+		if i >= local_count:
+			cam.attributes = _overview_attrs
+			cam.environment = _overview_env
 		vp.add_child(cam)
 		cam.make_current()
 		var bb := BackBufferCopy.new()            # fresh screen copy for this cell's post pass
@@ -147,30 +172,56 @@ func _build_views() -> void:
 		if i < local_count:
 			hud.ship_name = _ship_name(multiplayer.get_unique_id() if App.mode != "client" else 0, i)
 		cells.append(cell); viewports.append(vp); cameras.append(cam); huds.append(hud)
+		cam_focus.append(Vector2(-1, -1))
 
 
 func _process(delta: float) -> void:
 	var me := multiplayer.get_unique_id()
 	_shake = maxf(0.0, _shake - delta * 18.0)
+	var pitch := deg_to_rad(App.num("camera.pitch", 0.0))
+	var dist := Look.cam_distance()
 	for i in cameras.size():
 		var cam := cameras[i]
-		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-		if i >= local_count:
-			# overview camera
-			if level:
-				cam.position = level.size / 2
-				var vs := viewports[i].get_visible_rect().size
-				var z := minf(vs.x / level.size.x, vs.y / level.size.y)
-				cam.zoom = Vector2(z, z)
+		var vs := Vector2(viewports[i].size)
+		if vs.y <= 0.0:
 			continue
-		huds[i].ship_name = _ship_name(me, i)
-		var s := get_ship(huds[i].ship_name)
-		if s:
-			var lead: Vector2 = s.linear_velocity * 0.25 if s.authority else Vector2.ZERO
-			cam.position = s.position + lead
-		var vs := viewports[i].get_visible_rect().size
-		var z := clampf(vs.y / 640.0, 0.75, 1.6)
-		cam.zoom = Vector2(z, z)
+		var aspect := vs.x / vs.y
+		var target := cam_focus[i]
+		var view_h: float
+		var d := dist
+		if i >= local_count:
+			# overview camera: the whole map, from further back so the lens stays sane
+			if not level:
+				continue
+			target = level.size / 2
+			view_h = maxf(level.size.y, level.size.x / aspect) * 1.04
+			d = view_h * Look.K / (2.0 * tan(deg_to_rad(30.0)))
+			if absf(d - _overview_dist) > 0.01:
+				_overview_dist = d
+				_restyle()
+		else:
+			huds[i].ship_name = _ship_name(me, i)
+			var s := get_ship(huds[i].ship_name)
+			# same framing as the old 2D zoom: ~480-640 px of cave tall, scaled by cell height
+			view_h = vs.y / clampf(vs.y / 640.0, 0.75, 1.6) * App.num("camera.zoom", 1.0)
+			if s:
+				var lead: Vector2 = s.linear_velocity * 0.25 if s.authority else Vector2.ZERO
+				var want: Vector2 = s.position + lead
+				target = want if target.x < 0.0 else target.lerp(want, 1.0 - exp(-7.0 * delta))
+			if level:
+				# keep the view inside the map, like Camera2D limits did
+				var half := Vector2(view_h * aspect, view_h) / 2.0
+				target.x = clampf(target.x, half.x, maxf(half.x, level.size.x - half.x))
+				target.y = clampf(target.y, half.y, maxf(half.y, level.size.y - half.y))
+			cam_focus[i] = target
+		if target.x < 0.0:
+			continue
+		# fixed distance per style (fog / DOF are distances), framing via field of view
+		cam.fov = rad_to_deg(2.0 * atan(view_h * Look.K / (2.0 * d)))
+		var shake := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _shake * Look.K
+		var look_at_p := Look.to3(target)
+		cam.position = look_at_p + Vector3(0.0, sin(pitch) * d, cos(pitch) * d) + shake
+		cam.look_at(look_at_p + shake, Vector3.UP)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -201,6 +252,9 @@ func _fail(t: String) -> void:
 func _restyle() -> void:
 	for p in posts:
 		Post.apply(p)
+	Look.configure_environment(_overview_env, _overview_attrs, _overview_dist)
+	_overview_attrs.dof_blur_far_enabled = false
+	_overview_attrs.dof_blur_near_enabled = false
 
 
 # ------------------------------------------------------------------ map
@@ -217,13 +271,11 @@ func _load_map_text(text: String) -> void:
 	world.add_child(level)
 	world.move_child(level, 0)
 	level.build(d)
+	stage.build(level.size)
 	gravity = float(d.get("physics", {}).get("gravity", 150.0))
 	var space := world.get_world_2d().space
 	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_GRAVITY, gravity)
 	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_LINEAR_DAMP, float(d.get("physics", {}).get("linear_damp", 0.1)))
-	for cam in cameras:
-		cam.limit_left = 0; cam.limit_top = 0
-		cam.limit_right = int(level.size.x); cam.limit_bottom = int(level.size.y)
 
 
 # ------------------------------------------------------------------ ships
@@ -375,8 +427,8 @@ func _end_projectile_local(bid: int, pos: Vector2, explode: bool) -> void:
 func _fx(pos: Vector2, big: bool) -> void:
 	Fx.burst(fx_root, pos, big, gravity)
 	if big:
-		for i in cameras.size():
-			if cameras[i].get_screen_center_position().distance_to(pos) < 700.0:
+		for i in local_count:
+			if cam_focus[i].distance_to(pos) < 700.0:
 				_shake = maxf(_shake, 9.0)
 
 

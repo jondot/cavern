@@ -18,6 +18,7 @@ var settings := {
 	"port": 7777,
 	"maps_url": "http://127.0.0.1:8000/index.json",
 	"name": "pilot",
+	"quality": "high",    # high | low  (low: no volumetric fog / SSAO / DOF / spot shadows)
 }
 
 var mode := "local"          # local | host | client
@@ -36,7 +37,7 @@ func _ready() -> void:
 
 func _load_styles() -> void:
 	styles.clear()
-	var ids := ["amiga93", "vector", "phosphor", "synthwave", "ink"]
+	var ids := ["umbra", "voxel-storm", "luminara", "papercraft", "steel-abyss"]
 	for id in ids:
 		var d = _read_json("res://styles/%s.json" % id)
 		if d is Dictionary:
@@ -52,7 +53,13 @@ func style() -> Dictionary:
 func set_style(i: int) -> void:
 	style_index = wrapi(i, 0, styles.size())
 	_save_settings()
+	Look.refresh()          # shared 3D materials update in place
 	style_changed.emit()
+
+
+func set_quality(q: String) -> void:
+	settings["quality"] = q
+	set_style(style_index)
 
 
 func col(path: String, fallback := Color.MAGENTA) -> Color:
@@ -228,6 +235,7 @@ func _parse_cmdline() -> void:
 			"style": style_index = clampi(int(kv[1]), 0, styles.size() - 1)
 			"map": settings["map_id"] = kv[1]
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
+			"quality": settings["quality"] = kv[1]
 
 
 func _read_json(path: String) -> Variant:

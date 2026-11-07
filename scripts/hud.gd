@@ -12,7 +12,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["JetBrains Mono", "Menlo", "SF Mono", "Consolas", "DejaVu Sans Mono", "monospace"])
-	sf.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	font = sf
 
 

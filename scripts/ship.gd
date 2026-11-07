@@ -41,7 +41,14 @@ var _respawn_t := 0.0
 var _last_hitter := -1
 var _last_hit_t := 0.0
 var _rearm_acc := 0.0
-var _gfx: Node2D
+var _vis: Node3D          # 2.5D visual root, follows the 2D body
+var _bank: Node3D         # rolls around the nose axis when turning
+var _glow: OmniLight3D
+var _head: SpotLight3D
+var _flame: CPUParticles3D
+var _flame_light: OmniLight3D
+var _roll := 0.0
+var _prev_rot := 0.0
 
 
 func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
@@ -77,10 +84,7 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 		collision_layer = 0
 		collision_mask = 0
 
-	_gfx = Node2D.new()
-	_gfx.z_index = 5
-	_gfx.draw.connect(_draw_ship)
-	add_child(_gfx)
+	_build_visual()
 
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
@@ -174,7 +178,7 @@ func _process(delta: float) -> void:
 		else:
 			position = position.lerp(net_pos, 1.0 - exp(-22.0 * delta))
 		rotation = lerp_angle(rotation, net_rot, 1.0 - exp(-22.0 * delta))
-	_gfx.queue_redraw()
+	_update_visual(delta)
 
 
 func _on_body_entered(body: Node) -> void:
@@ -229,23 +233,125 @@ func respawn() -> void:
 	alive = true
 
 
-func _draw_ship() -> void:
-	if not alive:
-		return
+# ------------------------------------------------------------------ 2.5D visual
+
+func _build_visual() -> void:
+	_vis = Node3D.new()
+	_vis.name = "Visual"
+	add_child(_vis)
+	_bank = Node3D.new()
+	_vis.add_child(_bank)
+
+	var hull := CSGPolygon3D.new()   # the collision hull outline, extruded
+	var pts := PackedVector2Array()
+	for v in HULL:
+		pts.append(Look.plane(v))
+	hull.polygon = pts
+	hull.depth = 0.08
+	hull.position.z = 0.04
+	hull.material = Look.material("ship%d" % (slot % 4))
+	_bank.add_child(hull)
+
+	var ridge := MeshInstance3D.new()   # dorsal spine facing the camera
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.09, 0.07, 0.2)
+	ridge.mesh = pm
+	ridge.rotation.x = PI / 2
+	ridge.position = Vector3(0, 0.0, 0.06)
+	ridge.material_override = Look.material("ship%d" % (slot % 4))
+	_bank.add_child(ridge)
+
+	var canopy := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.03; sm.height = 0.06; sm.radial_segments = 12; sm.rings = 6
+	canopy.mesh = sm
+	canopy.scale = Vector3(0.9, 1.6, 0.9)
+	canopy.position = Vector3(0, 0.03, 0.085)
+	canopy.material_override = Look.material("canopy")
+	_bank.add_child(canopy)
+
+	for sx in [-1.0, 1.0]:
+		var eng := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.022; cm.bottom_radius = 0.028; cm.height = 0.07; cm.radial_segments = 10; cm.rings = 1
+		eng.mesh = cm
+		eng.position = Vector3(sx * 0.055, -0.075, 0.0)
+		eng.material_override = Look.material("trim_dark")
+		_bank.add_child(eng)
+
+	_glow = OmniLight3D.new()
+	_glow.position = Vector3(0, 0, 0.35)
+	_glow.shadow_enabled = false
+	_vis.add_child(_glow)
+
+	_head = SpotLight3D.new()
+	_head.position = Vector3(0, 0.12, 0.05)
+	_head.rotation.x = deg_to_rad(80.0)   # -Z (spot axis) -> along the nose, angled into the rock
+	_vis.add_child(_head)
+
+	_flame = CPUParticles3D.new()
+	_flame.position = Vector3(0, -0.11, 0)
+	_flame.local_coords = false
+	_flame.emitting = false
+	_flame.amount = 48
+	_flame.lifetime = 0.35
+	_flame.direction = Vector3.DOWN
+	_flame.spread = 12.0
+	_flame.initial_velocity_min = 1.2
+	_flame.initial_velocity_max = 2.2
+	_flame.gravity = Vector3.ZERO
+	_flame.damping_min = 2.0
+	_flame.damping_max = 4.0
+	_flame.scale_amount_min = 0.6
+	_flame.scale_amount_max = 1.0
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 1)); sc.add_point(Vector2(1, 0.15))
+	_flame.scale_amount_curve = sc
+	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vis.add_child(_flame)
+
+	_flame_light = OmniLight3D.new()
+	_flame_light.position = Vector3(0, -0.2, 0.15)
+	_flame_light.omni_range = 1.2
+	_vis.add_child(_flame_light)
+
+	App.style_changed.connect(_style_visual)
+	_style_visual()
+
+
+func _style_visual() -> void:
 	var c := App.ship_color(slot)
-	var pts := PackedVector2Array(HULL)
-	if thrusting:
-		var f := 10.0 + randf() * 9.0
-		var flame := PackedVector2Array([Vector2(-4, 8), Vector2(0, 8 + f), Vector2(4, 8)])
-		_gfx.draw_colored_polygon(flame, App.col("flame"))
-	var line_w := App.num("ship_line", 0.0)
-	if App.style().get("ship_fill", true):
-		_gfx.draw_colored_polygon(pts, c)
-		if line_w > 0.0:
-			var closed := pts.duplicate(); closed.append(pts[0])
-			_gfx.draw_polyline(closed, App.col("ship_outline", App.col("edge.color").darkened(0.2)), line_w)
-	else:
-		var closed := pts.duplicate(); closed.append(pts[0])
-		_gfx.draw_polyline(closed, c, maxf(line_w, 1.5), true)
-	# cockpit
-	_gfx.draw_circle(Vector2(0, -3), 2.5, App.col("bg.top") if App.style().get("ship_fill", true) else c)
+	_glow.light_color = c
+	_glow.light_energy = App.num("ship.light", 0.6)
+	_glow.omni_range = App.num("ship.light_range", 1.2)
+	_glow.visible = _glow.light_energy > 0.0
+	_head.light_color = App.col("ship.headlight_color", Color(1, 0.95, 0.85))
+	_head.light_energy = App.num("ship.headlight", 0.0)
+	_head.spot_range = App.num("ship.headlight_range", 5.0)
+	_head.spot_angle = App.num("ship.headlight_angle", 24.0)
+	_head.light_volumetric_fog_energy = App.num("ship.headlight_fog", 1.0)
+	_head.shadow_enabled = Look.high_quality() and App.style().get("ship", {}).get("headlight_shadow", false)
+	_head.visible = _head.light_energy > 0.0
+	_flame_light.light_color = App.col("flame", Color.ORANGE)
+	_flame.mesh = Look.particle_mesh("flame", 0.07)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), App.col("flame", Color.ORANGE), Color(App.col("flame", Color.ORANGE), 0.0)])
+	_flame.color_ramp = g
+
+
+func _update_visual(delta: float) -> void:
+	_vis.visible = alive
+	if not alive:
+		_flame.emitting = false
+		return
+	# bank into turns: the ship rolls around its nose axis, which is what sells the 3D
+	var rate := angle_difference(_prev_rot, rotation) / maxf(delta, 1e-4)
+	_prev_rot = rotation
+	_roll = lerpf(_roll, clampf(-rate * 0.22, -0.95, 0.95), 1.0 - exp(-8.0 * delta))
+	_vis.transform = Transform3D(Basis(Vector3.BACK, -rotation), Look.to3(position))
+	_bank.rotation.y = _roll
+	_flame.emitting = thrusting
+	_flame_light.visible = thrusting and App.num("fx.flame_light", 0.0) > 0.0
+	if _flame_light.visible:
+		_flame_light.light_energy = App.num("fx.flame_light", 0.0) * randf_range(0.7, 1.2)

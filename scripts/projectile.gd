@@ -12,6 +12,8 @@ var authority := true
 var game: Node
 var life := 2.6
 var dmg := 9.0
+var _vis: MeshInstance3D
+var _light: OmniLight3D
 
 
 func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: bool, g: Node) -> void:
@@ -54,6 +56,19 @@ func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: b
 		collision_mask = 1       # terrain only, cosmetic
 	body_entered.connect(_on_body_entered)
 
+	# 2.5D visual: shared mesh/material from Look, follows the 2D body
+	_vis = MeshInstance3D.new()
+	_vis.mesh = Look.mesh(kind)
+	_vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_vis)
+	var e := App.num("fx.%s_light" % kind, 0.0)
+	if e > 0.0:
+		_light = OmniLight3D.new()
+		_light.light_color = App.col(kind, Color.WHITE)
+		_light.light_energy = e
+		_light.omni_range = 0.9 if kind == "bomb" else 0.5
+		_vis.add_child(_light)
+
 
 func _physics_process(delta: float) -> void:
 	life -= delta
@@ -72,15 +87,11 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _process(_d: float) -> void:
-	queue_redraw()
-
-
-func _draw() -> void:
+	var v := linear_velocity
+	var rot := v.angle() + PI / 2 if kind == "bullet" and v.length_squared() > 1.0 else 0.0
+	_vis.transform = Look.xform(position, rot)
 	if kind == "bomb":
-		var c := App.col("bomb")
-		draw_circle(Vector2.ZERO, 5.0, c)
-		if int(life * 6.0) % 2 == 0:
-			draw_circle(Vector2.ZERO, 2.0, App.col("bullet"))
-	else:
-		var tail := -linear_velocity.normalized() * 6.0
-		draw_line(tail, Vector2.ZERO, App.col("bullet"), 2.5)
+		var hot := int(life * 6.0) % 2 == 0
+		_vis.material_override = Look.material("bomb_hot") if hot else null
+		if _light:
+			_light.light_energy = App.num("fx.bomb_light", 0.0) * (1.6 if hot else 0.5)

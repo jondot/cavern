@@ -98,7 +98,7 @@ func _take_style_shots(dir: String) -> void:
 	await get_tree().create_timer(float(args.get("warmup", "4"))).timeout
 	for i in App.styles.size():
 		App.set_style(i)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(1.2).timeout
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/style_%d_%s.png" % [dir, i + 1, App.styles[i]["id"]])
