@@ -90,6 +90,15 @@ def tile(geom, size):
     return unary_union([]) if not out else out
 
 
+def pad_json(p):
+    """Spec pad -> map pad. kind: home | fuel | ammo | missiles (see level.gd); plinth is generator-only."""
+    out = {"pos": p["pos"], "width": p.get("width", 110), "home": p.get("home", -1)}
+    for k in ("kind", "stock"):
+        if k in p:
+            out[k] = p[k]
+    return out
+
+
 def build(spec):
     rng = np.random.default_rng(spec["seed"])
     W, H = spec["size"]
@@ -119,7 +128,7 @@ def build(spec):
     # every pad gets a solid plinth so it's a real landing platform even mid-air
     for p in spec["pads"]:
         x, y = p["pos"]; w = p.get("width", 110)
-        islands.append(box(x - w / 2 - 12, y, x + w / 2 + 12, y + 260))
+        islands.append(box(x - w / 2 - 12, y, x + w / 2 + 12, y + p.get("plinth", 260)))
     if islands:
         solid = unary_union([solid] + islands)
     solid = solid.simplify(1.5)
@@ -150,13 +159,13 @@ def build(spec):
         "id": spec["id"],
         "name": spec["name"],
         "author": "cavern-gen",
-        "version": 1,
+        "version": spec.get("version", 1),
         "description": spec["description"],
         "style": spec["style"],          # style id from styles/*.json; players can override in the menu
         "players": spec["players"],
         "size": [W, H],
         "physics": spec["physics"],
-        "pads": spec["pads"],
+        "pads": [pad_json(p) for p in spec["pads"]],
         "solids": solids,
         "edges": edges,
     }
@@ -164,7 +173,7 @@ def build(spec):
 
 SPECS = [
     {
-        "id": "twin-caverns", "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
+        "id": "twin-caverns", "version": 2, "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
         "description": "Two home caves joined by a winding gallery. The classic duel.",
         "size": [2600, 1700],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -181,10 +190,13 @@ SPECS = [
             {"pos": [2250, 1420], "width": 120, "home": 1},
             {"pos": [700, 1000], "width": 110, "home": 2},
             {"pos": [1900, 1000], "width": 110, "home": 3},
+            {"pos": [1050, 905], "width": 100, "kind": "ammo", "plinth": 60},
+            {"pos": [1560, 905], "width": 100, "kind": "ammo", "plinth": 60},
+            {"pos": [1300, 330], "width": 110, "kind": "missiles", "stock": 3, "plinth": 160},
         ],
     },
     {
-        "id": "the-shaft", "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
+        "id": "the-shaft", "version": 2, "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
         "description": "A deep vertical mine. Fuel is tight, gravity is not your friend.",
         "size": [1800, 3400],
         "physics": {"gravity": 175, "linear_damp": 0.1},
@@ -202,11 +214,13 @@ SPECS = [
             {"pos": [1500, 2400], "width": 110, "home": 1},
             {"pos": [1450, 900], "width": 110, "home": 2},
             {"pos": [350, 3100], "width": 110, "home": 3},
-            {"pos": [900, 3140], "width": 140, "home": -1},
+            {"pos": [900, 3140], "width": 140, "kind": "missiles", "stock": 4},
+            {"pos": [900, 1195], "width": 90, "kind": "ammo", "plinth": 50},
+            {"pos": [900, 2590], "width": 90, "kind": "ammo", "plinth": 50},
         ],
     },
     {
-        "id": "crossroads", "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
+        "id": "crossroads", "version": 2, "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
         "description": "Four corners, one central hall full of rocks. Built for four.",
         "size": [3200, 2200],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -226,11 +240,13 @@ SPECS = [
             {"pos": [2750, 1860], "width": 110, "home": 1},
             {"pos": [2750, 560], "width": 110, "home": 2},
             {"pos": [450, 1860], "width": 110, "home": 3},
-            {"pos": [1600, 1420], "width": 130, "home": -1},
+            {"pos": [1600, 1420], "width": 130, "kind": "fuel"},
+            {"pos": [1600, 335], "width": 120, "kind": "ammo", "plinth": 200},
+            {"pos": [1600, 885], "width": 90, "kind": "missiles", "stock": 3, "plinth": 40},
         ],
     },
     {
-        "id": "low-g-arena", "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
+        "id": "low-g-arena", "version": 2, "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
         "description": "A wide moon cavern. Floaty flight, long ballistic arcs.",
         "size": [2800, 1500],
         "physics": {"gravity": 60, "linear_damp": 0.04},
@@ -244,6 +260,9 @@ SPECS = [
             {"pos": [2500, 1300], "width": 120, "home": 1},
             {"pos": [1000, 1240], "width": 110, "home": 2},
             {"pos": [1800, 1240], "width": 110, "home": 3},
+            {"pos": [900, 715], "width": 110, "kind": "ammo", "plinth": 70},
+            {"pos": [1900, 715], "width": 110, "kind": "ammo", "plinth": 70},
+            {"pos": [1400, 450], "width": 90, "kind": "missiles", "stock": 3, "plinth": 50},
         ],
     },
 ]

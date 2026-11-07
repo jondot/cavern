@@ -146,12 +146,15 @@ func _register_map(path: String, source: String) -> void:
 	if not validate_map(d):
 		push_warning("invalid map: " + path)
 		return
+	var ver := int(d.get("version", 1))
 	for i in maps.size():
 		if maps[i]["id"] == d["id"]:
-			maps.remove_at(i)   # downloaded maps override built-ins with same id
+			if ver < int(maps[i]["version"]):
+				return          # an older download never shadows a newer built-in
+			maps.remove_at(i)   # same-or-newer downloaded maps override built-ins with same id
 			break
 	maps.append({
-		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source,
+		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source, "version": ver,
 		"players": d.get("players", [2, 4]), "description": d.get("description", ""),
 	})
 
@@ -162,7 +165,21 @@ func validate_map(d: Variant) -> bool:
 	if d.has("style") and not (d["style"] is String): return false   # optional style id
 	for k in ["id", "size", "solids", "pads"]:
 		if not d.has(k): return false
-	return d["pads"].size() > 0
+	if not (d["pads"] is Array) or d["pads"].is_empty() or not (d["solids"] is Array): return false
+	if not _num_pair(d["size"]): return false
+	for p in d["pads"]:
+		if not (p is Dictionary) or not _num_pair(p.get("pos")): return false
+		if p.has("width") and not (p["width"] is float or p["width"] is int): return false
+		if p.has("home") and not (p["home"] is float or p["home"] is int): return false
+		if p.has("kind") and not (str(p["kind"]) in ["home", "fuel", "ammo", "missiles"]): return false
+		if p.has("stock") and not (p["stock"] is float or p["stock"] is int): return false
+	for s in d["solids"]:
+		if not (s is Array) or s.size() < 6 or s.size() % 2: return false
+	return true
+
+
+func _num_pair(v: Variant) -> bool:
+	return v is Array and v.size() == 2 and (v[0] is float or v[0] is int) and (v[1] is float or v[1] is int)
 
 
 func map_text(id: String) -> String:
