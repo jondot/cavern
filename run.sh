@@ -9,6 +9,7 @@
 #   ./run.sh demo [map]           4 autopilots, cycle styles with F1-F5/Tab
 #   ./run.sh maps                 serve ./maps on :8000 to try FETCH MAPS in the menu
 #   ./run.sh editor               open the project in the Godot editor
+#   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
@@ -43,6 +44,9 @@ find_godot() {
 }
 
 fetch() {
+  for t in curl unzip; do
+    command -v "$t" >/dev/null || { echo "Need '$t' to download Godot (e.g. apt install $t / brew install $t)" >&2; exit 1; }
+  done
   mkdir -p "$TOOLS"
   echo "Downloading Godot ${GODOT_VERSION} ($1) ..." >&2
   curl -fL --progress-bar "$BASE/$1" -o "$TOOLS/godot.zip"
@@ -53,10 +57,14 @@ fetch() {
 
 G="$(find_godot)"
 
-# first run: build the import cache so scripts/shaders resolve (class_name registry etc.)
-if [ ! -d .godot ]; then
-  echo "Importing project (first run) ..." >&2
+# (re)build the import cache on first run, after a `git pull` that touched the project,
+# or when the engine changes, so scripts/shaders/class_name globals always resolve
+STAMP=".godot/.cavern-import-stamp"
+if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$G $GODOT_VERSION" ] || \
+   [ -n "$(find project.godot scenes scripts shaders styles maps -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
+  echo "Importing project ..." >&2
   "$G" --headless --path . --import --quit >/dev/null 2>&1 || true
+  mkdir -p .godot && echo "$G $GODOT_VERSION" > "$STAMP"
 fi
 
 play() { exec "$G" --path . -- "$@"; }
@@ -79,15 +87,29 @@ case "$cmd" in
     echo "Serving maps on http://127.0.0.1:8000/index.json (Ctrl-C to stop)"
     cd maps && exec python3 -m http.server 8000 ;;
   editor) exec "$G" --path . --editor ;;
+  shots)
+    out="$(cd "$(dirname "${1:-docs}")" && pwd)/$(basename "${1:-docs}")"
+    if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
+      xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path . -- --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
+    else
+      "$G" --path . -- --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
+    fi
+    echo "wrote $out/style_*.png" ;;
   check)
     echo "== local 4-pilot match"
-    "$G" --headless --path . -- --autostart --demo --players=4 --map=the-shaft --quit_after=6 --trace 2>&1 | grep -E "SCRIPT ERROR|\[t5 " || true
+    "$G" --headless --path . -- --autostart --demo --players=4 --map=the-shaft --quit_after=6 --trace >/tmp/cavern-local.log 2>&1 || true
+    grep -E "\[t5 " /tmp/cavern-local.log || true
+    grep -q "SCRIPT ERROR" /tmp/cavern-local.log && { echo "local errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-local.log; exit 1; }
     echo "== loopback netplay"
     "$G" --headless --path . -- --host --demo --players=1 --quit_after=9 --trace >/tmp/cavern-host.log 2>&1 &
     sleep 2
-    "$G" --headless --path . -- --join=127.0.0.1 --demo --players=1 --quit_after=6 --trace 2>&1 | grep -E "SCRIPT ERROR|\[t5 " || true
+    "$G" --headless --path . -- --join=127.0.0.1 --demo --players=1 --quit_after=6 --trace >/tmp/cavern-client.log 2>&1 || true
     wait
-    grep -q "SCRIPT ERROR" /tmp/cavern-host.log && { echo "host errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-host.log; exit 1; }
+    grep -E "\[t5 " /tmp/cavern-client.log || true
+    for l in host client; do
+      grep -q "SCRIPT ERROR" /tmp/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-$l.log; exit 1; }
+    done
+    grep -q "\[t5 peer" /tmp/cavern-client.log || { echo "client never reached t5"; exit 1; }
     echo "OK" ;;
-  *) sed -n '2,15p' "$0"; exit 1 ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
 esac
