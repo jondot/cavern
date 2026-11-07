@@ -24,14 +24,19 @@ Read this file fully before changing anything; README.md is the player-facing do
 
 - Local 1–4 pilots, split-screen, gamepads + keyboard. Ships fly, collide, take impact damage, die, respawn.
 - Pads refuel / repair / rearm when landed upright and slow.
-- Weapons: cannon (fast bullets, gravity-affected) and bombs (bounce, fuse, radial blast via physics query).
+- Weapons: cannon (fast bullets, gravity-affected, 60 rounds) and 3 homing missiles (proportional
+  navigation, fuel-limited turn rate, gimbal + line-of-sight lock loss, so they can be evaded).
+- Pad kinds: home / fuel (fuel+repair), ammo (cannon rounds), missiles (depot with regrowing `stock`).
+- Game shell: title / local / online / settings / controls pages (`menu.gd`, shared theme in `ui.gd`),
+  key rebinding, fullscreen/vsync/quality/shake, pause, countdown → play → results with score limit + rematch.
+- 6 built-in maps, each with ammo and missile pads.
 - Online: host-authoritative ENet; tested host + client on loopback, headless. Host streams the map to clients.
 - Map download over HTTP from any `index.json` — tested against `python3 -m http.server`.
 - 2.5D presentation: lit, shadowed, fogged 3D terrain slabs + parallax layers, 3D ships/projectiles/pads,
   3D particles and physics debris. Five 2.5D styles render correctly (`docs/style_*.png`, `docs/menu.png`,
   regenerate with `./run.sh shots`). Menu has a live 3D preview of the selected map/style and an Effects
   High/Low setting.
-- `./run.sh check` passes headless (local match + loopback netplay) and fails on any `SCRIPT ERROR`.
+- `./run.sh check` passes headless (local match + loopback netplay + `./run.sh test`) and fails on any `SCRIPT ERROR`.
 
 ## Layout
 
@@ -42,23 +47,25 @@ scenes/main.tscn     just a Node with scripts/main.gd
 scripts/
   app.gd             autoload: style registry, map registry (res:// + user://maps), settings, InputMap setup
   main.gd            root: menu<->game swap, menu post-FX layer, cmdline flags, style screenshot capture
-  menu.gd            UI built in code; map/players/style pickers, host/join, FETCH MAPS (HTTPRequest)
+  menu.gd            pages built in code: title/local/online/settings/controls, FETCH MAPS (HTTPRequest)
+  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours + widget helpers
   game.gd            match: hidden Sim viewport + split-screen 3D cells, MultiplayerSpawner, input, weapons, RPCs
   look.gd            class_name Look: 2D px <-> 3D mapping (K), shared style-driven materials/meshes, env/light config
   stage.gd           3D set: WorldEnvironment, key light, backdrop quad, ambient dust (match + menu preview)
   level.gd           map JSON -> StaticBody2D/CollisionPolygon2D (sim) + CSG-extruded rock slabs/layers/trims + pads (3D)
   ship.gd            RigidBody2D ship + 3D mesh/flame/lights; control in _integrate_forces; MultiplayerSynchronizer
-  projectile.gd      RigidBody2D bullet/bomb + 3D mesh/light; authoritative or cosmetic (client) copy
+  projectile.gd      RigidBody2D bullet/missile + 3D mesh/light; missile guidance; authoritative or cosmetic copy
   debris.gd          cosmetic RigidBody2D chunk drawn as a tumbling 3D mesh
   fx.gd              CPUParticles3D bursts, flash lights, debris (class_name Fx)
   hud.gd             per-cell HUD drawn with _draw
   post.gd            builds/applies the post-FX ShaderMaterial (class_name Post)
 shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
 styles/*.json        the 5 styles — pure data, format cavern-style/2
-maps/*.json          4 built-in maps + index.json (format cavern-map/1)
+maps/*.json          6 built-in maps + index.json (format cavern-map/1)
+tests/               headless gameplay tests (missile_test, match_test) + ui_shot.gd screenshot driver
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
 tools/install_rapier.sh  optional swap to Rapier physics (NOT verified — see below)
-docs/                style + menu screenshots (.gdignore keeps Godot from importing them)
+docs/                style, menu and in-game overlay screenshots (.gdignore keeps Godot from importing them)
 ```
 
 ## Architecture decisions (and why)
@@ -75,6 +82,11 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
     and lerp toward `net_pos`/`net_rot`.
   - Projectiles are not replicated nodes: the host RPCs spawn (`_net_projectile`) and end
     (`_net_projectile_end`) events; clients simulate cosmetic copies that only collide with terrain.
+    Missiles are guided on the host only; it streams their state (~20 Hz, `send_missile_state`) and
+    clients dead-reckon toward it. Depot stock changes are RPC'd too.
+  - Match state (wait / countdown / play / over, winner) is decided by the host and mirrored with
+    `_net_match`; late joiners get it in `_rq_join`. Ships get zero input outside "play".
+    Pause freezes the tree only in local matches; online, the pause panel just zeroes your own input.
   - No client prediction or lag compensation yet — it will feel laggy over real internet.
 - **Node paths must match on every peer**: the game node is always `/root/Main/Game`, ships live at
   `Game/.../World/Ships`. Clients create the Game node *before* connecting so the spawner path exists when
@@ -96,7 +108,9 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
   layer with resolution-eating effects (pixelate, palette levels) disabled.
 - **Maps**: collision needs hole-free polygons, so `solids` are pre-split by the generator; `edges` are the
   unsplit outlines for drawing (drawing solids' outlines would show tile seams). Every pad has a solid
-  plinth under it. Downloaded maps go to `user://maps/` and override built-ins with the same `id`.
+  plinth under it. Downloaded maps go to `user://maps/`; a map replaces a registered one with the same `id`
+  only if its `version` is strictly higher (a stale cache once shadowed a fixed built-in). Bump `version`
+  in `gen_maps.py` specs when a built-in changes.
 - **Styles**: everything visual is read through `App.col("path.to.key")` / `App.num(...)` / `Look.material(...)`
   and re-applied on `App.style_changed` (shared materials update in place).
 - **Styles belong to levels** (owner's idea): a map's optional `"style"` picks its look. The menu's Style
@@ -112,7 +126,9 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
   "style": "umbra",                                            // optional: style id the level is shown in
   "players": [min, max], "size": [w, h],
   "physics": { "gravity": 150, "linear_damp": 0.12 },
-  "pads":   [ { "pos": [x, y], "width": 120, "home": 0 } ],   // home = player slot, -1 = neutral pad
+  "pads":   [ { "pos": [x, y], "width": 120, "home": 0,       // home = player slot, -1 = neutral pad
+                "kind": "home|fuel|ammo|missiles",             // optional; default home if home>=0 else fuel
+                "stock": 3 } ],                                // missiles only: depot capacity (regrows)
   "solids": [ [x0,y0, x1,y1, ...] ],                           // simple, hole-free, in pixels, y down
   "edges":  [ { "closed": true, "points": [ ... ] } ] }
 ```
@@ -136,6 +152,8 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
 - `--trace` prints one line per second per peer with every ship's position/hp/fuel/ammo/K/D — use it to
   assert behavior in headless tests.
 - Screenshots: `./run.sh shots [dir]` (uses `xvfb-run` on Linux without a display; Vulkan via llvmpipe works).
+  Besides the style shots it renders menu pages and the pause/results overlays through `tests/ui_shot.gd`
+  (`SHOT=menu:<page>|pause|results|countdown`, plus `--test=` and `--snap=`).
 - Show visual changes to the owner as screenshots; he picks styles by looking.
 
 ## Gotchas already hit
@@ -155,13 +173,19 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
 - Multiple screen-reading shaders in one canvas need a `BackBufferCopy` each, or later ones read a stale copy.
 - After respawn, reset `_prev_vel` or the first pad contact registers as a crash.
 - Godot logs `ERR_CANT_OPEN` under Xvfb at startup; it's benign.
+- Gamepad B is the missile button, so in-match menus use the dedicated `pause` action (Esc / Start), not
+  `ui_cancel` — otherwise firing a missile quit the match.
+- Labels with autowrap inside a GridContainer collapse to one letter per line; `Ui.label(wrap=true)` only for paragraphs.
+- `keyboard_get_keycode_from_physical` maps numpad keys to arrows under Xvfb; `App.key_name` names keypad keys directly.
+- Don't put several `;`-separated statements in a one-line lambda; write a method.
 
 ## Next steps (rough priority — confirm with the owner first)
 
 1. Owner picks a style (or a blend); then invest in that look (sound, real ship models, terrain props).
 2. Client-side prediction for own ship + interpolation buffer for others; or Rapier + rollback.
 3. Destructible terrain (Geometry2D.clip_polygons on solids, rebuild affected CollisionPolygon2Ds, sync as events).
-4. Lobby/NAT traversal (Steam/EOS/WebRTC — pick a library, don't hand-roll), game modes, round/score limits.
+4. Lobby/NAT traversal (Steam/EOS/WebRTC — pick a library, don't hand-roll), more game modes (teams, CTF).
+   Sound (none yet) belongs with step 1.
 5. Map editor emitting `cavern-map/1`; extend `validate_map` with bounds/size limits.
 6. Verify and enable Rapier.
 

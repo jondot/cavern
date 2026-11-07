@@ -1,8 +1,9 @@
 # CAVERN — a 2.5D cave flyer
 
 A modern 2.5D take on the Kopter / cave-flyer lineage (Auts, Gravity Force, Turbo Raketti):
-rotate, thrust against gravity, manage fuel, land on pads to refuel/rearm/repair, and shoot
-ballistic rounds that inherit your ship's velocity and fall with the map's gravity.
+rotate, thrust against gravity, manage fuel, land on pads to refuel/rearm/repair, shoot
+ballistic rounds that inherit your ship's velocity and fall with the map's gravity, and launch
+homing missiles that a good pilot can out-fly.
 Gameplay is a strict 2D physics plane; everything you *see* is a lit 3D diorama around it.
 
 ![menu](docs/menu.png)
@@ -16,8 +17,16 @@ git pull
 
 That's all. On first run `run.sh` downloads Godot 4.7.2 into `.tools/4.7.2/` (needs `curl` + `unzip`),
 and it re-imports the project automatically whenever a pull changes scripts, shaders, styles or maps.
-Nothing is installed system-wide. In the menu pick a map, the number of pilots (1–4 split-screen),
-a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
+Nothing is installed system-wide.
+
+The title menu has **Local match** (map, 1–4 split-screen pilots, score limit), **Online** (host / join /
+fetch maps), **Settings** (fullscreen, v-sync, effects quality, screen shake, style) and **Controls**
+(rebind every pilot's keys; conflicts swap). Everything is navigable with mouse, keyboard or gamepad and
+saved to `user://settings.cfg`. A match starts with a 3-2-1 countdown, ends when a pilot reaches the
+score limit (or never, with *No limit*), and shows a results table with **Rematch** / **Menu**.
+**Esc** / **Start** pauses (local matches freeze; online play keeps running behind the menu).
+
+![local match menu](docs/menu_local.png)
 
 | command | what it does |
 |---|---|
@@ -29,22 +38,37 @@ a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
 | `./run.sh maps` | serve `./maps` on :8000, then FETCH MAPS in the menu |
 | `./run.sh shots [dir]` | render all 5 styles to PNGs (default `docs/`; uses xvfb on headless Linux) |
 | `./run.sh editor` | open in the Godot editor |
-| `./run.sh check` | headless smoke test: local match + loopback netplay, fails on any script error |
+| `./run.sh check` | headless smoke test: local match + loopback netplay + gameplay tests, fails on any script error |
+| `./run.sh test` | just the gameplay tests (`tests/`: missile guidance/evasion, match flow) |
 
 Already have Godot 4.7? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=umbra`,
 `--map=the-shaft`, `--players=3`, `--quality=low`) also work directly: `godot --path . -- --autostart --players=4`.
 
 ## Controls
 
-| | turn | thrust | fire | bomb |
+| | turn | thrust | cannon | missile |
 |---|---|---|---|---|
 | P1 | A / D | W | F | G |
 | P2 | ← / → | ↑ | / | . |
 | P3 | J / L | I | ; | ' |
 | P4 | numpad 4 / 6 | 8 | 0 | . |
 
-Gamepad *n* drives player *n* (stick/d-pad turn, A or RT thrust, X or RB fire, B or LB bomb).
-**F1–F5 / Tab** switch visual style live. **F12** screenshot. **Esc** back to menu.
+Keys are the defaults; rebind them under **Controls**. Gamepad *n* drives player *n* (stick/d-pad turn,
+A or RT thrust, X or RB cannon, B or LB missile, Start pause). **F1–F5 / Tab** switch visual style live.
+**F12** screenshot. **Esc** pause menu.
+
+## Weapons and supplies
+
+- **Cannon** — fast rounds that inherit your velocity and drop with gravity. **60 rounds**; refill by
+  landing on an **AMMO** pad (crates).
+- **Homing missile** — **3 per pilot**. It locks the nearest enemy in front of it and steers with
+  proportional navigation, but its motor burns out in ~3.6 s and its turn authority fades with the fuel.
+  Break hard across its path, out-turn it (too far off its nose and it loses the lock), or put rock between
+  you (it needs line of sight). Spent missiles fall and still explode on contact. Refill at a **MISSILES**
+  depot: depots hold a few missiles (shown on the rack) and restock one every 9 s, so they're worth fighting over.
+- **Home pads** refuel and repair; neutral **FUEL** pads do the same. Land upright and slowly.
+
+![pause](docs/game_pause.png)
 
 ## Styles (data: `styles/*.json`, format `cavern-style/2`)
 
@@ -61,11 +85,13 @@ characters are borrowed). Screenshots are from a live 4-pilot match on `crossroa
 
 A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
 camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
-ambient dust, ship/flame/bullet/bomb/pad materials, explosion and debris, and a light post pass.
+ambient dust, ship/flame/bullet/missile/pad materials, explosion and debris, menu (`ui.*`) colours,
+and a light post pass.
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 **Each level has its own style.** A map names one with `"style"`; the built-ins are The Shaft → Umbra,
-Twin Caverns → Luminara, Crossroads → Steel Abyss, Low-G Arena → Voxel Storm. The menu's Style picker
+Twin Caverns → Luminara, Crossroads → Steel Abyss, Low-G Arena → Voxel Storm, Paper Folds → Papercraft,
+Reactor → Steel Abyss. The menu's Style picker
 defaults to *Level's own*; pick a specific style there to force it on every level. F1–F5 / Tab still
 switch live during a match.
 
@@ -97,17 +123,26 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 
 ```jsonc
 {
-  "format": "cavern-map/1", "id": "twin-caverns", "name": "...", "version": 1,
+  "format": "cavern-map/1", "id": "twin-caverns", "name": "...", "version": 2,
   "style": "luminara",          // optional: the look this level is shown in (a styles/*.json id)
   "players": [2, 4], "size": [2600, 1700],
   "physics": { "gravity": 150, "linear_damp": 0.12 },
-  "pads":   [ { "pos": [350, 1420], "width": 120, "home": 0 } ],   // home -1 = neutral refuel pad
+  "pads":   [ { "pos": [350, 1420], "width": 120, "home": 0 },          // a pilot's base (fuel + repair)
+              { "pos": [900, 715], "width": 110, "home": -1, "kind": "ammo" },
+              { "pos": [1400, 450], "width": 110, "home": -1, "kind": "missiles", "stock": 3 } ],
+              // kind: home | fuel | ammo | missiles  (default: home if home >= 0, else fuel)
   "solids": [ [x0, y0, x1, y1, ...], ... ],   // hole-free rock polygons (collision + fill)
   "edges":  [ { "closed": true, "points": [ ... ] } ]  // outline polylines (drawn, not simulated)
 }
 ```
 
-- Built-in maps: `maps/index.json`. Downloaded maps land in `user://maps` and override by `id`.
+| Paper Folds (Papercraft) | Reactor (Steel Abyss) |
+|---|---|
+| ![Paper Folds](docs/level_paper-folds.png) | ![Reactor](docs/level_reactor.png) |
+
+- Built-in maps (6): `maps/index.json`. Downloaded maps land in `user://maps`; a map replaces one with
+  the same `id` only if its `version` is higher, so bump `version` when you change a map.
+- Maps without ammo / missile pads still work: home and fuel pads then hand out both, unlimited.
 - **Fetch maps** in the menu points at any `index.json` (`{"maps":[{"file":"x.json"}]}`, files relative to it).
   Try it: `cd maps && python3 -m http.server 8000`, then FETCH MAPS with the default URL.
 - `tools/gen_maps.py` carves caves with Shapely and regenerates the built-ins; a future editor only needs
@@ -115,5 +150,5 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 
 ## Not in the spike yet
 
-Sound, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
+Sound, real ship models, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
 Steam/EOS/WebRTC for NAT traversal), a map editor, game modes beyond free-for-all.
