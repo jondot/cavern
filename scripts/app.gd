@@ -3,6 +3,7 @@ extends Node
 
 signal style_changed
 
+const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles"]
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
@@ -184,6 +185,12 @@ func validate_map(d: Variant) -> bool:
 		if p.has("stock") and not (p["stock"] is float or p["stock"] is int): return false
 	for s in d["solids"]:
 		if not (s is Array) or s.size() < 6 or s.size() % 2: return false
+	if d.has("crates"):   # optional pick-ups lying in the cave
+		if not (d["crates"] is Array): return false
+		for c in d["crates"]:
+			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
+			if not (str(c.get("kind", "")) in CRATE_KINDS): return false
+			if c.has("respawn") and not (c["respawn"] is float or c["respawn"] is int): return false
 	return true
 
 
@@ -212,18 +219,19 @@ func save_downloaded_map(text: String) -> String:
 # ---------------------------------------------------------------- input
 
 const KEYS := [
-	# left, right, thrust, fire, missile
-	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G],
-	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD],
-	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE],
-	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD],
+	# left, right, thrust, fire, missile, power-up
+	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G, KEY_S],
+	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD, KEY_DOWN],
+	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE, KEY_K],
+	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD, KEY_KP_5],
 ]
-const ACTIONS := ["left", "right", "thrust", "fire", "missile"]
+const ACTIONS := ["left", "right", "thrust", "fire", "missile", "power"]
 
 
 func key_for(p: int, a: int) -> int:
 	var ks: Variant = settings.get("keys", [])
-	if ks is Array and ks.size() == MAX_LOCAL and ks[p] is Array and ks[p].size() == ACTIONS.size():
+	# saved rows from before an action existed are shorter: take the default for the rest
+	if ks is Array and ks.size() == MAX_LOCAL and ks[p] is Array and a < ks[p].size():
 		return int(ks[p][a])
 	return KEYS[p][a]
 
@@ -306,6 +314,8 @@ func setup_input() -> void:
 					_joy_btn(act, p, JOY_BUTTON_X); _joy_btn(act, p, JOY_BUTTON_RIGHT_SHOULDER)
 				"missile":
 					_joy_btn(act, p, JOY_BUTTON_B); _joy_btn(act, p, JOY_BUTTON_LEFT_SHOULDER)
+				"power":
+					_joy_btn(act, p, JOY_BUTTON_Y); _joy_btn(act, p, JOY_BUTTON_DPAD_DOWN)
 
 
 func _joy_btn(act: String, dev: int, b: int) -> void:

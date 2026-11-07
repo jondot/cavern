@@ -13,6 +13,11 @@ const AMMO_RATE := 0.05         # s per round while landed on ammo
 const MISSILE_RATE := 1.0       # s per missile while landed at a depot
 const CRASH_THRESHOLD := 135.0  # px/s of velocity change before a bump hurts
 const LAYER_SHIP := 2
+const SHIELD_TIME := 5.0         # s of invulnerability per shield crate
+const CHUTE_DAMP := 3.5          # linear damp under canopy: fall settles near gravity / damp px/s
+const CHUTE_MAX := 14.0          # s before a canopy that never touched down is cut away
+const CRATE_AMMO := 30           # rounds in an ammo crate
+const BIT_POWER := 32            # input bit: use the held power-up
 
 const HULL := [Vector2(0, -15), Vector2(11, 11), Vector2(4, 7), Vector2(-4, 7), Vector2(-11, 11)]
 
@@ -36,6 +41,9 @@ var kills := 0
 var deaths := 0
 var thrusting := false
 var landed := false
+var power := ""                  # held power-up ("parachute" | "shield" | ""), one at a time
+var shield_t := 0.0              # seconds of shield left
+var chute := false               # parachute open
 
 var _cd_fire := 0.0
 var _cd_missile := 0.0
@@ -57,6 +65,10 @@ var _prev_rot := 0.0
 var _engine: AudioStreamPlayer3D
 var _snd_prev := {}       # last seen replicated values; sounds fire on their changes, on every peer
 var _reload_acc := 0
+var _chute_t := 0.0
+var _power_was := false
+var _shield_vis: MeshInstance3D
+var _chute_vis: Node3D
 
 
 func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
@@ -97,11 +109,11 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in ["net_pos", "net_rot", "thrusting"]:
+	for p in ["net_pos", "net_rot", "thrusting", "shield_t"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for p in ["health", "fuel", "ammo", "missiles", "alive", "kills", "deaths", "landed"]:
+	for p in ["health", "fuel", "ammo", "missiles", "alive", "kills", "deaths", "landed", "power", "chute"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
@@ -132,6 +144,9 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	thrusting = (input_bits & 4) != 0 and fuel > 0.0
 	if thrusting:
 		state.apply_central_force(Vector2.UP.rotated(state.transform.get_rotation()) * THRUST * mass)
+	if chute and turn == 0.0:
+		# hanging under the canopy rights the ship, so it touches down feet first
+		state.angular_velocity = -wrapf(state.transform.get_rotation(), -PI, PI) * 3.0
 
 
 func _physics_process(delta: float) -> void:
@@ -145,6 +160,16 @@ func _physics_process(delta: float) -> void:
 
 	_cd_fire -= delta
 	_cd_missile -= delta
+	var pw := (input_bits & BIT_POWER) != 0
+	if pw and not _power_was:
+		use_power()
+	_power_was = pw
+	shield_t = maxf(0.0, shield_t - delta)
+	if chute:
+		_chute_t += delta
+		var resting := get_contact_count() > 0 and linear_velocity.length() < 30.0
+		if (_chute_t > 0.5 and (landed or resting)) or _chute_t > CHUTE_MAX:
+			_set_chute(false)
 	if thrusting:
 		fuel = maxf(0.0, fuel - FUEL_BURN * delta)
 	if input_bits & 8 and _cd_fire <= 0.0 and ammo > 0:
@@ -211,8 +236,14 @@ func _update_sound(delta: float) -> void:
 	elif _engine.volume_db <= -59.0 and _engine.playing:
 		_engine.stop()
 	if _snd_prev.is_empty():
-		_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles}
+		_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute}
 		return
+	if alive and shield_t > 0.0 and not _snd_prev["shield"]:
+		Sound.play("shield_on", position, self)
+	elif alive and shield_t <= 0.0 and _snd_prev["shield"]:
+		Sound.play("shield_off", position, self)
+	if alive and chute and not _snd_prev["chute"]:
+		Sound.play("chute_open", position, self)
 	if alive and not _snd_prev["alive"]:
 		Sound.play("respawn", position, self)
 	elif alive and health < _snd_prev["health"] - 4.0:
@@ -227,12 +258,50 @@ func _update_sound(delta: float) -> void:
 				Sound.play("reload", position, self)
 		if missiles > _snd_prev["missiles"]:
 			Sound.play("missile_load", position, self)
-	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles}
+	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute}
+
+
+func use_power() -> void:
+	## spend the held power-up (host)
+	match power:
+		"shield":
+			shield_t = SHIELD_TIME
+		"parachute":
+			_set_chute(true)
+		_:
+			return
+	power = ""
+
+
+func _set_chute(on: bool) -> void:
+	chute = on
+	_chute_t = 0.0
+	linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE if on else RigidBody2D.DAMP_MODE_COMBINE
+	linear_damp = CHUTE_DAMP if on else 0.0
+
+
+func take_crate(kind: String) -> bool:
+	## host: a crate touched us; true if we could use it (else it stays for someone else)
+	match kind:
+		"ammo":
+			if ammo >= AMMO_MAX: return false
+			ammo = mini(AMMO_MAX, ammo + CRATE_AMMO)
+		"missiles":
+			if missiles >= MISSILES_MAX: return false
+			missiles += 1
+		"parachute", "shield":
+			if power != "": return false
+			power = kind
+		_:
+			return false
+	return true
 
 
 func _on_body_entered(body: Node) -> void:
 	if not alive:
 		return
+	if chute:
+		return   # canopy open: every touch-down is a gentle one
 	var impact: float
 	var from := -1
 	if body.has_method("damage") and body.get("_prev_vel") != null:
@@ -247,6 +316,8 @@ func _on_body_entered(body: Node) -> void:
 func damage(amount: float, from_slot: int) -> void:
 	if not alive or not authority:
 		return
+	if shield_t > 0.0 and amount < 999.0:
+		return   # the bubble takes it (flying off the map still counts)
 	if from_slot >= 0 and from_slot != slot:
 		_last_hitter = from_slot
 		_last_hit_t = Time.get_ticks_msec() / 1000.0
@@ -260,6 +331,9 @@ func _die() -> void:
 	thrusting = false
 	health = 0.0
 	deaths += 1
+	power = ""
+	shield_t = 0.0
+	_set_chute.call_deferred(false)
 	_respawn_t = 2.5
 	set_deferred("collision_layer", 0)
 	set_deferred("freeze", true)
@@ -277,6 +351,9 @@ func respawn() -> void:
 	fuel = 100.0
 	ammo = AMMO_MAX
 	missiles = MISSILES_MAX
+	power = ""
+	shield_t = 0.0
+	_set_chute(false)
 	_last_hitter = -1
 	_prev_vel = Vector2.ZERO
 	alive = true
@@ -367,6 +444,35 @@ func _build_visual() -> void:
 	_flame_light.omni_range = 1.2
 	_vis.add_child(_flame_light)
 
+	_shield_vis = MeshInstance3D.new()   # a bubble around the ship while the shield is up
+	var bub := SphereMesh.new()
+	bub.radius = 0.27; bub.height = 0.54; bub.radial_segments = 24; bub.rings = 12
+	_shield_vis.mesh = bub
+	_shield_vis.material_override = Look.material("shield%d" % (slot % 4))
+	_shield_vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shield_vis.visible = false
+	_vis.add_child(_shield_vis)
+
+	_chute_vis = Node3D.new()            # canopy + lines; hangs straight up whatever the ship does
+	_chute_vis.visible = false
+	add_child(_chute_vis)
+	var canopy3 := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.32; hm.height = 0.2; hm.is_hemisphere = true; hm.radial_segments = 16; hm.rings = 6
+	canopy3.mesh = hm
+	canopy3.position.y = 0.42
+	canopy3.material_override = Look.material("chute")
+	_chute_vis.add_child(canopy3)
+	for sx in [-1.0, 1.0]:
+		var line := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.008, 0.46, 0.008)
+		line.mesh = lm
+		line.material_override = Look.material("trim_dark")
+		line.position = Vector3(sx * 0.15, 0.21, 0)
+		line.rotation.z = sx * 0.62
+		_chute_vis.add_child(line)
+
 	App.style_changed.connect(_style_visual)
 	_style_visual()
 
@@ -394,6 +500,13 @@ func _style_visual() -> void:
 
 func _update_visual(delta: float) -> void:
 	_vis.visible = alive
+	_chute_vis.visible = alive and chute
+	if _chute_vis.visible:
+		_chute_vis.transform = Transform3D(Basis.IDENTITY.scaled(_chute_vis.scale.lerp(Vector3.ONE, 1.0 - exp(-10.0 * delta))), Look.to3(position))
+	else:
+		_chute_vis.scale = Vector3.ONE * 0.2
+	# the bubble flickers in its last second so you know it's about to go
+	_shield_vis.visible = alive and shield_t > 0.0 and (shield_t > 1.2 or int(shield_t * 10.0) % 2 == 0)
 	if not alive:
 		_flame.emitting = false
 		return

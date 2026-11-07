@@ -15,5 +15,16 @@ func _ready() -> void:
 		a.kills = 4; b.kills = 2; b.deaths = 4; a.deaths = 1
 		cur.score_limit = 5
 		b.damage(999.0, a.slot)
+	elif what == "powerups":
+		# pilot 1 hovers by a crate under a shield; pilot 2 floats down to its pad on a parachute
+		await get_tree().create_timer(3.0).timeout
+		var a = cur.get_ship("Ship_1_0"); var b = cur.get_ship("Ship_1_1")
+		a.gravity_scale = 0.0
+		a.place(Vector2(1300, 930))
+		a.rotation = 0.3
+		a.shield_t = 5.0
+		b.place(Vector2(2500, 1120))
+		b.power = "parachute"
+		b.use_power()
 	elif what == "countdown":
 		await get_tree().create_timer(0.6).timeout

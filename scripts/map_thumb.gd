@@ -67,4 +67,9 @@ func _draw() -> void:
 		var w := maxf(float(p.get("width", 100)), 7.0 / sc)
 		var pos := Vector2(float(p["pos"][0]), float(p["pos"][1]))
 		draw_rect(Rect2(pos - Vector2(w / 2.0, 3.0 / sc), Vector2(w, 6.0 / sc)), c)
+	for cr in map.get("crates", []):   # power-up crates as small squares in their kind's colour
+		var cc := _col("pad." + str(cr.get("kind", "")), Color(1, 1, 1))
+		var cpos := Vector2(float(cr["pos"][0]), float(cr["pos"][1]) - 15.0)
+		var hs := 5.0 / sc
+		draw_rect(Rect2(cpos - Vector2(hs, hs), Vector2(hs * 2.0, hs * 2.0)), cc)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

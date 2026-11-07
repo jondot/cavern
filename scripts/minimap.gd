@@ -102,6 +102,11 @@ func _draw_blips() -> void:
 		var p := _to_radar(pad["pos"], me)
 		var w := maxf(float(pad["width"]) * SCALE, 6.0)
 		_blips.draw_rect(Rect2(p - Vector2(w / 2.0, 2.0), Vector2(w, 4.0)), _level._pad_color(pad))
+	for c in _level.crates:   # crates waiting to be picked up, in their kind's colour
+		if c["present"]:
+			var cp := _to_radar(c["pos"] - Vector2(0, 15), me)
+			_blips.draw_rect(Rect2(cp - Vector2(3.5, 3.5), Vector2(7, 7)), Color(0, 0, 0, 0.7))
+			_blips.draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), Look.kind_color(c["kind"]))
 	for m in game.missiles():
 		_blips.draw_circle(_to_radar(m.position, me), 2.5, Color(1.0, 0.25, 0.2))
 

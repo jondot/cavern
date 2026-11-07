@@ -40,6 +40,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo if ship.ammo > 0 else "NO AMMO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ammo_c)
 		var mx: int = ship.MISSILES_MAX
 		draw_string(font, Vector2(x + 180, y + 40), "MSL " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
+		_power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
 		if ship.landed and game.level:
 			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:
@@ -68,6 +69,35 @@ func _draw() -> void:
 		_center_at(b, big, App.col("ui.accent", hc), size.y / 2 - 30)
 	if message != "":
 		_center(message, 18, hc)
+
+
+const POWER_NAMES := {"parachute": "PARACHUTE", "shield": "SHIELD"}
+
+func _power_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> void:
+	## the held power-up (with its key), or the one running right now
+	var kind := ""
+	var line := ""
+	var frac := -1.0
+	if ship.shield_t > 0.0:
+		kind = "shield"; line = "SHIELD %.1fs" % ship.shield_t; frac = ship.shield_t / ship.SHIELD_TIME
+	elif ship.chute:
+		kind = "parachute"; line = "PARACHUTE OPEN"
+	elif ship.power != "":
+		kind = ship.power
+		var key := App.key_name(ship.local_index, App.ACTIONS.find("power")) if ship.local_index >= 0 else "?"
+		line = "%s  · press %s" % [POWER_NAMES.get(kind, kind.to_upper()), key]
+	if kind == "":
+		return
+	var col := Look.kind_color(kind)
+	draw_rect(Rect2(p, Vector2(268, 34)), bg)
+	draw_rect(Rect2(p + Vector2(6, 4), Vector2(26, 26)), col.darkened(0.35))
+	draw_texture_rect(Look.icon(kind), Rect2(p + Vector2(8, 6), Vector2(22, 22)), false, Color.WHITE)
+	draw_string(font, p + Vector2(40, 15), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
+	if frac >= 0.0:
+		var r := Rect2(p + Vector2(40, 21), Vector2(214, 6))
+		draw_rect(r, col * Color(1, 1, 1, 0.25))
+		r.size.x *= clampf(frac, 0.0, 1.0)
+		draw_rect(r, col)
 
 
 func _supply_text(ship: Node) -> String:

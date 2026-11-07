@@ -384,6 +384,7 @@ func _physics_process(_d: float) -> void:
 		if level:
 			for i in level.regrow_depots(_d):
 				_net_stock.rpc(i, level.pads[i]["stock"])
+			_host_crates(_d)
 	if "--trace" in OS.get_cmdline_user_args() and Engine.get_physics_frames() % 60 == 0:
 		var parts := []
 		for s in all_ships():
@@ -395,6 +396,26 @@ func _physics_process(_d: float) -> void:
 				msl += 1
 				if p.target_name != "": locked += 1
 		print("[t%d peer%d] %s proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, match_state, proj_root.get_child_count(), msl, locked, " ".join(parts)])
+
+
+func _host_crates(delta: float) -> void:
+	## a live ship touching a crate takes it if it can use it; taken crates come back after `respawn` s
+	for c in level.crates:
+		if not c["present"] or match_state != "play":
+			continue
+		for b in level.crate_touching(c["idx"]):
+			if b.get("alive") and b.take_crate(c["kind"]):
+				level.set_crate(c["idx"], false)
+				_net_crate.rpc(c["idx"], false)
+				break
+	for i in level.tick_crates(delta):
+		_net_crate.rpc(i, true)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_crate(idx: int, present: bool) -> void:
+	if level:
+		level.set_crate(idx, present)
 
 
 var _prev_bits := {}
@@ -421,6 +442,7 @@ func _demo_bits(s: Node) -> int:
 	if s.linear_velocity.y > -25.0 and s.fuel > 5.0: b |= 4
 	if fmod(t, 1.0) < 0.45: b |= 8
 	if fmod(t, 4.0) < 0.05: b |= 16   # a missile every few seconds
+	if s.power != "" and fmod(t, 6.0) < 0.05: b |= 32   # and spend any power-up it picked up
 	return b
 
 
@@ -607,6 +629,9 @@ func _rq_join(count: int, pilot: String) -> void:
 	for pad in level.pads:
 		if pad["stock"] >= 0:
 			_net_stock.rpc_id(id, pad["idx"], pad["stock"])
+	for c in level.crates:
+		if not c["present"]:
+			_net_crate.rpc_id(id, c["idx"], false)
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
@@ -619,7 +644,7 @@ func _net_input(ship: String, bits: int) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if ship.begins_with("Ship_%d_" % id):   # peers may only steer their own ships
-		_inputs[ship] = bits & 31
+		_inputs[ship] = bits & 63
 
 
 # ------------------------------------------------------------------ net: client side
@@ -703,6 +728,8 @@ func rematch() -> void:
 	if level:
 		for i in level.reset_depots():
 			_net_stock.rpc(i, level.pads[i]["stock"])
+		for i in level.reset_crates():
+			_net_crate.rpc(i, true)
 	_begin_round()
 
 

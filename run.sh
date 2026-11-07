@@ -11,7 +11,7 @@
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless gameplay tests (missiles; match flow: countdown, win, rematch, pause)
+#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -101,6 +101,7 @@ case "$cmd" in
     ui menu:controls menu_controls 3 --map=the-shaft
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
+    ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
     echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
   check)
     echo "== local 4-pilot match"
@@ -121,7 +122,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test audio_test; do
+    for t in missile_test match_test audio_test powerup_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >/tmp/cavern-$t.log 2>&1 || true

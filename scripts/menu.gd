@@ -10,7 +10,7 @@ const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
 const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
-const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile"]
+const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile", "Power-up"]
 
 var pages := {}                 # name -> VBoxContainer
 var page := ""
@@ -122,7 +122,7 @@ func _page_title(stack: Node) -> void:
 	p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
 	p.add_child(HSeparator.new())
 	p.add_child(Ui.heading("How to fly", 20))
-	p.add_child(Ui.label("Turn left and right, hold thrust to fly up. Gravity pulls you down!\nLand softly on a pad to fill up your fuel and fix your ship.\nShoot the other pilots! Some pads give you more bullets or homing missiles.", 16, 0.85, true))
+	p.add_child(Ui.label("Turn left and right, hold thrust to fly up. Gravity pulls you down!\nLand softly on a pad to fill up your fuel and fix your ship.\nShoot the other pilots! Some pads give you more bullets or homing missiles.\nFly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!", 16, 0.85, true))
 
 
 func _page_play(stack: Node, mode: String) -> void:
@@ -325,7 +325,7 @@ func _page_controls(stack: Node) -> void:
 			key_buttons[v] = b
 			g.add_child(b)
 	p.add_child(g)
-	p.add_child(Ui.label("Gamepads work too! Stick turns · A thrust · X shoot · B missile · Start pauses", 15, 0.8, true))
+	p.add_child(Ui.label("Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses", 15, 0.8, true))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	var back := Ui.button("‹  BACK", func(): show_page("settings"))
