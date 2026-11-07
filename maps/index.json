@@ -36,6 +36,66 @@
    "name": "Reactor",
    "file": "reactor.json",
    "version": 1
+  },
+  {
+   "id": "worm-burrow",
+   "name": "Wiggly Worm Burrow",
+   "file": "worm-burrow.json",
+   "version": 1
+  },
+  {
+   "id": "crystal-racetrack",
+   "name": "Crystal Racetrack",
+   "file": "crystal-racetrack.json",
+   "version": 1
+  },
+  {
+   "id": "beanstalk-tower",
+   "name": "Beanstalk Tower",
+   "file": "beanstalk-tower.json",
+   "version": 1
+  },
+  {
+   "id": "shadow-maze",
+   "name": "Shadow Twins Maze",
+   "file": "shadow-maze.json",
+   "version": 1
+  },
+  {
+   "id": "moon-park",
+   "name": "Bouncy Moon Park",
+   "file": "moon-park.json",
+   "version": 1
+  },
+  {
+   "id": "zigzag-slide",
+   "name": "Zig-Zag Slide",
+   "file": "zigzag-slide.json",
+   "version": 1
+  },
+  {
+   "id": "star-hourglass",
+   "name": "Starry Hourglass",
+   "file": "star-hourglass.json",
+   "version": 1
+  },
+  {
+   "id": "spider-hub",
+   "name": "Spider Hub",
+   "file": "spider-hub.json",
+   "version": 1
+  },
+  {
+   "id": "cheese-cave",
+   "name": "Cheese Cave",
+   "file": "cheese-cave.json",
+   "version": 1
+  },
+  {
+   "id": "keyhole-duel",
+   "name": "Keyhole Showdown",
+   "file": "keyhole-duel.json",
+   "version": 1
   }
  ]
 }

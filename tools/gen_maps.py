@@ -125,10 +125,20 @@ def build(spec):
         x, y, r = isl
         g = affinity.scale(Point(x, y).buffer(1, quad_segs=10), r, r * rng.uniform(0.5, 0.9))
         islands.append(roughen(g, rng, r * 0.12, 18))
+    # free-form rock (pillars, stalactites, walls): [(x, y), ...] outlines, lightly roughened
+    for pts in spec.get("rocks", []):
+        islands.append(roughen(Polygon(pts).buffer(0), rng, spec.get("rock_rough", 10), 20))
+    # "perch": r on a pad puts it on top of a floating boulder of radius r
+    for p in spec["pads"]:
+        if "perch" in p:
+            x, y = p["pos"]; r = p["perch"]
+            g = affinity.scale(Point(x, y + 40 + 0.9 * r).buffer(1, quad_segs=10), r * 1.1, r * rng.uniform(0.6, 0.9))
+            islands.append(roughen(g, rng, r * 0.1, 18))
     # every pad gets a solid plinth so it's a real landing platform even mid-air
     for p in spec["pads"]:
         x, y = p["pos"]; w = p.get("width", 110)
-        islands.append(box(x - w / 2 - 12, y, x + w / 2 + 12, y + p.get("plinth", 260)))
+        plinth = p.get("plinth", 40 + 0.9 * p["perch"] if "perch" in p else 260)
+        islands.append(box(x - w / 2 - 12, y, x + w / 2 + 12, y + plinth))
     if islands:
         solid = unary_union([solid] + islands)
     solid = solid.simplify(1.5)
@@ -318,6 +328,348 @@ SPECS = [
     },
 ]
 
+
+def loop_path(cx, cy, rx, ry, n=28):
+    """Closed elliptical racetrack centre-line."""
+    return [(cx + rx * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
+
+
+def floor_pillar(x, top, w, base):
+    return [(x - w / 2, base), (x - w / 2 + 12, top), (x + w / 2 - 12, top), (x + w / 2, base)]
+
+
+def ceiling_pillar(x, bottom, w, base=0):
+    return [(x - w / 2, base), (x + w / 2, base), (x + w / 2 - 18, bottom), (x - w / 2 + 18, bottom)]
+
+
+# Levels 7-16: each one is a route network (chambers + tunnels with loops), checked by check_map().
+SPECS += [
+    {
+        "id": "worm-burrow", "version": 1, "name": "Wiggly Worm Burrow", "style": "papercraft", "seed": 101,
+        "players": [2, 4],
+        "description": "Zoom along two long wiggly burrows and loop round to surprise your friends.",
+        "size": [3400, 1600],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(330, 420), (900, 380), (1500, 470), (2100, 390), (2700, 460), (3070, 420)], "width": 175},
+            {"path": [(330, 1180), (900, 1230), (1500, 1140), (2100, 1240), (2700, 1150), (3070, 1180)], "width": 185},
+            {"path": [(320, 420), (320, 1180)], "width": 165, "wobble": 30},
+            {"path": [(3080, 420), (3080, 1180)], "width": 165, "wobble": 30},
+            {"path": [(1700, 440), (1700, 1190)], "width": 160, "wobble": 25},
+        ],
+        "chambers": [(330, 1180, 230, 150), (3070, 1180, 230, 150), (360, 420, 230, 140), (3040, 420, 230, 140),
+                     (1700, 820, 290, 170), (1000, 1230, 180, 120), (2400, 430, 180, 120)],
+        "pads": [
+            {"pos": [330, 1300], "width": 120, "home": 0},
+            {"pos": [3070, 1300], "width": 120, "home": 1},
+            {"pos": [500, 530], "width": 110, "home": 2, "plinth": 80},
+            {"pos": [2900, 530], "width": 110, "home": 3, "plinth": 80},
+            {"pos": [1520, 960], "width": 100, "kind": "ammo", "plinth": 60},
+            {"pos": [1880, 960], "width": 100, "kind": "ammo", "plinth": 60},
+            {"pos": [1000, 1330], "width": 110, "kind": "fuel"},
+            {"pos": [2400, 530], "width": 110, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "crystal-racetrack", "version": 1, "name": "Crystal Racetrack", "style": "luminara", "seed": 102,
+        "players": [2, 4],
+        "description": "Race round the glowing loop and ambush your friends from the middle shortcut.",
+        "size": [3200, 2000],
+        "physics": {"gravity": 140, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": loop_path(1600, 1000, 1250, 680), "width": 210, "wobble": 20},
+            {"path": [(350, 1000), (1000, 960), (1600, 1000), (2200, 960), (2850, 1000)], "width": 165, "wobble": 30},
+        ],
+        "chambers": [(350, 1000, 200, 170), (2850, 1000, 200, 170), (1600, 1680, 300, 140), (1600, 320, 300, 140),
+                     (1600, 1000, 280, 170), (900, 1560, 190, 130), (2300, 1560, 190, 130),
+                     (900, 440, 190, 130), (2300, 440, 190, 130)],
+        "pads": [
+            {"pos": [900, 1670], "width": 120, "home": 0},
+            {"pos": [2300, 1670], "width": 120, "home": 1},
+            {"pos": [900, 550], "width": 110, "home": 2},
+            {"pos": [2300, 550], "width": 110, "home": 3},
+            {"pos": [1600, 450], "width": 120, "kind": "ammo"},
+            {"pos": [1600, 1800], "width": 120, "kind": "fuel", "plinth": 130},
+            {"pos": [1600, 1150], "width": 120, "kind": "missiles", "stock": 3, "plinth": 120},
+        ],
+    },
+    {
+        "id": "beanstalk-tower", "version": 1, "name": "Beanstalk Tower", "style": "steel-abyss", "seed": 103,
+        "players": [2, 4],
+        "description": "Climb the giant tower ledge by ledge and grab fuel on the way up.",
+        "size": [1900, 3400],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(950, 300), (950, 3100)], "width": 440, "wobble": 15},
+            {"path": [(300, 620), (300, 2820)], "width": 165, "wobble": 25},
+            {"path": [(1600, 620), (1600, 2820)], "width": 165, "wobble": 25},
+            {"path": [(300, 650), (950, 650)], "width": 170, "wobble": 15},
+            {"path": [(300, 1700), (950, 1700)], "width": 170, "wobble": 15},
+            {"path": [(300, 2800), (950, 2800)], "width": 170, "wobble": 15},
+            {"path": [(950, 650), (1600, 650)], "width": 170, "wobble": 15},
+            {"path": [(950, 1200), (1600, 1200)], "width": 170, "wobble": 15},
+            {"path": [(950, 2250), (1600, 2250)], "width": 170, "wobble": 15},
+            {"path": [(950, 2800), (1600, 2800)], "width": 170, "wobble": 15},
+        ],
+        "chambers": [(950, 330, 420, 170), (950, 3080, 460, 170),
+                     (560, 2800, 170, 120), (1340, 1200, 170, 120), (560, 650, 170, 120), (1340, 2250, 170, 120)],
+        "pads": [
+            {"pos": [560, 2910], "width": 110, "home": 0, "plinth": 90},
+            {"pos": [1340, 1310], "width": 110, "home": 1},
+            {"pos": [560, 760], "width": 110, "home": 2},
+            {"pos": [1340, 2360], "width": 110, "home": 3},
+            {"pos": [790, 1350], "width": 100, "kind": "fuel", "plinth": 70},
+            {"pos": [790, 2400], "width": 100, "kind": "fuel", "plinth": 70},
+            {"pos": [1110, 1800], "width": 100, "kind": "ammo", "plinth": 70},
+            {"pos": [950, 3230], "width": 130, "kind": "ammo", "plinth": 100},
+            {"pos": [1250, 470], "width": 110, "kind": "missiles", "stock": 3, "plinth": 80},
+        ],
+    },
+    {
+        "id": "shadow-maze", "version": 1, "name": "Shadow Twins Maze", "style": "umbra", "seed": 104,
+        "players": [2, 4],
+        "description": "Two spooky mazes side by side; find the two secret ways across.",
+        "size": [3000, 2200],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            # left maze: rows + columns at x=350/1250 full, x=800 upper half only
+            {"path": [(350, 450), (800, 450), (1250, 450)], "width": 155, "wobble": 25},
+            {"path": [(350, 1100), (800, 1100), (1250, 1100)], "width": 155, "wobble": 25},
+            {"path": [(350, 1750), (800, 1750), (1250, 1750)], "width": 155, "wobble": 25},
+            {"path": [(350, 450), (350, 1100), (350, 1750)], "width": 155, "wobble": 25},
+            {"path": [(1250, 450), (1250, 1100), (1250, 1750)], "width": 155, "wobble": 25},
+            {"path": [(800, 450), (800, 1100)], "width": 155, "wobble": 25},
+            # right maze: mirror, but x=2200 lower half only
+            {"path": [(1750, 450), (2200, 450), (2650, 450)], "width": 155, "wobble": 25},
+            {"path": [(1750, 1100), (2200, 1100), (2650, 1100)], "width": 155, "wobble": 25},
+            {"path": [(1750, 1750), (2200, 1750), (2650, 1750)], "width": 155, "wobble": 25},
+            {"path": [(1750, 450), (1750, 1100), (1750, 1750)], "width": 155, "wobble": 25},
+            {"path": [(2650, 450), (2650, 1100), (2650, 1750)], "width": 155, "wobble": 25},
+            {"path": [(2200, 1100), (2200, 1750)], "width": 155, "wobble": 25},
+            # the two secret ways across
+            {"path": [(1250, 450), (1750, 450)], "width": 165, "wobble": 20},
+            {"path": [(1250, 1750), (1750, 1750)], "width": 165, "wobble": 20},
+        ],
+        "chambers": [(350, 1750, 170, 130), (2650, 1750, 170, 130), (370, 450, 200, 130), (2630, 450, 200, 130),
+                     (800, 1100, 170, 120), (2200, 1750, 170, 120), (1500, 450, 230, 130), (1500, 1750, 260, 140),
+                     (800, 450, 120, 100), (1250, 1100, 120, 100), (1750, 1100, 120, 100), (2200, 450, 120, 100)],
+        "pads": [
+            {"pos": [350, 1860], "width": 120, "home": 0},
+            {"pos": [2650, 1860], "width": 120, "home": 1},
+            {"pos": [490, 560], "width": 110, "home": 2, "plinth": 70},
+            {"pos": [2510, 560], "width": 110, "home": 3, "plinth": 70},
+            {"pos": [800, 1210], "width": 110, "kind": "ammo"},
+            {"pos": [2200, 1860], "width": 110, "kind": "ammo"},
+            {"pos": [1500, 570], "width": 120, "kind": "fuel"},
+            {"pos": [1500, 1880], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "moon-park", "version": 1, "name": "Bouncy Moon Park", "style": "voxel-storm", "seed": 105,
+        "players": [2, 4],
+        "description": "Float between tall moon pillars where everything drifts slowly.",
+        "size": [3200, 1900],
+        "physics": {"gravity": 70, "linear_damp": 0.05},
+        "tunnels": [
+            {"path": [(250, 1500), (1600, 1520), (2950, 1500)], "width": 500, "wobble": 30},
+            {"path": [(250, 450), (1600, 430), (2950, 450)], "width": 400, "wobble": 30},
+        ],
+        "chambers": [(1600, 950, 1500, 820)],
+        "rocks": [floor_pillar(900, 1150, 190, 1900), floor_pillar(2300, 1150, 190, 1900),
+                  floor_pillar(1600, 1350, 230, 1900),
+                  ceiling_pillar(1250, 680, 170), ceiling_pillar(1950, 680, 170)],
+        "islands": [(520, 900, 110), (2680, 900, 110)],
+        "pads": [
+            {"pos": [350, 1740], "width": 120, "home": 0},
+            {"pos": [2850, 1740], "width": 120, "home": 1},
+            {"pos": [900, 1150], "width": 110, "home": 2, "plinth": 100},
+            {"pos": [2300, 1150], "width": 110, "home": 3, "plinth": 100},
+            {"pos": [1600, 1350], "width": 120, "kind": "ammo", "plinth": 100},
+            {"pos": [1250, 1740], "width": 110, "kind": "fuel"},
+            {"pos": [1950, 1740], "width": 110, "kind": "ammo"},
+            {"pos": [1600, 700], "width": 110, "kind": "missiles", "stock": 3, "perch": 120},
+        ],
+    },
+    {
+        "id": "zigzag-slide", "version": 1, "name": "Zig-Zag Slide", "style": "papercraft", "seed": 106,
+        "players": [2, 4],
+        "description": "Swoop down the zig-zag slide and zip back up the shortcut shaft.",
+        "size": [2200, 3400],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(350, 320), (1850, 750), (350, 1250), (1850, 1750), (350, 2250), (1850, 2750), (550, 3150)],
+             "width": 190, "wobble": 30},
+            {"path": [(1100, 480), (1100, 3000)], "width": 165, "wobble": 30},
+        ],
+        "chambers": [(330, 320, 230, 150), (1870, 750, 230, 150), (330, 1250, 230, 150), (1870, 1750, 230, 150),
+                     (330, 2250, 230, 150), (1870, 2750, 230, 150), (600, 3150, 380, 150)],
+        "pads": [
+            {"pos": [250, 450], "width": 110, "home": 0, "plinth": 120},
+            {"pos": [1950, 880], "width": 110, "home": 1, "plinth": 120},
+            {"pos": [250, 2380], "width": 110, "home": 2, "plinth": 120},
+            {"pos": [1950, 2880], "width": 110, "home": 3, "plinth": 120},
+            {"pos": [250, 1380], "width": 110, "kind": "fuel", "plinth": 120},
+            {"pos": [1950, 1880], "width": 110, "kind": "fuel", "plinth": 120},
+            {"pos": [420, 3280], "width": 120, "kind": "missiles", "stock": 3, "plinth": 60},
+            {"pos": [820, 3280], "width": 120, "kind": "ammo", "plinth": 60},
+        ],
+    },
+    {
+        "id": "star-hourglass", "version": 1, "name": "Starry Hourglass", "style": "luminara", "seed": 107,
+        "players": [2, 4],
+        "description": "Two big glowing caves joined by a skinny middle and two secret side paths.",
+        "size": [2600, 3200],
+        "physics": {"gravity": 140, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(1300, 1300), (1300, 1900)], "width": 190, "wobble": 15},
+            {"path": [(520, 1150), (230, 1600), (520, 2050)], "width": 165, "wobble": 25},
+            {"path": [(2080, 1150), (2370, 1600), (2080, 2050)], "width": 165, "wobble": 25},
+        ],
+        "chambers": [(1300, 850, 1000, 560), (1300, 2350, 1000, 560)],
+        "pads": [
+            {"pos": [800, 1320], "width": 120, "home": 0},
+            {"pos": [1800, 1320], "width": 120, "home": 1},
+            {"pos": [800, 2820], "width": 120, "home": 2},
+            {"pos": [1800, 2820], "width": 120, "home": 3},
+            {"pos": [1300, 2895], "width": 130, "kind": "ammo", "plinth": 100},
+            {"pos": [1300, 620], "width": 110, "kind": "missiles", "stock": 3, "perch": 130},
+            {"pos": [1300, 2200], "width": 110, "kind": "fuel", "perch": 110},
+        ],
+    },
+    {
+        "id": "spider-hub", "version": 1, "name": "Spider Hub", "style": "steel-abyss", "seed": 108,
+        "players": [2, 4],
+        "description": "Four tunnels meet in a giant hub, with an outer ring for sneaky flanking.",
+        "size": [2800, 2800],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(1400, 1100), (1400, 420)], "width": 175, "wobble": 25},
+            {"path": [(1400, 1700), (1400, 2380)], "width": 175, "wobble": 25},
+            {"path": [(1020, 1400), (420, 1400)], "width": 175, "wobble": 25},
+            {"path": [(1780, 1400), (2380, 1400)], "width": 175, "wobble": 25},
+            {"path": loop_path(1400, 1400, 1020, 1020, 32), "width": 155, "wobble": 20},
+        ],
+        "chambers": [(1400, 1400, 380, 300), (1400, 380, 280, 150), (1400, 2420, 280, 150),
+                     (380, 1400, 220, 170), (2420, 1400, 220, 170),
+                     (679, 679, 170, 130), (2121, 679, 170, 130), (679, 2121, 170, 130), (2121, 2121, 170, 130)],
+        "pads": [
+            {"pos": [560, 1560], "width": 110, "home": 0, "plinth": 120},
+            {"pos": [2240, 1560], "width": 110, "home": 1, "plinth": 120},
+            {"pos": [1200, 520], "width": 110, "home": 2},
+            {"pos": [1400, 2560], "width": 120, "home": 3, "plinth": 160},
+            {"pos": [1180, 1640], "width": 110, "kind": "ammo"},
+            {"pos": [1620, 1640], "width": 110, "kind": "ammo"},
+            {"pos": [1400, 1300], "width": 100, "kind": "missiles", "stock": 3, "perch": 90},
+            {"pos": [679, 2240], "width": 110, "kind": "fuel"},
+            {"pos": [2121, 2240], "width": 110, "kind": "fuel"},
+        ],
+    },
+    {
+        "id": "cheese-cave", "version": 1, "name": "Cheese Cave", "style": "voxel-storm", "seed": 109,
+        "players": [2, 4],
+        "description": "A cave full of holes and floating rocks to dodge round and hide behind.",
+        "size": [3200, 2200],
+        "physics": {"gravity": 120, "linear_damp": 0.1},
+        "tunnels": [],
+        "chambers": [(800, 600, 700, 500), (2400, 600, 700, 500), (800, 1600, 700, 500), (2400, 1600, 700, 500),
+                     (1600, 1100, 800, 600)],
+        "islands": [(1150, 430, 115), (1600, 680, 170), (2050, 430, 115),
+                    (1350, 1720, 95), (1850, 1720, 95), (330, 1250, 100), (2870, 1250, 100)],
+        "pads": [
+            {"pos": [400, 2000], "width": 120, "home": 0},
+            {"pos": [2800, 2000], "width": 120, "home": 1},
+            {"pos": [600, 560], "width": 110, "home": 2, "perch": 150},
+            {"pos": [2600, 560], "width": 110, "home": 3, "perch": 150},
+            {"pos": [1000, 1000], "width": 110, "kind": "ammo", "perch": 160},
+            {"pos": [2200, 1000], "width": 110, "kind": "ammo", "perch": 160},
+            {"pos": [1600, 1340], "width": 110, "kind": "missiles", "stock": 3, "perch": 150},
+            {"pos": [1100, 2020], "width": 110, "kind": "fuel"},
+            {"pos": [2100, 2020], "width": 110, "kind": "fuel"},
+        ],
+    },
+    {
+        "id": "keyhole-duel", "version": 1, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
+        "players": [2, 2],
+        "description": "A two-pilot duel where the quick way through is a tiny keyhole in the wall.",
+        "size": [2400, 1800],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(420, 1000), (800, 920), (1200, 890), (1600, 920), (1980, 1000)], "width": 220, "wobble": 30},
+            {"path": [(420, 800), (700, 330), (1200, 230), (1700, 330), (1980, 800)], "width": 165, "wobble": 25},
+            {"path": [(520, 1350), (750, 1560), (1200, 1610), (1650, 1560), (1880, 1350)], "width": 165, "wobble": 25},
+        ],
+        "chambers": [(420, 1100, 300, 350), (1980, 1100, 300, 350), (1200, 900, 450, 480)],
+        "rocks": [[(1140, 350), (1260, 350), (1250, 820), (1150, 820)],
+                  [(1150, 965), (1250, 965), (1260, 1450), (1140, 1450)]],
+        "rock_rough": 7,
+        "pads": [
+            {"pos": [330, 1440], "width": 120, "home": 0},
+            {"pos": [2070, 1440], "width": 120, "home": 1},
+            {"pos": [950, 1290], "width": 110, "kind": "ammo"},
+            {"pos": [1450, 1290], "width": 110, "kind": "ammo"},
+            {"pos": [1200, 300], "width": 110, "kind": "missiles", "stock": 2, "plinth": 60},
+            {"pos": [1200, 1680], "width": 110, "kind": "fuel", "plinth": 50},
+        ],
+    },
+]
+
+
+CLEARANCE = 40     # ship clearance radius (px): free space is eroded by this much
+COMFORT = 55       # informational: are pads still connected with roomier (110 px) passages?
+LIFT = 25          # a ship may rise this far off its pad before it needs full clearance
+
+
+def check_map(m):
+    """Traversability check on the map as the game sees it (its solids).
+
+    Free space = map rectangle minus solids, eroded by CLEARANCE. Every pad's spawn point
+    (pos + (0, -30)) must reach ONE connected component of it within LIFT px (the floor is
+    right under it, so the point itself sits inside the eroded band), and the point just
+    below each pad must be rock. Returns (ok, report_line, problems)."""
+    W, H = m["size"]
+    rock = unary_union([Polygon(list(zip(s[0::2], s[1::2]))).buffer(0) for s in m["solids"]])
+    free = box(0, 0, W, H).difference(rock)
+    problems = []
+
+    def comps_of(r):
+        e = free.buffer(-r)
+        return [g for g in (e.geoms if hasattr(e, "geoms") else [e]) if not g.is_empty]
+
+    def pad_comp(comps, p, lift=LIFT):
+        x, y = p["pos"]
+        sp = Point(x, y - 30)
+        best, dist = None, 1e9
+        for i, c in enumerate(comps):
+            d = c.distance(sp)
+            if d < dist:
+                best, dist = i, d
+        return (best if dist <= lift else None), dist
+
+    comps = comps_of(CLEARANCE)
+    hit = []
+    for k, p in enumerate(m["pads"]):
+        ci, d = pad_comp(comps, p)
+        hit.append(ci)
+        if ci is None:
+            problems.append(f"pad {k} {p['pos']}: no clearance within {LIFT}px of spawn (nearest {d:.0f}px)")
+        x, y = p["pos"]
+        if not rock.contains(Point(x, y + 4)):
+            problems.append(f"pad {k} {p['pos']}: no rock under the pad")
+    used = {c for c in hit if c is not None}
+    if len(used) > 1:
+        groups = {c: [k for k, h in enumerate(hit) if h == c] for c in used}
+        problems.append(f"pads split across {len(used)} regions: {sorted(groups.values())}")
+    # free space nobody can reach from a pad (sealed pockets); not fatal, but reported
+    pockets = [c for i, c in enumerate(comps) if i not in used and c.area > 2000]
+    comfy = comps_of(COMFORT)
+    ch = {pad_comp(comfy, p, LIFT + COMFORT - CLEARANCE)[0] for p in m["pads"]}
+    comfort = "yes" if len(ch) == 1 and None not in ch else "no"
+    ok = not problems
+    line = (f"{m['id']:<18} {'OK  ' if ok else 'FAIL'} pads={len(m['pads'])} regions@{CLEARANCE}px={len(comps)} "
+            f"sealed_pockets={len(pockets)} connected@{COMFORT}px={comfort}")
+    return ok, line, problems
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     index = {"format": "cavern-index/1", "maps": []}
@@ -330,3 +682,21 @@ if __name__ == "__main__":
         print(f"{fn}: {len(m['solids'])} solids, {len(m['edges'])} edges")
     with open(os.path.join(OUT, "index.json"), "w") as f:
         json.dump(index, f, indent=1)
+
+    # every map in maps/ (built-in or hand-made) must be traversable pad to pad
+    print(f"\nconnectivity (clearance {CLEARANCE}px, spawn = pad + (0,-30)):")
+    failed = 0
+    for fn in sorted(os.listdir(OUT)):
+        if not fn.endswith(".json") or fn == "index.json":
+            continue
+        with open(os.path.join(OUT, fn)) as f:
+            m = json.load(f)
+        ok, line, problems = check_map(m)
+        print("  " + line)
+        for pr in problems:
+            print("      ! " + pr)
+        failed += not ok
+    if failed:
+        print(f"\nFAILED: {failed} map(s) are not traversable", file=sys.stderr)
+        sys.exit(1)
+    print("all maps traversable")
