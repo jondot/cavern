@@ -86,6 +86,8 @@ Crates lie around every cave, each with its own icon. Fly into one to grab it; i
 
 You carry one power-up at a time; the HUD shows it with the key to press, and the shield's timer.
 
+![shield and parachute](docs/game_powerups.png)
+
 ## Minimap
 
 Every pilot has a round, GTA-style radar in the bottom-left of their screen, centred on their ship and
