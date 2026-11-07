@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not alive:
 		_respawn_t -= delta
-		if _respawn_t <= 0.0:
+		if _respawn_t <= 0.0 and game.match_state != "over":
 			respawn()
 		return
 

@@ -21,6 +21,11 @@ var settings := {
 	"name": "pilot",
 	"quality": "high",    # high | low  (low: no volumetric fog / SSAO / DOF / spot shadows)
 	"style_pick": "level",   # "level" = each map's own style, or a style id to force everywhere
+	"score_limit": 5,     # kills to win a match; 0 = no limit
+	"fullscreen": false,
+	"vsync": true,
+	"shake": true,        # camera shake on explosions
+	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
 }
 
 var mode := "local"          # local | host | client
@@ -33,6 +38,7 @@ func _ready() -> void:
 	_load_settings()
 	setup_input()
 	_parse_cmdline()
+	apply_display()
 
 
 # ---------------------------------------------------------------- styles
@@ -149,9 +155,9 @@ func _register_map(path: String, source: String) -> void:
 	var ver := int(d.get("version", 1))
 	for i in maps.size():
 		if maps[i]["id"] == d["id"]:
-			if ver < int(maps[i]["version"]):
-				return          # an older download never shadows a newer built-in
-			maps.remove_at(i)   # same-or-newer downloaded maps override built-ins with same id
+			if ver <= int(maps[i]["version"]):
+				return          # only a newer version replaces a map we already have
+			maps.remove_at(i)   # e.g. a downloaded v3 overrides the built-in v2
 			break
 	maps.append({
 		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source, "version": ver,
@@ -212,7 +218,68 @@ const KEYS := [
 const ACTIONS := ["left", "right", "thrust", "fire", "missile"]
 
 
+func key_for(p: int, a: int) -> int:
+	var ks: Variant = settings.get("keys", [])
+	if ks is Array and ks.size() == MAX_LOCAL and ks[p] is Array and ks[p].size() == ACTIONS.size():
+		return int(ks[p][a])
+	return KEYS[p][a]
+
+
+func key_name(p: int, a: int) -> String:
+	var k := key_for(p, a)
+	if k >= KEY_KP_MULTIPLY and k <= KEY_KP_9:
+		return OS.get_keycode_string(k)   # keypad: name the key, not what numlock makes of it
+	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(k)) if DisplayServer.get_name() != "headless" else OS.get_keycode_string(k)
+
+
+func rebind(p: int, a: int, physical: int) -> void:
+	## Bind pilot p's action a to a key; whoever had that key gets p's old key (a swap, never a clash).
+	var ks := []
+	for i in MAX_LOCAL:
+		var row := []
+		for j in ACTIONS.size():
+			row.append(key_for(i, j))
+		ks.append(row)
+	var old: int = ks[p][a]
+	for i in MAX_LOCAL:
+		for j in ACTIONS.size():
+			if ks[i][j] == physical:
+				ks[i][j] = old
+	ks[p][a] = physical
+	settings["keys"] = ks
+	_save_settings()
+	setup_input()
+
+
+func reset_keys() -> void:
+	settings["keys"] = []
+	_save_settings()
+	setup_input()
+
+
+func apply_display() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+
+
+func set_setting(k: String, v: Variant) -> void:
+	settings[k] = v
+	_save_settings()
+	if k in ["fullscreen", "vsync"]:
+		apply_display()
+
+
 func setup_input() -> void:
+	# pause / in-game menu: Esc or Start on any pad (B is a weapon, so not ui_cancel)
+	if InputMap.has_action("pause"):
+		InputMap.erase_action("pause")
+	InputMap.add_action("pause")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("pause", esc)
+	_joy_btn("pause", -1, JOY_BUTTON_START)
 	for p in MAX_LOCAL:
 		for a in ACTIONS.size():
 			var act := "p%d_%s" % [p, ACTIONS[a]]
@@ -220,7 +287,7 @@ func setup_input() -> void:
 				InputMap.erase_action(act)
 			InputMap.add_action(act, 0.35)
 			var k := InputEventKey.new()
-			k.physical_keycode = KEYS[p][a]
+			k.physical_keycode = key_for(p, a) as Key
 			InputMap.action_add_event(act, k)
 			# gamepad p drives player p (works alongside the keyboard)
 			match ACTIONS[a]:

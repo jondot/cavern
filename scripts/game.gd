@@ -51,6 +51,20 @@ var _next_bid := 1
 var _projectiles := {}   # bid -> node
 var _shake := 0.0
 
+# match flow (host decides, clients mirror via _net_match): countdown -> play -> over -> (rematch)
+const COUNTDOWN := 3.0
+var match_state := "wait"       # wait (client before the host's word) | countdown | play | over
+var state_t := 0.0              # countdown: seconds left; play: seconds since GO
+var score_limit := 0            # kills to win, 0 = free play
+var winner := ""
+var overlay: CanvasLayer
+var pause_ui: PanelContainer
+var results_ui: PanelContainer
+var _results_list: VBoxContainer
+var _results_title: Label
+var _rematch_btn: Button
+var _restart_btn: Button
+
 
 func _ready() -> void:
 	local_count = clampi(int(App.settings["local_players"]), 1, App.MAX_LOCAL)
@@ -66,6 +80,8 @@ func _ready() -> void:
 
 	App.style_changed.connect(_restyle)
 	_restyle.call_deferred()
+	_build_overlays()
+	score_limit = int(App.settings.get("score_limit", 0))
 
 	match App.mode:
 		"local":
@@ -73,6 +89,7 @@ func _ready() -> void:
 			_load_map_text(App.map_text(App.settings["map_id"]))
 			for i in local_count:
 				_host_add_player(1, i, "P%d" % (i + 1))
+			_begin_round()
 		"host":
 			var peer := ENetMultiplayerPeer.new()
 			var err := peer.create_server(int(App.settings["port"]), MAX_PEERS)
@@ -85,6 +102,7 @@ func _ready() -> void:
 			_load_map_text(App.map_text(App.settings["map_id"]))
 			for i in local_count:
 				_host_add_player(1, i, "H%d" % (i + 1))
+			_begin_round()
 			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
 		"client":
 			var peer := ENetMultiplayerPeer.new()
@@ -179,6 +197,10 @@ func _build_views() -> void:
 
 func _process(delta: float) -> void:
 	var me := multiplayer.get_unique_id()
+	if match_state == "countdown":
+		state_t = maxf(0.0, state_t - delta)
+	elif match_state == "play":
+		state_t += delta
 	_shake = maxf(0.0, _shake - delta * 18.0)
 	var pitch := deg_to_rad(App.num("camera.pitch", 0.0))
 	var dist := Look.cam_distance()
@@ -227,11 +249,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
-		leave()
+	if e.is_action_pressed("pause") and not results_ui.visible:
+		set_paused(true)
+		get_viewport().set_input_as_handled()
 
 
 func leave() -> void:
+	get_tree().paused = false
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	quit_to_menu.emit()
@@ -252,6 +276,7 @@ func _fail(t: String) -> void:
 
 
 func _restyle() -> void:
+	Ui.restyle()
 	for p in posts:
 		Post.apply(p)
 	Look.configure_environment(_overview_env, _overview_attrs, _overview_dist)
@@ -315,13 +340,17 @@ func _physics_process(_d: float) -> void:
 	for li in local_count:
 		var n := _ship_name(me, li)
 		var bits := _demo_bits(get_ship(n)) if demo else App.read_input_bits(li)
+		if pause_ui.visible:
+			bits = 0                     # online the match runs on while our menu is open
 		if multiplayer.is_server():
 			_inputs[n] = bits
 		elif connected:
 			_net_input.rpc_id(1, n, bits)
 	if multiplayer.is_server():
+		if match_state == "countdown" and state_t <= 0.0:
+			_set_state("play")
 		for s in all_ships():
-			s.input_bits = _inputs.get(s.name, 0)
+			s.input_bits = _inputs.get(s.name, 0) if match_state == "play" else 0
 		if level:
 			for i in level.regrow_depots(_d):
 				_net_stock.rpc(i, level.pads[i]["stock"])
@@ -335,7 +364,7 @@ func _physics_process(_d: float) -> void:
 			if is_instance_valid(p) and p.kind == "missile":
 				msl += 1
 				if p.target_name != "": locked += 1
-		print("[t%d peer%d] proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, proj_root.get_child_count(), msl, locked, " ".join(parts)])
+		print("[t%d peer%d] %s proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, match_state, proj_root.get_child_count(), msl, locked, " ".join(parts)])
 
 
 func _demo_bits(s: Node) -> int:
@@ -477,6 +506,11 @@ func on_ship_died(ship: Node, killer_slot: int) -> void:
 				s.kills += 1
 	_fx(ship.position, true)
 	_net_fx.rpc(ship.position, true)
+	if match_state == "play" and score_limit > 0:
+		for s in all_ships():
+			if s.kills >= score_limit:
+				_end_match(s)
+				break
 
 
 func _end_projectile_local(bid: int, pos: Vector2, explode: bool) -> void:
@@ -492,7 +526,7 @@ func _fx(pos: Vector2, big: bool) -> void:
 	Fx.burst(fx_root, pos, big, gravity)
 	if big:
 		for i in local_count:
-			if cam_focus[i].distance_to(pos) < 700.0:
+			if cam_focus[i].distance_to(pos) < 700.0 and App.settings.get("shake", true):
 				_shake = maxf(_shake, 9.0)
 
 
@@ -517,6 +551,7 @@ func _rq_join(count: int, pilot: String) -> void:
 	for pad in level.pads:
 		if pad["stock"] >= 0:
 			_net_stock.rpc_id(id, pad["idx"], pad["stock"])
+	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
 	_set_message("%s joined" % pilot, 2.0)
@@ -573,3 +608,158 @@ func _net_projectile_end(bid: int, pos: Vector2, explode: bool) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _net_fx(pos: Vector2, big: bool) -> void:
 	_fx(pos, big)
+
+
+# ------------------------------------------------------------------ match flow
+
+func _begin_round() -> void:
+	## host / local: everyone on their pads, 3-2-1, go (demo and screenshot runs skip the count)
+	_set_state("play" if demo else "countdown", "")
+
+
+func _set_state(st: String, win := winner) -> void:
+	match_state = st
+	winner = win
+	state_t = COUNTDOWN if st == "countdown" else 0.0
+	if st == "over":
+		for s in all_ships():
+			s.set_deferred("freeze", true)    # hold the final picture; respawn() unfreezes
+	_net_match.rpc(match_state, state_t, score_limit, winner)
+	_show_state()
+
+
+func _end_match(champ: Node) -> void:
+	_set_state("over", "%s WINS" % str(champ.pilot).to_upper())
+
+
+func rematch() -> void:
+	## host / local: reset scores, ships, depots and the sky, then count down again
+	if not multiplayer.is_server():
+		return
+	get_tree().paused = false
+	for p in _projectiles.values():
+		if is_instance_valid(p):
+			server_projectile_end(p, false)
+	for s in all_ships():
+		s.kills = 0
+		s.deaths = 0
+		s.respawn()
+	if level:
+		for i in level.reset_depots():
+			_net_stock.rpc(i, level.pads[i]["stock"])
+	_begin_round()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_match(st: String, t: float, limit: int, win: String) -> void:
+	match_state = st
+	state_t = t
+	score_limit = limit
+	winner = win
+	_show_state()
+
+
+func _show_state() -> void:
+	if match_state == "over":
+		set_paused(false)
+		_fill_results()
+		results_ui.show()
+		Ui.first_focus(results_ui)
+	else:
+		results_ui.hide()
+
+
+func banner() -> String:
+	## big centre-screen text for every HUD cell
+	match match_state:
+		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"
+		"play": return "GO!" if state_t < 0.8 else ""
+	return ""
+
+
+func set_paused(on: bool) -> void:
+	pause_ui.visible = on
+	# a local match really stops; online the world keeps going and only our controls go idle
+	get_tree().paused = on and App.mode == "local"
+	if on:
+		_restart_btn.visible = multiplayer.is_server()
+		Ui.first_focus(pause_ui)
+
+
+func _build_overlays() -> void:
+	overlay = CanvasLayer.new()
+	overlay.layer = 50
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS     # works while the tree is paused
+	add_child(overlay)
+	var root := Control.new()
+	root.theme = Ui.theme()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(root)
+
+	pause_ui = _overlay_panel(root)
+	var pv: VBoxContainer = pause_ui.get_child(0)
+	pv.add_child(Ui.label("PAUSED" if App.mode == "local" else "MENU — the match keeps running", 22))
+	pv.add_child(Ui.button("▶  RESUME", func(): set_paused(false)))
+	_restart_btn = Ui.button("↺  RESTART MATCH", rematch)
+	pv.add_child(_restart_btn)
+	pv.add_child(Ui.button("✕  QUIT TO MENU", leave))
+	pv.add_child(Ui.label("Esc / Start resumes · F1-F5 or Tab flips the style", 12, 0.6))
+	pause_ui.hide()
+
+	results_ui = _overlay_panel(root)
+	var rv: VBoxContainer = results_ui.get_child(0)
+	_results_title = Ui.label("", 34)
+	_results_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rv.add_child(_results_title)
+	_results_list = VBoxContainer.new()
+	rv.add_child(_results_list)
+	rv.add_child(HSeparator.new())
+	_rematch_btn = Ui.button("↺  REMATCH", rematch)
+	rv.add_child(_rematch_btn)
+	rv.add_child(Ui.button("✕  BACK TO MENU", leave))
+	results_ui.hide()
+
+
+func _overlay_panel(root: Control) -> PanelContainer:
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(c)
+	var p := PanelContainer.new()
+	p.custom_minimum_size.x = 420
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	p.visibility_changed.connect(func(): c.visible = p.visible)
+	return p
+
+
+func _fill_results() -> void:
+	_results_title.text = winner if winner != "" else "MATCH OVER"
+	_results_title.add_theme_color_override("font_color", App.col("ui.accent", Color.WHITE))
+	for c in _results_list.get_children():
+		c.queue_free()
+	var ships := all_ships()
+	ships.sort_custom(func(a, b): return a.kills > b.kills or (a.kills == b.kills and a.deaths < b.deaths))
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 24)
+	for h in ["", "PILOT", "KILLS", "DEATHS"]:
+		g.add_child(Ui.label(h, 12, 0.6))
+	for i in ships.size():
+		var s: Node = ships[i]
+		var sw := ColorRect.new()
+		sw.color = App.ship_color(s.slot)
+		sw.custom_minimum_size = Vector2(14, 14)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		g.add_child(sw)
+		g.add_child(Ui.label("%d. %s" % [i + 1, s.pilot]))
+		g.add_child(Ui.label(str(s.kills)))
+		g.add_child(Ui.label(str(s.deaths)))
+	_results_list.add_child(g)
+	_rematch_btn.visible = multiplayer.is_server()
+	if not multiplayer.is_server():
+		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))

@@ -56,8 +56,14 @@ func _draw() -> void:
 			draw_rect(Rect2(size.x - 128, y2 - 9, 8, 8), App.ship_color(s.slot))
 			draw_string(font, Vector2(size.x - 114, y2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
 			y2 += 15
-		draw_string(font, Vector2(14, size.y - 10), "F1-F5 / TAB style: %s   ESC menu" % App.style()["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
+		if game.score_limit > 0:
+			draw_string(font, Vector2(size.x - 128, y2 + 2), "FIRST TO %d" % game.score_limit, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
+		draw_string(font, Vector2(14, size.y - 10), "F1-F5 / TAB style: %s   ESC pause" % App.style()["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
 
+	var b: String = game.banner()
+	if b != "":
+		var big := 72 if b != "GO!" else 56
+		_center_at(b, big, App.col("ui.accent", hc), size.y / 2 - 30)
 	if message != "":
 		_center(message, 18, hc)
 

@@ -301,6 +301,18 @@ func regrow_depots(delta: float) -> Array:
 	return changed
 
 
+func reset_depots() -> Array:
+	## new match: every depot back to full; returns indices whose stock changed
+	var changed := []
+	for i in pads.size():
+		var p: Dictionary = pads[i]
+		p["regrow"] = 0.0
+		if p["stock_max"] >= 0 and p["stock"] != p["stock_max"]:
+			set_stock(i, p["stock_max"])
+			changed.append(i)
+	return changed
+
+
 static func _grow(polys: Array[PackedVector2Array], delta_px: float) -> Array[PackedVector2Array]:
 	if delta_px == 0.0:
 		return polys

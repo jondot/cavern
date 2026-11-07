@@ -11,7 +11,7 @@
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless missile behaviour test (homing, evasion, lost lock)
+#   ./run.sh test                 headless gameplay tests (missiles; match flow: countdown, win, rematch, pause)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -90,12 +90,16 @@ case "$cmd" in
   editor) exec "$G" --path . --editor ;;
   shots)
     out="$(cd "$(dirname "${1:-docs}")" && pwd)/$(basename "${1:-docs}")"
-    if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
-      xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path . -- --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
-    else
-      "$G" --path . -- --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
-    fi
-    echo "wrote $out/style_*.png" ;;
+    run() { if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
+              xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path . -- "$@"; else "$G" --path . -- "$@"; fi; }
+    run --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
+    ui() { SHOT="$1" run --quality=high --style=level --test=res://tests/ui_shot.gd --snap="$out/$2.png" --warmup="$3" "${@:4}"; }
+    ui menu:title menu 3 --map=twin-caverns
+    ui menu:local menu_local 3 --map=low-g-arena
+    ui menu:controls menu_controls 3 --map=the-shaft
+    ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
+    ui results game_results 5 --autostart --players=2 --map=twin-caverns
+    echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
   check)
     echo "== local 4-pilot match"
     "$G" --headless --path . -- --autostart --demo --players=4 --map=the-shaft --quit_after=6 --trace >/tmp/cavern-local.log 2>&1 || true
@@ -111,14 +115,17 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" /tmp/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-$l.log; exit 1; }
     done
     grep -q "\[t5 peer" /tmp/cavern-client.log || { echo "client never reached t5"; exit 1; }
-    echo "== missiles"
+    echo "== gameplay tests"
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
-      --test=res://tests/missile_test.gd >/tmp/cavern-test.log 2>&1 || true
-    grep -E "RESULT|TEST" /tmp/cavern-test.log
-    grep -q "SCRIPT ERROR" /tmp/cavern-test.log && { grep -A3 "SCRIPT ERROR" /tmp/cavern-test.log; exit 1; }
-    grep -q "TEST OK" /tmp/cavern-test.log ;;
+    for t in missile_test match_test; do
+      echo "-- $t"
+      "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
+        --test=res://tests/$t.gd >/tmp/cavern-$t.log 2>&1 || true
+      grep -E "RESULT|TEST" /tmp/cavern-$t.log
+      grep -q "SCRIPT ERROR" /tmp/cavern-$t.log && { grep -A3 "SCRIPT ERROR" /tmp/cavern-$t.log; exit 1; }
+      grep -q "TEST OK" /tmp/cavern-$t.log || exit 1
+    done ;;
   *) sed -n '2,17p' "$0"; exit 1 ;;
 esac
