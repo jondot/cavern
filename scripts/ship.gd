@@ -243,7 +243,7 @@ func _draw_ship() -> void:
 		_gfx.draw_colored_polygon(pts, c)
 		if line_w > 0.0:
 			var closed := pts.duplicate(); closed.append(pts[0])
-			_gfx.draw_polyline(closed, App.col("edge.color").darkened(0.2) if App.style()["id"] != "synthwave" else Color.WHITE, line_w)
+			_gfx.draw_polyline(closed, App.col("ship_outline", App.col("edge.color").darkened(0.2)), line_w)
 	else:
 		var closed := pts.duplicate(); closed.append(pts[0])
 		_gfx.draw_polyline(closed, c, maxf(line_w, 1.5), true)
