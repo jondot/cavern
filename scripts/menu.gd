@@ -1,5 +1,5 @@
 extends Control
-## Front end: title -> Local match / Online / Settings / Controls, over a live 2.5D preview of
+## Front end: title -> Play (level tiles) / Online (host -> level tiles, join) / Options / Keys, over a live 2.5D preview of
 ## the selected map in its style (own World3D: Level + Stage + a slowly drifting camera).
 ## Pages are plain Control trees built in code; focus navigation works with mouse, keyboard
 ## (arrows, Enter, Esc = back) and gamepads (d-pad, A, B = back).
@@ -9,21 +9,24 @@ signal start_requested(mode: String)
 const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
+const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
+const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile"]
 
 var pages := {}                 # name -> VBoxContainer
 var page := ""
-var _back := {"local": "title", "online": "title", "settings": "title", "controls": "settings"}
-var map_opts: Array[OptionButton] = []
+var _back := {"local": "title", "online": "title", "host": "online", "settings": "title", "controls": "settings"}
+var tile_grids: Array[GridContainer] = []
 var map_descs: Array[Label] = []
-var score_opts: Array[OptionButton] = []
-var style_opt: OptionButton
-var quality_opt: OptionButton
-var players_spin: SpinBox
-var net_players_spin: SpinBox
+var score_pills: Array[Container] = []
+var style_pills: Container
+var quality_pills: Container
+var players_pills: Container
+var net_players_pills: Container
 var url_edit: LineEdit
 var status: Label               # online page status (also used by main.gd --fetch)
 var style_note: Label
 var title: Label
+var tagline: Label
 var key_buttons := {}           # Vector2i(pilot, action) -> Button
 var _rebinding := Vector2i(-1, -1)
 var http: HTTPRequest
@@ -31,7 +34,7 @@ var preview_vp: SubViewport
 var preview_cam: Camera3D
 var preview_level: Node2D
 var preview_stage: Node3D
-var _map_info := ""
+var _map_cache := {}            # id -> parsed map (thumbnails)
 var _pan := 0.0
 
 
@@ -45,28 +48,31 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 48)
+		margin.add_theme_constant_override("margin_" + side, 32)
+	margin.add_theme_constant_override("margin_left", 44)
 	add_child(margin)
 	var colm := VBoxContainer.new()
 	colm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	colm.custom_minimum_size.x = 600
-	colm.add_theme_constant_override("separation", 10)
+	colm.custom_minimum_size.x = 620
+	colm.add_theme_constant_override("separation", 8)
 	margin.add_child(colm)
-	title = Ui.label("C A V E R N", 58)
+	title = Ui.heading("CAVERN", 64)
 	colm.add_child(title)
-	colm.add_child(Ui.label("a 2.5D cave flyer — thrust, gravity, ballistics", 15, 0.8))
+	tagline = Ui.label("Fly your little ship through the caves!", 18, 0.85)
+	colm.add_child(tagline)
 	var panel := PanelContainer.new()
 	colm.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
 
 	_page_title(stack)
-	_page_local(stack)
+	_page_play(stack, "local")
 	_page_online(stack)
+	_page_play(stack, "host")
 	_page_settings(stack)
 	_page_controls(stack)
 
-	style_note = Ui.label("", 12, 0.65, true)
+	style_note = Ui.label("", 14, 0.7)
 	colm.add_child(style_note)
 
 	http = HTTPRequest.new()
@@ -87,7 +93,7 @@ func _fit() -> void:
 func _new_page(stack: Node, pname: String) -> VBoxContainer:
 	var p := VBoxContainer.new()
 	p.name = pname
-	p.add_theme_constant_override("separation", 8)
+	p.add_theme_constant_override("separation", 10)
 	stack.add_child(p)
 	pages[pname] = p
 	return p
@@ -98,150 +104,239 @@ func show_page(n: String) -> void:
 	_rebinding = Vector2i(-1, -1)
 	for k in pages:
 		pages[k].visible = k == n
+	# the big logo only on the front page; sub-pages need the room
+	title.add_theme_font_size_override("font_size", 64 if n == "title" else 40)
+	tagline.visible = n == "title"
+	style_note.visible = n in ["title", "settings"]
 	_sync_widgets()
 	Ui.first_focus(pages[n])
+	if n in ["local", "host"]:
+		_focus_selected_tile.call_deferred(n)
 
 
 func _page_title(stack: Node) -> void:
 	var p := _new_page(stack, "title")
-	p.add_child(Ui.button("▶  LOCAL MATCH        split-screen, 1-4 pilots", func(): show_page("local")))
-	p.add_child(Ui.button("◆  ONLINE             host or join over the network", func(): show_page("online")))
-	p.add_child(Ui.button("⚙  SETTINGS           display, effects, style, controls", func(): show_page("settings")))
-	p.add_child(Ui.button("✕  QUIT", func(): Sound.quit()))
+	p.add_child(Ui.big_button("▶  PLAY", "Up to 4 pilots on one screen", func(): show_page("local")))
+	p.add_child(Ui.big_button("◆  PLAY ONLINE", "Fly with friends on other computers", func(): show_page("online")))
+	p.add_child(Ui.big_button("⚙  OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
+	p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.label("Rotate, thrust against gravity, land gently on pads.\nHOME and FUEL pads refuel and repair · AMMO crates refill the cannon ·\nMISSILE depots hand out homing missiles (limited stock, it regrows).", 12, 0.7, true))
+	p.add_child(Ui.heading("How to fly", 20))
+	p.add_child(Ui.label("Turn left and right, hold thrust to fly up. Gravity pulls you down!\nLand softly on a pad to fill up your fuel and fix your ship.\nShoot the other pilots! Some pads give you more bullets or homing missiles.", 16, 0.85, true))
 
 
-func _map_section(p: VBoxContainer) -> void:
-	var o := OptionButton.new()
-	o.item_selected.connect(_on_map)
-	map_opts.append(o)
-	p.add_child(Ui.row("Level", o))
-	var d := Ui.label("", 12, 0.75, true)
+func _page_play(stack: Node, mode: String) -> void:
+	## the level picker: a grid of picture tiles. "local" plays here, "host" opens an online game.
+	var p := _new_page(stack, mode)
+	p.add_child(Ui.heading("Pick a cave" if mode == "local" else "Host a game: pick a cave", 24))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 312)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(g)
+	p.add_child(scroll)
+	tile_grids.append(g)
+	var d := Ui.label("", 15, 0.8)
+	d.clip_text = true
+	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	map_descs.append(d)
 	p.add_child(d)
+	var n := App.MAX_LOCAL if mode == "local" else 2
+	var names := []
+	for i in n:
+		names.append(str(i + 1))
+	var pp := Ui.pills(names, int(App.settings["local_players"]) - 1,
+		func(i): App.set_setting("local_players", i + 1), 56.0)
+	if mode == "local":
+		players_pills = pp
+	else:
+		net_players_pills = pp
+	p.add_child(Ui.row("Pilots" if mode == "local" else "Pilots here", pp, 150))
+	var sp := Ui.pills(SCORE_NAMES, 1, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]), 56.0)
+	score_pills.append(sp)
+	p.add_child(Ui.row("Wins needed", sp, 150))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var back := Ui.button("‹  BACK", func(): show_page(_back[mode]))
+	back.custom_minimum_size = Vector2(150, 54)
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(back)
+	var go := Ui.big_button("GO!  ▶" if mode == "local" else "START HOSTING  ▶", "", func(): start_requested.emit(mode))
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(go)
+	p.add_child(h)
 
 
-func _score_choice() -> OptionButton:
-	var items := []
-	for v in SCORE_LIMITS:
-		items.append("First to %d kills" % v if v > 0 else "No limit (free play)")
-	var o := Ui.choice(items, 0, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]))
-	score_opts.append(o)
-	return o
+func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.custom_minimum_size = Vector2(186, 148)
+	b.pressed.connect(func(): _on_map(i))
+	b.set_meta("map_id", m["id"])
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 4)
+	var th := MapThumb.new()
+	th.custom_minimum_size = Vector2(0, 100)
+	th.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	th.setup(_map_data(m["id"]))
+	v.add_child(th)
+	var l := Ui.label("%s%s" % [m["name"], "  ⬇" if m["source"] == "downloaded" else ""], 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(l)
+	b.add_child(v)
+	return b
 
 
-func _page_local(stack: Node) -> void:
-	var p := _new_page(stack, "local")
-	p.add_child(Ui.label("LOCAL MATCH", 20))
-	_map_section(p)
-	players_spin = SpinBox.new()
-	players_spin.min_value = 1; players_spin.max_value = App.MAX_LOCAL
-	players_spin.value_changed.connect(func(v): App.set_setting("local_players", int(v)))
-	p.add_child(Ui.row("Pilots", players_spin))
-	p.add_child(Ui.row("Match", _score_choice()))
-	p.add_child(HSeparator.new())
-	var b := Ui.button("▶  START", func(): start_requested.emit("local"))
-	p.add_child(b)
-	p.add_child(Ui.button("‹  BACK", func(): show_page("title")))
+func _map_data(id: String) -> Dictionary:
+	if not _map_cache.has(id):
+		var d = JSON.parse_string(App.map_text(id))
+		_map_cache[id] = d if App.validate_map(d) else {}
+	return _map_cache[id]
+
+
+func _focus_selected_tile(mode: String) -> void:
+	var g: GridContainer = tile_grids[0 if mode == "local" else 1]
+	for b in g.get_children():
+		if b is Button and b.button_pressed:
+			b.grab_focus()
+			return
 
 
 func _page_online(stack: Node) -> void:
 	var p := _new_page(stack, "online")
-	p.add_child(Ui.label("ONLINE", 20))
+	p.add_child(Ui.heading("Play online", 24))
 	var name_edit := LineEdit.new(); name_edit.text = App.settings["name"]
 	name_edit.max_length = 12
 	name_edit.text_changed.connect(func(t): App.settings["name"] = t)
-	p.add_child(Ui.row("Pilot name", name_edit))
-	net_players_spin = SpinBox.new()
-	net_players_spin.min_value = 1; net_players_spin.max_value = 2
-	net_players_spin.value_changed.connect(func(v): App.set_setting("local_players", int(v)))
-	p.add_child(Ui.row("Pilots here", net_players_spin))
+	p.add_child(Ui.row("Your name", name_edit, 170))
+	p.add_child(Ui.big_button("◆  HOST A GAME", "Pick a cave, then friends join you", func(): show_page("host")))
+	p.add_child(HSeparator.new())
+	p.add_child(Ui.label("Join a friend: type their address", 16, 0.85))
 	var addr_edit := LineEdit.new(); addr_edit.text = App.settings["address"]
 	addr_edit.text_changed.connect(func(t): App.settings["address"] = t)
 	addr_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	addr_edit.placeholder_text = "e.g. 192.168.1.20"
 	var port_edit := LineEdit.new(); port_edit.text = str(App.settings["port"])
 	port_edit.custom_minimum_size.x = 90
+	port_edit.tooltip_text = "port"
 	port_edit.text_changed.connect(func(t): App.settings["port"] = int(t))
 	var hb := HBoxContainer.new()
 	hb.add_child(addr_edit); hb.add_child(port_edit)
-	p.add_child(Ui.row("Host : port", hb))
+	var b_join := Ui.button("JOIN  ➜", func(): start_requested.emit("client"))
+	b_join.custom_minimum_size.x = 130
+	b_join.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hb.add_child(b_join)
+	p.add_child(hb)
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.label("Hosting uses this level and score limit; joiners get the host's map.", 12, 0.7, true))
-	_map_section(p)
-	p.add_child(Ui.row("Match", _score_choice()))
-	var net := HBoxContainer.new()
-	var b_host := Ui.button("◆  HOST", func(): start_requested.emit("host"))
-	b_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var b_join := Ui.button("➜  JOIN", func(): start_requested.emit("client"))
-	b_join.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	net.add_child(b_host); net.add_child(b_join)
-	p.add_child(net)
-	p.add_child(HSeparator.new())
+	p.add_child(Ui.label("Get more caves from the internet", 16, 0.85))
 	url_edit = LineEdit.new(); url_edit.text = App.settings["maps_url"]
 	url_edit.text_changed.connect(func(t): App.settings["maps_url"] = t)
 	url_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var dl := HBoxContainer.new()
 	dl.add_child(url_edit)
-	dl.add_child(Ui.button("⬇ FETCH MAPS", _download_maps))
-	p.add_child(Ui.row("Map server", dl))
-	status = Ui.label("", 12, 0.8, true)
+	var b_dl := Ui.button("⬇  GET", _download_maps)
+	b_dl.custom_minimum_size.x = 130
+	b_dl.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dl.add_child(b_dl)
+	p.add_child(dl)
+	status = Ui.label("", 14, 0.8, true)
 	p.add_child(status)
-	p.add_child(Ui.button("‹  BACK", func(): show_page("title")))
+	var back := Ui.button("‹  BACK", func(): show_page("title"))
+	back.custom_minimum_size = Vector2(150, 0)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(back)
 
 
 func _page_settings(stack: Node) -> void:
 	var p := _new_page(stack, "settings")
-	p.add_child(Ui.label("SETTINGS", 20))
-	var win := Ui.choice(["Windowed", "Fullscreen"], 1 if App.settings["fullscreen"] else 0,
-		func(i): App.set_setting("fullscreen", i == 1))
-	p.add_child(Ui.row("Display", win))
-	var vs := Ui.choice(["On", "Off"], 0 if App.settings["vsync"] else 1, func(i): App.set_setting("vsync", i == 0))
-	p.add_child(Ui.row("V-Sync", vs))
-	quality_opt = Ui.choice(["High — volumetric fog, SSAO, shadows", "Low — for older GPUs"],
-		0 if App.settings["quality"] == "high" else 1, func(i): App.set_quality("high" if i == 0 else "low"))
-	p.add_child(Ui.row("Effects", quality_opt))
-	var shake := Ui.choice(["On", "Off"], 0 if App.settings["shake"] else 1, func(i): App.set_setting("shake", i == 0))
-	p.add_child(Ui.row("Screen shake", shake))
-	style_opt = OptionButton.new()
-	style_opt.add_item("Level's own")          # item 0: follow each map's "style"
-	for s in App.styles:
-		style_opt.add_item(s["name"])
-	style_opt.item_selected.connect(func(i): App.set_style_pick("level" if i == 0 else App.styles[i - 1]["id"]))
-	p.add_child(Ui.row("Style  (F1-F5)", style_opt))
-	for v in [["Master volume", "vol_master"], ["Music volume", "vol_music"], ["Effects volume", "vol_sfx"]]:
+	p.add_child(Ui.heading("Options", 24))
+	for v in [["🔊 Volume", "vol_master"], ["♪ Music", "vol_music"], ["💥 Sounds", "vol_sfx"]]:
 		var key: String = v[1]
 		p.add_child(Ui.row(v[0], Ui.slider(float(App.settings[key]), func(x): App.set_setting(key, x))))
+	p.add_child(Ui.row("Full screen", Ui.pills(["Off", "On"], 1 if App.settings["fullscreen"] else 0,
+		func(i): App.set_setting("fullscreen", i == 1), 90.0)))
+	p.add_child(Ui.row("Screen shake", Ui.pills(["Off", "On"], 1 if App.settings["shake"] else 0,
+		func(i): App.set_setting("shake", i == 1), 90.0)))
+	quality_pills = Ui.pills(["Fancy", "Fast"], 0 if App.settings["quality"] == "high" else 1,
+		func(i): App.set_quality("high" if i == 0 else "low"), 90.0)
+	quality_pills.tooltip_text = "Fast is for older computers"
+	p.add_child(Ui.row("Graphics", quality_pills))
+	p.add_child(Ui.row("No tearing", Ui.pills(["Off", "On"], 1 if App.settings["vsync"] else 0,
+		func(i): App.set_setting("vsync", i == 1), 90.0)))
+	var looks := ["Cave's own"]
+	for s in App.styles:
+		looks.append(s["name"])
+	style_pills = Ui.pills(looks, 0, _on_style_pill, 90.0, true)
+	p.add_child(Ui.row("World look", style_pills))
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.button("⌨  CONTROLS", func(): show_page("controls")))
-	p.add_child(Ui.button("‹  BACK", func(): show_page("title")))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var back := Ui.button("‹  BACK", func(): show_page("title"))
+	back.custom_minimum_size = Vector2(150, 0)
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(back)
+	var keys := Ui.button("🎮  CHANGE KEYS", func(): show_page("controls"))
+	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keys.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(keys)
+	p.add_child(h)
+
+
+func _on_style_pill(i: int) -> void:
+	App.set_style_pick("level" if i == 0 else App.styles[i - 1]["id"])
 
 
 func _page_controls(stack: Node) -> void:
 	var p := _new_page(stack, "controls")
-	p.add_child(Ui.label("CONTROLS — click a key, then press the new one (Esc cancels)", 16, 1.0, true))
+	p.add_child(Ui.heading("Change keys", 24))
+	p.add_child(Ui.label("Click a box, then press the new key. (Esc to cancel)", 16, 0.85))
 	var g := GridContainer.new()
 	g.columns = App.ACTIONS.size() + 1
 	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
 	g.add_child(Label.new())
-	for a in App.ACTIONS:
-		var l := Ui.label(str(a).to_upper(), 12, 0.7)
+	for a in ACTION_NAMES:
+		var l := Ui.label(a, 14, 0.8)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		g.add_child(l)
 	for pi in App.MAX_LOCAL:
-		g.add_child(Ui.label("P%d" % (pi + 1)))
+		var pl := Ui.heading("P%d" % (pi + 1), 20)
+		pl.set_meta("pilot", pi)
+		g.add_child(pl)
 		for ai in App.ACTIONS.size():
 			var v := Vector2i(pi, ai)
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(92, 0)
+			b.custom_minimum_size = Vector2(100, 44)
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.add_theme_font_size_override("font_size", 15)
 			b.pressed.connect(func(): _start_rebind(v))
 			key_buttons[v] = b
 			g.add_child(b)
 	p.add_child(g)
-	p.add_child(Ui.label("Gamepad N drives pilot N: stick / d-pad turn · A or RT thrust · X or RB fire · B or LB missile · Start pause", 12, 0.7, true))
-	p.add_child(Ui.button("↺  RESET TO DEFAULTS", _reset_keys))
-	p.add_child(Ui.button("‹  BACK", func(): show_page("settings")))
+	p.add_child(Ui.label("Gamepads work too! Stick turns · A thrust · X shoot · B missile · Start pauses", 15, 0.8, true))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var back := Ui.button("‹  BACK", func(): show_page("settings"))
+	back.custom_minimum_size = Vector2(150, 0)
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(back)
+	var rs := Ui.button("↺  START OVER", _reset_keys)
+	rs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rs.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(rs)
+	p.add_child(h)
 
 
 func _reset_keys() -> void:
@@ -261,11 +356,11 @@ func _sync_keys() -> void:
 
 
 func _sync_widgets() -> void:
-	players_spin.set_value_no_signal(clampi(int(App.settings["local_players"]), 1, App.MAX_LOCAL))
-	net_players_spin.set_value_no_signal(clampi(int(App.settings["local_players"]), 1, 2))
+	Ui.set_pill(players_pills, clampi(int(App.settings["local_players"]), 1, App.MAX_LOCAL) - 1)
+	Ui.set_pill(net_players_pills, clampi(int(App.settings["local_players"]), 1, 2) - 1)
 	var si := SCORE_LIMITS.find(int(App.settings["score_limit"]))
-	for o in score_opts:
-		o.selected = si if si >= 0 else 1
+	for sp in score_pills:
+		Ui.set_pill(sp, si if si >= 0 else 1)
 	_sync_keys()
 
 
@@ -289,16 +384,18 @@ func _unhandled_input(e: InputEvent) -> void:
 # ------------------------------------------------------------------ maps
 
 func _fill_maps() -> void:
+	## (re)build the picture tiles on both level pickers
+	_map_cache.clear()
 	var sel := 0
 	for i in App.maps.size():
 		if App.maps[i]["id"] == App.settings["map_id"]:
 			sel = i
-	for o in map_opts:
-		o.clear()
-		for m in App.maps:
-			o.add_item("%s%s" % [m["name"], "  ⬇" if m["source"] == "downloaded" else ""])
-		if App.maps.size():
-			o.selected = sel
+	for g in tile_grids:
+		for c in g.get_children():
+			c.queue_free()
+		var group := ButtonGroup.new()
+		for i in App.maps.size():
+			g.add_child(_tile(App.maps[i], i, group))
 	if App.maps.size():
 		_on_map(sel)
 
@@ -306,33 +403,22 @@ func _fill_maps() -> void:
 func _on_map(i: int) -> void:
 	var m: Dictionary = App.maps[i]
 	App.settings["map_id"] = m["id"]
-	for o in map_opts:
-		o.selected = i
+	for g in tile_grids:
+		for b in g.get_children():
+			if b is Button and not b.is_queued_for_deletion():
+				b.set_pressed_no_signal(b.get_meta("map_id") == m["id"])
 	_preview_map(m["id"])
 	for d in map_descs:
-		d.text = "%s\n%d-%d pilots · %s" % [m["description"], int(m["players"][0]), int(m["players"][1]), _map_info]
-
-
-func _pad_summary(d: Dictionary) -> String:
-	var n := {"home": 0, "fuel": 0, "ammo": 0, "missiles": 0}
-	for p in d["pads"]:
-		var k := str(p.get("kind", "home" if int(p.get("home", -1)) >= 0 else "fuel"))
-		n[k] = n.get(k, 0) + 1
-	var parts := ["%d home pads" % n["home"]]
-	if n["fuel"]: parts.append("%d fuel" % n["fuel"])
-	if n["ammo"]: parts.append("%d ammo" % n["ammo"])
-	if n["missiles"]: parts.append("%d missile depot%s" % [n["missiles"], "s" if n["missiles"] > 1 else ""])
-	return ", ".join(parts)
+		d.text = "%s — %s" % [m["name"], m["description"]]
+		d.tooltip_text = m["description"]
 
 
 func _restyle() -> void:
 	Ui.restyle()
 	var pick := str(App.settings["style_pick"])
-	style_opt.selected = 0 if pick == "level" else App.style_id_index(pick) + 1
-	var i := App.style_id_index(App.map_style)
-	style_opt.set_item_text(0, "Level's own — %s" % (App.styles[i]["name"] if i >= 0 else "none"))
+	Ui.set_pill(style_pills, 0 if pick == "level" else App.style_id_index(pick) + 1)
 	title.add_theme_color_override("font_color", App.col("ui.accent", App.col("ui.fg", Color.WHITE)))
-	style_note.text = "Style: %s — inspired by %s. %s   (F1-F5 / Tab to flip)" % [App.style()["name"], App.style().get("inspired_by", "?"), App.style().get("tagline", "")]
+	style_note.text = "World look: %s   ·   F1–F5 to try another" % App.style()["name"]
 
 
 # ------------------------------------------------------------------ live preview
@@ -363,7 +449,6 @@ func _preview_map(id: String) -> void:
 	if preview_level:
 		preview_level.queue_free()
 	App.use_map(d)
-	_map_info = _pad_summary(d)
 	preview_level = LevelScript.new()
 	preview_vp.add_child(preview_level)
 	preview_level.build(d)
@@ -389,18 +474,18 @@ func _process(delta: float) -> void:
 
 func _download_maps() -> void:
 	var url: String = App.settings["maps_url"]
-	status.text = "Fetching %s ..." % url
+	status.text = "Looking for caves at %s ..." % url
 	var err := http.request(url)
 	if err != OK:
-		status.text = "Request failed: %s" % error_string(err)
+		status.text = "Couldn't connect (%s)" % error_string(err)
 		return
 	var res: Array = await http.request_completed
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
-		status.text = "Index fetch failed (result %d, HTTP %d)" % [res[0], res[1]]
+		status.text = "Couldn't get the cave list (result %d, HTTP %d)" % [res[0], res[1]]
 		return
 	var idx = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
 	if not (idx is Dictionary) or not idx.has("maps"):
-		status.text = "Not a cavern map index"
+		status.text = "That address doesn't have any caves"
 		return
 	var base := url.get_base_dir()
 	var got := 0
@@ -416,4 +501,4 @@ func _download_maps() -> void:
 				got += 1
 	App.refresh_maps()
 	_fill_maps()
-	status.text = "Downloaded %d map(s) into %s" % [got, ProjectSettings.globalize_path(App.USER_MAPS)]
+	status.text = "Got %d new cave%s! Find them under PLAY." % [got, "" if got == 1 else "s"]

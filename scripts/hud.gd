@@ -58,7 +58,9 @@ func _draw() -> void:
 			y2 += 15
 		if game.score_limit > 0:
 			draw_string(font, Vector2(size.x - 128, y2 + 2), "FIRST TO %d" % game.score_limit, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
-		draw_string(font, Vector2(14, size.y - 10), "F1-F5 / TAB style: %s   ESC pause" % App.style()["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
+		var hint := "F1-F5 / TAB look: %s   ESC pause" % App.style()["name"]
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, Vector2(size.x - hw - 14, size.y - 10), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
 
 	var b: String = game.banner()
 	if b != "":
