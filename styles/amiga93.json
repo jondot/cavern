@@ -1,0 +1,12 @@
+{
+ "id": "amiga93", "name": "Amiga '93", "tagline": "Chunky pixels, earthy strata, 32-colour palette. The Auts / Gravity Force homage.",
+ "bg": {"top": "#0a0c26", "bottom": "#2c1236", "stars": 1.0, "grid": 0.0, "grid_color": "#000000"},
+ "rock": {"a": "#b07a3c", "b": "#4a2a12", "line": "#000000", "pattern": 1, "scale": 1.0},
+ "edge": {"color": "#f0c070", "width": 3.0},
+ "ships": ["#ff3b30", "#3fa9ff", "#ffd60a", "#4cd964"], "ship_fill": true, "ship_line": 0.0,
+ "flame": "#ffb000", "bullet": "#ffffff", "bomb": "#ff6000",
+ "pad": "#7a7a8a", "pad_home": 0.9,
+ "explosion": ["#ffffff", "#ffd000", "#ff4000", "#601000"],
+ "hud": "#ffffff", "hud_bg": "#000000a0",
+ "post": {"pixel": 3.0, "levels": 6.0, "scan": 0.18, "curve": 0.0, "vignette": 0.25, "bloom": 0.0, "chroma": 0.0, "mono": 0.0, "grain": 0.0}
+}

@@ -1,0 +1,236 @@
+extends Node
+## Global app state: styles, map repository, settings, input map.
+
+signal style_changed
+
+const MAP_FORMAT := "cavern-map/1"
+const USER_MAPS := "user://maps"
+const MAX_LOCAL := 4
+
+var styles: Array[Dictionary] = []
+var style_index := 0
+var maps: Array[Dictionary] = []   # {id, name, path, source, players, description}
+
+var settings := {
+	"local_players": 2,
+	"map_id": "twin-caverns",
+	"address": "127.0.0.1",
+	"port": 7777,
+	"maps_url": "http://127.0.0.1:8000/index.json",
+	"name": "pilot",
+}
+
+var mode := "local"          # local | host | client
+var pending_map_text := ""    # map JSON text, used when the host streams a map to us
+
+
+func _ready() -> void:
+	_load_styles()
+	refresh_maps()
+	_load_settings()
+	setup_input()
+	_parse_cmdline()
+
+
+# ---------------------------------------------------------------- styles
+
+func _load_styles() -> void:
+	styles.clear()
+	var ids := ["amiga93", "vector", "phosphor", "synthwave", "ink"]
+	for id in ids:
+		var d = _read_json("res://styles/%s.json" % id)
+		if d is Dictionary:
+			styles.append(d)
+	if styles.is_empty():
+		push_error("no styles found")
+
+
+func style() -> Dictionary:
+	return styles[style_index]
+
+
+func set_style(i: int) -> void:
+	style_index = wrapi(i, 0, styles.size())
+	_save_settings()
+	style_changed.emit()
+
+
+func col(path: String, fallback := Color.MAGENTA) -> Color:
+	## col("rock.a") -> Color from current style
+	var v: Variant = style()
+	for k in path.split("."):
+		if v is Dictionary and v.has(k):
+			v = v[k]
+		elif v is Array and k.is_valid_int() and int(k) < v.size():
+			v = v[int(k)]
+		else:
+			return fallback
+	return Color.from_string(str(v), fallback)
+
+
+func num(path: String, fallback := 0.0) -> float:
+	var v: Variant = style()
+	for k in path.split("."):
+		if v is Dictionary and v.has(k):
+			v = v[k]
+		else:
+			return fallback
+	return float(v)
+
+
+func ship_color(slot: int) -> Color:
+	var arr: Array = style().get("ships", ["#ffffff"])
+	return Color.from_string(str(arr[slot % arr.size()]), Color.WHITE)
+
+
+# ---------------------------------------------------------------- maps
+
+func refresh_maps() -> void:
+	maps.clear()
+	var idx = _read_json("res://maps/index.json")
+	if idx is Dictionary:
+		for m in idx.get("maps", []):
+			_register_map("res://maps/" + str(m["file"]), "built-in")
+	DirAccess.make_dir_recursive_absolute(USER_MAPS)
+	var dir := DirAccess.open(USER_MAPS)
+	if dir:
+		for f in dir.get_files():
+			if f.ends_with(".json") and f != "index.json":
+				_register_map(USER_MAPS + "/" + f, "downloaded")
+
+
+func _register_map(path: String, source: String) -> void:
+	var d = _read_json(path)
+	if not validate_map(d):
+		push_warning("invalid map: " + path)
+		return
+	for i in maps.size():
+		if maps[i]["id"] == d["id"]:
+			maps.remove_at(i)   # downloaded maps override built-ins with same id
+			break
+	maps.append({
+		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source,
+		"players": d.get("players", [2, 4]), "description": d.get("description", ""),
+	})
+
+
+func validate_map(d: Variant) -> bool:
+	if not (d is Dictionary): return false
+	if d.get("format", "") != MAP_FORMAT: return false
+	for k in ["id", "size", "solids", "pads"]:
+		if not d.has(k): return false
+	return d["pads"].size() > 0
+
+
+func map_text(id: String) -> String:
+	for m in maps:
+		if m["id"] == id:
+			return FileAccess.get_file_as_string(m["path"])
+	return FileAccess.get_file_as_string(maps[0]["path"]) if maps.size() else ""
+
+
+func save_downloaded_map(text: String) -> String:
+	var d = JSON.parse_string(text)
+	if not validate_map(d):
+		return ""
+	var id := str(d["id"]).validate_filename()
+	var f := FileAccess.open("%s/%s.json" % [USER_MAPS, id], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+	return id
+
+
+# ---------------------------------------------------------------- input
+
+const KEYS := [
+	# left, right, thrust, fire, bomb
+	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G],
+	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD],
+	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE],
+	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD],
+]
+const ACTIONS := ["left", "right", "thrust", "fire", "bomb"]
+
+
+func setup_input() -> void:
+	for p in MAX_LOCAL:
+		for a in ACTIONS.size():
+			var act := "p%d_%s" % [p, ACTIONS[a]]
+			if InputMap.has_action(act):
+				InputMap.erase_action(act)
+			InputMap.add_action(act, 0.35)
+			var k := InputEventKey.new()
+			k.physical_keycode = KEYS[p][a]
+			InputMap.action_add_event(act, k)
+			# gamepad p drives player p (works alongside the keyboard)
+			match ACTIONS[a]:
+				"left":
+					_joy_axis(act, p, JOY_AXIS_LEFT_X, -1.0); _joy_btn(act, p, JOY_BUTTON_DPAD_LEFT)
+				"right":
+					_joy_axis(act, p, JOY_AXIS_LEFT_X, 1.0); _joy_btn(act, p, JOY_BUTTON_DPAD_RIGHT)
+				"thrust":
+					_joy_btn(act, p, JOY_BUTTON_A); _joy_axis(act, p, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+				"fire":
+					_joy_btn(act, p, JOY_BUTTON_X); _joy_btn(act, p, JOY_BUTTON_RIGHT_SHOULDER)
+				"bomb":
+					_joy_btn(act, p, JOY_BUTTON_B); _joy_btn(act, p, JOY_BUTTON_LEFT_SHOULDER)
+
+
+func _joy_btn(act: String, dev: int, b: int) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = dev; e.button_index = b
+	InputMap.action_add_event(act, e)
+
+
+func _joy_axis(act: String, dev: int, axis: int, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = dev; e.axis = axis; e.axis_value = v
+	InputMap.action_add_event(act, e)
+
+
+func read_input_bits(local_index: int) -> int:
+	var bits := 0
+	for a in ACTIONS.size():
+		if Input.is_action_pressed("p%d_%s" % [local_index, ACTIONS[a]]):
+			bits |= 1 << a
+	return bits
+
+
+# ---------------------------------------------------------------- persistence
+
+func _save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in settings:
+		cfg.set_value("settings", k, settings[k])
+	cfg.set_value("settings", "style_index", style_index)
+	cfg.save("user://settings.cfg")
+
+
+func save() -> void:
+	_save_settings()
+
+
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://settings.cfg") != OK:
+		return
+	for k in settings:
+		settings[k] = cfg.get_value("settings", k, settings[k])
+	style_index = clampi(cfg.get_value("settings", "style_index", 0), 0, styles.size() - 1)
+
+
+func _parse_cmdline() -> void:
+	# e.g. godot --path . -- --style=2 --map=crossroads --players=4
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=")
+		if kv.size() != 2: continue
+		match kv[0]:
+			"style": style_index = clampi(int(kv[1]), 0, styles.size() - 1)
+			"map": settings["map_id"] = kv[1]
+			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
+
+
+func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(path))

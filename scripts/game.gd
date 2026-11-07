@@ -1,0 +1,442 @@
+extends Node
+## A match. Owns the shared physics world, split-screen viewports, networking
+## (Godot high-level multiplayer over ENet) and the game rules.
+##
+## Authority model: the host (or the single machine in local play) simulates
+## everything. Clients send input bits, receive replicated ships through
+## MultiplayerSpawner/MultiplayerSynchronizer, and run cosmetic projectiles.
+
+signal quit_to_menu
+
+const LevelScript := preload("res://scripts/level.gd")
+const ShipScript := preload("res://scripts/ship.gd")
+const ProjectileScript := preload("res://scripts/projectile.gd")
+const HudScript := preload("res://scripts/hud.gd")
+
+const BULLET_SPEED := 640.0
+const BOMB_SPEED := 160.0
+const BOMB_RADIUS := 130.0
+const MAX_PEERS := 7
+
+var demo := false
+var level: Node2D
+var gravity := 150.0
+
+var world: Node2D
+var ships_root: Node2D
+var proj_root: Node2D
+var fx_root: Node2D
+var spawner: MultiplayerSpawner
+var screen: Control
+var cells: Array[Control] = []
+var viewports: Array[SubViewport] = []
+var cameras: Array[Camera2D] = []
+var huds: Array = []
+var posts: Array[ColorRect] = []
+var local_count := 1
+
+var _inputs := {}        # host: ship name -> input bits
+var _next_slot := 0
+var _next_bid := 1
+var _projectiles := {}   # bid -> node
+var _shake := 0.0
+
+
+func _ready() -> void:
+	local_count = clampi(int(App.settings["local_players"]), 1, App.MAX_LOCAL)
+	if App.mode == "client":
+		local_count = clampi(local_count, 1, 2)
+	_build_views()
+
+	spawner = MultiplayerSpawner.new()
+	spawner.name = "Spawner"
+	spawner.spawn_function = _spawn_ship
+	add_child(spawner)
+	spawner.spawn_path = spawner.get_path_to(ships_root)
+
+	App.style_changed.connect(_restyle)
+	_restyle.call_deferred()
+
+	match App.mode:
+		"local":
+			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+			_load_map_text(App.map_text(App.settings["map_id"]))
+			for i in local_count:
+				_host_add_player(1, i, "P%d" % (i + 1))
+		"host":
+			var peer := ENetMultiplayerPeer.new()
+			var err := peer.create_server(int(App.settings["port"]), MAX_PEERS)
+			if err != OK:
+				_fail("Could not host on port %s (%s)" % [App.settings["port"], error_string(err)])
+				return
+			multiplayer.multiplayer_peer = peer
+			multiplayer.peer_connected.connect(_on_peer_connected)
+			multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+			_load_map_text(App.map_text(App.settings["map_id"]))
+			for i in local_count:
+				_host_add_player(1, i, "H%d" % (i + 1))
+			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
+		"client":
+			var peer := ENetMultiplayerPeer.new()
+			var err := peer.create_client(str(App.settings["address"]), int(App.settings["port"]))
+			if err != OK:
+				_fail("Could not connect (%s)" % error_string(err))
+				return
+			multiplayer.multiplayer_peer = peer
+			multiplayer.connected_to_server.connect(_on_connected)
+			multiplayer.connection_failed.connect(func(): _fail("Connection failed"))
+			multiplayer.server_disconnected.connect(func(): _fail("Host left"))
+			_set_message("CONNECTING to %s:%s" % [App.settings["address"], App.settings["port"]], 0.0)
+
+
+# ------------------------------------------------------------------ views
+
+func _build_views() -> void:
+	screen = Control.new()
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(screen)
+	var grid := GridContainer.new()
+	grid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grid.columns = 1 if local_count == 1 else 2
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	screen.add_child(grid)
+
+	var n_cells := local_count if local_count != 3 else 4   # 3 players: 4th cell is a map overview
+	for i in n_cells:
+		var cell := Control.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.clip_contents = true
+		grid.add_child(cell)
+		var svc := SubViewportContainer.new()
+		svc.stretch = true
+		svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cell.add_child(svc)
+		var vp := SubViewport.new()
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		svc.add_child(vp)
+		if i == 0:
+			world = Node2D.new()
+			world.name = "World"
+			vp.add_child(world)
+			ships_root = Node2D.new(); ships_root.name = "Ships"; ships_root.z_index = 4
+			proj_root = Node2D.new(); proj_root.name = "Projectiles"; proj_root.z_index = 3
+			fx_root = Node2D.new(); fx_root.name = "Fx"; fx_root.z_index = 6
+			world.add_child(ships_root)
+			world.add_child(proj_root)
+			world.add_child(fx_root)
+		else:
+			vp.world_2d = viewports[0].world_2d   # every split-screen view looks into the same world
+		var cam := Camera2D.new()
+		cam.position_smoothing_enabled = true
+		cam.position_smoothing_speed = 7.0
+		vp.add_child(cam)
+		cam.make_current()
+		var bb := BackBufferCopy.new()            # fresh screen copy for this cell's post pass
+		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		cell.add_child(bb)
+		var pr := Post.make_rect()
+		cell.add_child(pr)
+		posts.append(pr)
+		var hud: Control = HudScript.new()
+		hud.game = self
+		hud.label_idx = i
+		hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cell.add_child(hud)
+		if i < local_count:
+			hud.ship_name = _ship_name(multiplayer.get_unique_id() if App.mode != "client" else 0, i)
+		cells.append(cell); viewports.append(vp); cameras.append(cam); huds.append(hud)
+
+
+func _process(delta: float) -> void:
+	var me := multiplayer.get_unique_id()
+	_shake = maxf(0.0, _shake - delta * 18.0)
+	for i in cameras.size():
+		var cam := cameras[i]
+		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+		if i >= local_count:
+			# overview camera
+			if level:
+				cam.position = level.size / 2
+				var vs := viewports[i].get_visible_rect().size
+				var z := minf(vs.x / level.size.x, vs.y / level.size.y)
+				cam.zoom = Vector2(z, z)
+			continue
+		huds[i].ship_name = _ship_name(me, i)
+		var s := get_ship(huds[i].ship_name)
+		if s:
+			var lead: Vector2 = s.linear_velocity * 0.25 if s.authority else Vector2.ZERO
+			cam.position = s.position + lead
+		var vs := viewports[i].get_visible_rect().size
+		var z := clampf(vs.y / 640.0, 0.75, 1.6)
+		cam.zoom = Vector2(z, z)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel"):
+		leave()
+
+
+func leave() -> void:
+	if multiplayer.multiplayer_peer:
+		multiplayer.multiplayer_peer.close()
+	quit_to_menu.emit()
+
+
+func _set_message(t: String, secs: float) -> void:
+	for h in huds:
+		h.message = t
+	if secs > 0.0:
+		get_tree().create_timer(secs).timeout.connect(func():
+			for h in huds:
+				if h.message == t: h.message = "")
+
+
+func _fail(t: String) -> void:
+	push_warning(t)
+	_set_message(t + "  —  ESC for menu", 0.0)
+
+
+func _restyle() -> void:
+	for p in posts:
+		Post.apply(p)
+
+
+# ------------------------------------------------------------------ map
+
+func _load_map_text(text: String) -> void:
+	var d = JSON.parse_string(text)
+	if not App.validate_map(d):
+		_fail("Map failed validation")
+		return
+	if level:
+		level.queue_free()
+	level = LevelScript.new()
+	level.name = "Level"
+	world.add_child(level)
+	world.move_child(level, 0)
+	level.build(d)
+	gravity = float(d.get("physics", {}).get("gravity", 150.0))
+	var space := world.get_world_2d().space
+	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_GRAVITY, gravity)
+	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_LINEAR_DAMP, float(d.get("physics", {}).get("linear_damp", 0.1)))
+	for cam in cameras:
+		cam.limit_left = 0; cam.limit_top = 0
+		cam.limit_right = int(level.size.x); cam.limit_bottom = int(level.size.y)
+
+
+# ------------------------------------------------------------------ ships
+
+static func _ship_name(peer: int, li: int) -> String:
+	return "Ship_%d_%d" % [peer, li]
+
+
+func _host_add_player(peer: int, li: int, pilot: String) -> void:
+	var d := {"name": _ship_name(peer, li), "peer": peer, "li": li, "slot": _next_slot, "pilot": pilot}
+	_next_slot += 1
+	spawner.spawn(d)
+
+
+func _spawn_ship(d: Dictionary) -> Node:
+	var s: RigidBody2D = ShipScript.new()
+	s.setup(d, self, multiplayer.is_server())
+	if level:
+		s.place(level.home_pad(d["slot"])["pos"] + Vector2(0, -12))
+	return s
+
+
+func get_ship(n: String) -> Node:
+	return ships_root.get_node_or_null(n) if ships_root else null
+
+
+func all_ships() -> Array:
+	return ships_root.get_children() if ships_root else []
+
+
+func _physics_process(_d: float) -> void:
+	var me := multiplayer.get_unique_id()
+	var connected := multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	for li in local_count:
+		var n := _ship_name(me, li)
+		var bits := _demo_bits(get_ship(n)) if demo else App.read_input_bits(li)
+		if multiplayer.is_server():
+			_inputs[n] = bits
+		elif connected:
+			_net_input.rpc_id(1, n, bits)
+	if multiplayer.is_server():
+		for s in all_ships():
+			s.input_bits = _inputs.get(s.name, 0)
+	if "--trace" in OS.get_cmdline_user_args() and Engine.get_physics_frames() % 60 == 0:
+		var parts := []
+		for s in all_ships():
+			parts.append("%s(%d,%d hp%d f%d a%d k%d d%d %s)" % [s.name, s.position.x, s.position.y, s.health, s.fuel, s.ammo, s.kills, s.deaths, "L" if s.landed else ""])
+		print("[t%d peer%d] proj=%d %s" % [Engine.get_physics_frames() / 60, me, proj_root.get_child_count(), " ".join(parts)])
+
+
+func _demo_bits(s: Node) -> int:
+	if s == null or not s.alive:
+		return 0
+	var t: float = Time.get_ticks_msec() / 1000.0 + s.slot * 1.7
+	var want := sin(t * 0.8) * 0.8
+	var a := wrapf(s.rotation, -PI, PI)
+	var b := 0
+	if a < want - 0.1: b |= 2
+	elif a > want + 0.1: b |= 1
+	if s.linear_velocity.y > -25.0 and s.fuel > 5.0: b |= 4
+	if fmod(t, 1.0) < 0.45: b |= 8
+	if fmod(t, 4.0) < 0.05: b |= 16
+	return b
+
+
+# ------------------------------------------------------------------ weapons (host)
+
+func server_fire(ship: RigidBody2D, kind: String) -> void:
+	var dir := Vector2.UP.rotated(ship.rotation)
+	var speed := BULLET_SPEED if kind == "bullet" else BOMB_SPEED
+	var pos := ship.position + dir * 17.0
+	var vel: Vector2 = ship.linear_velocity + dir * speed
+	var bid := _next_bid
+	_next_bid += 1
+	var p := _spawn_projectile(bid, kind, pos, vel, ship.slot, true)
+	p.add_collision_exception_with(ship)
+	# Newton's third law: recoil from the projectile's momentum
+	ship.apply_central_impulse(-dir * speed * p.mass * (1.0 if kind == "bullet" else 0.6))
+	_net_projectile.rpc(bid, kind, pos, vel, ship.slot)
+
+
+func _spawn_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int, auth: bool) -> RigidBody2D:
+	var p: RigidBody2D = ProjectileScript.new()
+	p.setup(kind, bid, pos, vel, slot, auth, self)
+	proj_root.add_child(p)
+	_projectiles[bid] = p
+	return p
+
+
+func server_projectile_hit(p: RigidBody2D, body: Node) -> void:
+	if p.is_queued_for_deletion():
+		return
+	if body.has_method("damage"):
+		if p.kind == "bullet":
+			body.damage(p.dmg, p.shooter_slot)
+			server_projectile_end(p, false)
+		else:
+			server_projectile_end(p, true)
+	elif p.kind == "bullet":
+		server_projectile_end(p, false)
+	# bombs bounce off rock until the fuse runs out
+
+
+func server_projectile_end(p: RigidBody2D, explode: bool) -> void:
+	if p.is_queued_for_deletion():
+		return
+	var pos := p.position
+	if explode:
+		_explode(pos, p.shooter_slot)
+	_end_projectile_local(p.bid, pos, explode)
+	_net_projectile_end.rpc(p.bid, pos, explode)
+
+
+func _explode(pos: Vector2, slot: int) -> void:
+	# physics-engine query for everything in the blast radius
+	var q := PhysicsShapeQueryParameters2D.new()
+	var c := CircleShape2D.new()
+	c.radius = BOMB_RADIUS
+	q.shape = c
+	q.transform = Transform2D(0.0, pos)
+	q.collision_mask = 2 | 4
+	for hit in world.get_world_2d().direct_space_state.intersect_shape(q, 32):
+		var b: Node = hit["collider"]
+		if b is RigidBody2D:
+			var d: Vector2 = b.global_position - pos
+			var f := clampf(1.0 - d.length() / BOMB_RADIUS, 0.0, 1.0)
+			b.apply_central_impulse(d.normalized() * 420.0 * f * b.mass)
+			if b.has_method("damage"):
+				b.damage(75.0 * f, slot)
+
+
+func on_ship_died(ship: Node, killer_slot: int) -> void:
+	if killer_slot >= 0:
+		for s in all_ships():
+			if s.slot == killer_slot:
+				s.kills += 1
+	_fx(ship.position, true)
+	_net_fx.rpc(ship.position, true)
+
+
+func _end_projectile_local(bid: int, pos: Vector2, explode: bool) -> void:
+	var p = _projectiles.get(bid)
+	_projectiles.erase(bid)
+	if p and is_instance_valid(p):
+		p.queue_free()
+	_fx(pos, explode)
+
+
+func _fx(pos: Vector2, big: bool) -> void:
+	Fx.burst(fx_root, pos, big, gravity)
+	if big:
+		for i in cameras.size():
+			if cameras[i].get_screen_center_position().distance_to(pos) < 700.0:
+				_shake = maxf(_shake, 9.0)
+
+
+# ------------------------------------------------------------------ net: host side
+
+func _on_peer_connected(id: int) -> void:
+	pass  # wait for the client to announce itself with _rq_join
+
+
+func _on_peer_disconnected(id: int) -> void:
+	for s in all_ships():
+		if s.owner_peer == id:
+			s.queue_free()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_join(count: int, pilot: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	_net_map.rpc_id(id, App.map_text(App.settings["map_id"]))
+	for li in clampi(count, 1, 2):
+		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
+	_set_message("%s joined" % pilot, 2.0)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _net_input(ship: String, bits: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if ship.begins_with("Ship_%d_" % id):   # peers may only steer their own ships
+		_inputs[ship] = bits & 31
+
+
+# ------------------------------------------------------------------ net: client side
+
+func _on_connected() -> void:
+	_set_message("CONNECTED — receiving map", 0.0)
+	_rq_join.rpc_id(1, local_count, str(App.settings["name"]))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_map(text: String) -> void:
+	App.save_downloaded_map(text)   # maps travel with the host; cache them
+	App.refresh_maps()
+	_load_map_text(text)
+	_set_message("", 0.0)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _net_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int) -> void:
+	_spawn_projectile(bid, kind, pos, vel, slot, false)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_projectile_end(bid: int, pos: Vector2, explode: bool) -> void:
+	_end_projectile_local(bid, pos, explode)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_fx(pos: Vector2, big: bool) -> void:
+	_fx(pos, big)

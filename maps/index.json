@@ -1,0 +1,29 @@
+{
+ "format": "cavern-index/1",
+ "maps": [
+  {
+   "id": "twin-caverns",
+   "name": "Twin Caverns",
+   "file": "twin-caverns.json",
+   "version": 1
+  },
+  {
+   "id": "the-shaft",
+   "name": "The Shaft",
+   "file": "the-shaft.json",
+   "version": 1
+  },
+  {
+   "id": "crossroads",
+   "name": "Crossroads",
+   "file": "crossroads.json",
+   "version": 1
+  },
+  {
+   "id": "low-g-arena",
+   "name": "Low-G Arena",
+   "file": "low-g-arena.json",
+   "version": 1
+  }
+ ]
+}

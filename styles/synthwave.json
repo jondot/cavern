@@ -1,0 +1,12 @@
+{
+ "id": "synthwave", "name": "Neon Synth", "tagline": "Midnight magenta, chrome-cyan edges, a horizon grid in the rock.",
+ "bg": {"top": "#090018", "bottom": "#3a0446", "stars": 0.6, "grid": 0.5, "grid_color": "#ff2a9d"},
+ "rock": {"a": "#0d0221", "b": "#24063f", "line": "#ff2a9d", "pattern": 3, "scale": 1.0},
+ "edge": {"color": "#00f0ff", "width": 3.0},
+ "ships": ["#ff2a9d", "#00f0ff", "#ffd319", "#a855ff"], "ship_fill": true, "ship_line": 1.5,
+ "flame": "#ffd319", "bullet": "#ffffff", "bomb": "#ffd319",
+ "pad": "#ffd319", "pad_home": 1.0,
+ "explosion": ["#ffffff", "#ffd319", "#ff2a9d", "#2a0040"],
+ "hud": "#ff9be0", "hud_bg": "#0d022180",
+ "post": {"pixel": 1.0, "levels": 0.0, "scan": 0.1, "curve": 0.03, "vignette": 0.35, "bloom": 1.1, "chroma": 0.004, "mono": 0.0, "grain": 0.02}
+}
