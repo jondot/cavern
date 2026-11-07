@@ -62,7 +62,7 @@ G="$(find_godot)"
 # or when the engine changes, so scripts/shaders/class_name globals always resolve
 STAMP=".godot/.cavern-import-stamp"
 if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$G $GODOT_VERSION" ] || \
-   [ -n "$(find project.godot scenes scripts shaders styles maps audio -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
+   [ -n "$(find project.godot scenes scripts shaders styles maps audio fonts -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
   echo "Importing project ..." >&2
   "$G" --headless --path . --import --quit >/dev/null 2>&1 || true
   mkdir -p .godot && echo "$G $GODOT_VERSION" > "$STAMP"
@@ -95,8 +95,9 @@ case "$cmd" in
     run --shots="$out" --players=4 --map=crossroads --warmup=6 --quality=high
     ui() { SHOT="$1" run --quality=high --style=level --test=res://tests/ui_shot.gd --snap="$out/$2.png" --warmup="$3" "${@:4}"; }
     ui menu:title menu 3 --map=twin-caverns
-    ui menu:local menu_local 3 --map=low-g-arena
+    ui menu:local menu_local 3 --map=moon-park
     ui menu:settings menu_settings 3 --map=reactor
+    ui menu:online menu_online 3 --map=spider-hub
     ui menu:controls menu_controls 3 --map=the-shaft
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns

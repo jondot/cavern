@@ -27,16 +27,23 @@ Read this file fully before changing anything; README.md is the player-facing do
 - Weapons: cannon (fast bullets, gravity-affected, 60 rounds) and 3 homing missiles (proportional
   navigation, fuel-limited turn rate, gimbal + line-of-sight lock loss, so they can be evaded).
 - Pad kinds: home / fuel (fuel+repair), ammo (cannon rounds), missiles (depot with regrowing `stock`).
-- Game shell: title / local / online / settings / controls pages (`menu.gd`, shared theme in `ui.gd`),
-  key rebinding, fullscreen/vsync/quality/shake, pause, countdown → play → results with score limit + rematch.
-- 6 built-in maps, each with ammo and missile pads.
+- Game shell: kid-friendly menus (owner asked for "less technical, more kid-friendly"): Fredoka font,
+  big two-line buttons, toggle "pills" instead of dropdowns, plain words (Options, World look, Wins needed).
+  Pages: title / local / host / online / settings / controls (`menu.gd`, shared theme in `ui.gd`).
+  Levels are picked from **picture tiles** (`map_thumb.gd` draws each map JSON in its own style's colours).
+  Key rebinding, full screen/vsync/graphics/shake, pause, countdown → play → results with score limit + rematch.
+- **GTA-style minimap** per pilot (`minimap.gd`): round, north-up, ship-centred radar; pads, pilots
+  (rim arrows when out of range), missiles, home "H" on the rim.
+- 16 built-in maps, each with ammo and missile pads. `gen_maps.py` checks every map is flyable
+  (open space eroded by ship clearance must connect all pads; rock under each pad) and exits 1 otherwise.
 - Online: host-authoritative ENet; tested host + client on loopback, headless. Host streams the map to clients.
 - Map download over HTTP from any `index.json` — tested against `python3 -m http.server`.
 - 2.5D presentation: lit, shadowed, fogged 3D terrain slabs + parallax layers, 3D ships/projectiles/pads,
   3D particles and physics debris. Five 2.5D styles render correctly (`docs/style_*.png`, `docs/menu.png`,
   regenerate with `./run.sh shots`). Menu has a live 3D preview of the selected map/style and an Effects
   High/Low setting.
-- Sound: per-style music, crossfaded on style change, and per-style SFX reverb/low-pass. 22 data-driven
+- Sound: one shuffled **synthwave playlist** (8 CC0 tracks, ~23 min) that crossfades track to track so it
+  never audibly loops (owner's ask), and per-style SFX reverb/low-pass. 22 data-driven
   events (`audio/sfx.json`); positional 3D effects are heard per split-screen camera. Lock-on warning,
   countdown/pause/results stingers, UI clicks, and Master/Music/Effects volume settings. Verified with
   `audio_test` and Movie Maker captures (`docs/sound_demo.mp4`).
@@ -52,7 +59,9 @@ scripts/
   app.gd             autoload: style registry, map registry (res:// + user://maps), settings, InputMap setup
   main.gd            root: menu<->game swap, menu post-FX layer, cmdline flags, style screenshot capture
   menu.gd            pages built in code: title/local/online/settings/controls, FETCH MAPS (HTTPRequest)
-  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours + widget helpers
+  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
+  map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
+  minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
   game.gd            match: hidden Sim viewport + split-screen 3D cells, MultiplayerSpawner, input, weapons, RPCs
   look.gd            class_name Look: 2D px <-> 3D mapping (K), shared style-driven materials/meshes, env/light config
   stage.gd           3D set: WorldEnvironment, key light, backdrop quad, ambient dust (match + menu preview)
@@ -66,8 +75,9 @@ scripts/
   sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
 shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
-audio/               music/*.ogg (one per style), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
-maps/*.json          6 built-in maps + index.json (format cavern-map/1)
+fonts/               Fredoka.ttf (variable, OFL) + licence
+audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
+maps/*.json          16 built-in maps + index.json (format cavern-map/1)
 tests/               headless gameplay tests (missile_test, match_test, audio_test) + ui_shot.gd screenshot driver
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
 tools/install_rapier.sh  optional swap to Rapier physics (NOT verified — see below)
@@ -119,8 +129,10 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   in `gen_maps.py` specs when a built-in changes.
 - **Audio** (`sound.gd`, all engine audio, no hand-rolled mixing):
   - **Buses** are built in code: Master (HardLimiter) ← Music (pause muffle), SFX (style reverb + low-pass), UI (dry).
-  - **Music** is one `AudioStreamInteractive` with a clip per style track and an any→any crossfade.
-    `Sound.music(id)` is called from `App.style_changed`.
+  - **Music** is one `AudioStreamPlaylist` (shuffle + loop, 5 s `fade_time`) of every ogg in `audio/music/`,
+    independent of style. Each track is `loop = false` with `bpm = 60` and `beat_count = length − fade`:
+    the playlist only overlaps tracks when those are set (it starts the next stream after
+    `beat_count * 60 / bpm` s); without them it hard-cuts.
   - **Effects:** each `sfx.json` event is an `AudioStreamRandomizer`.
     - `Sound.play(ev, pos2d, parent)` gives a positional `AudioStreamPlayer3D`; without a position it plays flat on the UI pool.
     - `make_loop(ev)` gives an owned loop (ship engine, missile motor).
@@ -132,7 +144,8 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
     and buttons starting with "‹" play the back sound. Give a button meta `silent` to opt out.
   - **Quit via `Sound.quit(code)`, never `get_tree().quit()`.** Streams still playing at engine shutdown are
     reported as leaked ObjectDB instances and resources. `quit()` stops them and waits 0.1 s of real time first.
-    Window close is routed there too (`auto_accept_quit = false`).
+    Window close is routed there too (`auto_accept_quit = false`). `quit()` also pauses the tree and sets
+    `_quitting` (so `play()` refuses), or demo ships start new sounds during the wait and those leak.
 - **Styles**: everything visual is read through `App.col("path.to.key")` / `App.num(...)` / `Look.material(...)`
   and re-applied on `App.style_changed` (shared materials update in place).
 - **Styles belong to levels** (owner's idea): a map's optional `"style"` picks its look. The menu's Style
@@ -203,6 +216,10 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
 - Headless runs use the dummy audio driver: `playing` and the interactive clip index still work, but
   you hear nothing. To listen, capture with Movie Maker under xvfb:
   `--write-movie out.avi --fixed-fps 30`. The AVI holds the real mix.
+- `AudioStreamPlaybackPlaylist` has no methods (no current index) and seeking a playlist doesn't work;
+  `audio_test` checks the playlist structurally.
+- A Node2D under a `clip_children` Control is clipped too — that's how the round minimap works; keep its
+  terrain drawn once and only move/scale the node per frame.
 - Tests can't drive ships through `game._inputs`, which `_physics_process` overwrites from InputMap
   every tick. Use `Input.action_press("p0_fire")` etc. (see `audio_test._hold`).
 
