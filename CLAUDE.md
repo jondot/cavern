@@ -34,8 +34,20 @@ Read this file fully before changing anything; README.md is the player-facing do
   Key rebinding, full screen/vsync/graphics/shake, pause, countdown → play → results with score limit + rematch.
 - **GTA-style minimap** per pilot (`minimap.gd`): round, north-up, ship-centred radar; pads, pilots
   (rim arrows when out of range), missiles, home "H" on the rim.
-- 16 built-in maps, each with ammo and missile pads. `gen_maps.py` checks every map is flyable
-  (open space eroded by ship clearance must connect all pads; rock under each pad) and exits 1 otherwise.
+- 32 built-in maps (owner asked that each level have "its sting": one clear gameplay idea, listed in
+  README), each with ammo and missile pads and 1–5 crates. `gen_maps.py` checks every map is flyable and
+  exits 1 otherwise: open space eroded by ship clearance (40 px) must connect all pads and crates; rock under
+  each pad and crate; no unreachable air (>400 px²) or sealed bubbles; at least one loop.
+- **Power-ups and crates** (owner's ask): crates lie in the cave (`map.crates`); a ship flies into one to
+  take it (host decides in `game._host_crates`, `_net_crate` RPC mirrors it, late joiners synced in
+  `_rq_join`; they respawn after `respawn` s). Kinds: ammo (+30), missiles (+1), and two held power-ups,
+  one at a time, used on the `power` action (input bit 32):
+  - **parachute**: `linear_damp_mode` REPLACE with damp 3.5, auto-upright, no crash damage while open;
+    packs away 0.5 s+ after touching down, or after 14 s.
+  - **shield**: 5 s of no damage (except the out-of-bounds 999 kill); a sphere that flickers before it pops.
+  Each kind has an icon (`icons/*.svg`, white silhouettes tinted per style `pad.<kind>`); `Look.crate()`
+  builds the 3D crate. Pads got beacons, a light column and a floating icon badge instead of text.
+  `tests/powerup_test.gd` covers pickup, shield and parachute.
 - Online: host-authoritative ENet; tested host + client on loopback, headless. Host streams the map to clients.
 - Map download over HTTP from any `index.json` — tested against `python3 -m http.server`.
 - 2.5D presentation: lit, shadowed, fogged 3D terrain slabs + parallax layers, 3D ships/projectiles/pads,
@@ -77,8 +89,9 @@ shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (ro
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
 fonts/               Fredoka.ttf (variable, OFL) + licence
 audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
-maps/*.json          16 built-in maps + index.json (format cavern-map/1)
-tests/               headless gameplay tests (missile_test, match_test, audio_test) + ui_shot.gd screenshot driver
+icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
+maps/*.json          32 built-in maps + index.json (format cavern-map/1)
+tests/               headless gameplay tests (missile_test, match_test, audio_test, powerup_test) + ui_shot.gd screenshot driver
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
 tools/install_rapier.sh  optional swap to Rapier physics (NOT verified — see below)
 docs/                style, menu and in-game overlay screenshots (.gdignore keeps Godot from importing them)
@@ -164,6 +177,8 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   "pads":   [ { "pos": [x, y], "width": 120, "home": 0,       // home = player slot, -1 = neutral pad
                 "kind": "home|fuel|ammo|missiles",             // optional; default home if home>=0 else fuel
                 "stock": 3 } ],                                // missiles only: depot capacity (regrows)
+  "crates": [ { "pos": [x, y], "kind": "parachute|shield|ammo|missiles", "respawn": 20 } ],  // optional;
+                                                               // pos = bottom centre, resting on rock
   "solids": [ [x0,y0, x1,y1, ...] ],                           // simple, hole-free, in pixels, y down
   "edges":  [ { "closed": true, "points": [ ... ] } ] }
 ```
@@ -192,6 +207,11 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
 - Show visual changes to the owner as screenshots; he picks styles by looking.
 
 ## Gotchas already hit
+
+- An imported SVG texture drawn only by a HUD canvas inside a cell SubViewport (and never by the 3D scene)
+  rendered as a solid white square. `Look.icon()` therefore serves cached `ImageTexture`s.
+- A ship that dies and is respawned in the same frame stays frozen (the death's deferred `freeze`
+  lands after the respawn). The game waits 2.5 s, so only tests hit this; let a frame pass first.
 
 - GDScript can't infer `:=` from properties of untyped nodes (`var t := s.slot * 1.7` fails) — annotate.
 - Assigning a freed node to a typed var errors; projectile lookups use an untyped var + `is_instance_valid`.
