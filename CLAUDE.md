@@ -98,12 +98,18 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
   unsplit outlines for drawing (drawing solids' outlines would show tile seams). Every pad has a solid
   plinth under it. Downloaded maps go to `user://maps/` and override built-ins with the same `id`.
 - **Styles**: everything visual is read through `App.col("path.to.key")` / `App.num(...)` / `Look.material(...)`
-  and re-applied on `App.style_changed` (shared materials update in place). Add a style = add a JSON + append its id in `App._load_styles()`.
+  and re-applied on `App.style_changed` (shared materials update in place).
+- **Styles belong to levels** (owner's idea): a map's optional `"style"` picks its look. The menu's Style
+  picker defaults to "Level's own" (`settings.style_pick = "level"`); choosing a style forces it everywhere.
+  F1–F5/Tab switch live without changing the pick. Flow: `App.use_map(d)` on every map shown → `_apply_pick`.
+  Built-ins: twin-caverns=luminara, the-shaft=umbra, crossroads=steel-abyss, low-g-arena=voxel-storm.
+  Unknown style ids (e.g. a downloaded map naming a style we don't have) are ignored. Add a style = add a JSON + append its id in `App._load_styles()`.
 
 ## Map format `cavern-map/1`
 
 ```jsonc
 { "format": "cavern-map/1", "id": "...", "name": "...", "version": 1, "description": "...",
+  "style": "umbra",                                            // optional: style id the level is shown in
   "players": [min, max], "size": [w, h],
   "physics": { "gravity": 150, "linear_damp": 0.12 },
   "pads":   [ { "pos": [x, y], "width": 120, "home": 0 } ],   // home = player slot, -1 = neutral pad
@@ -124,7 +130,9 @@ docs/                style + menu screenshots (.gdignore keeps Godot from import
   `GODOT=` at an installed binary.
 - First run imports the project (`--headless --import`); needed so `class_name` globals (Fx, Post) resolve.
 - Useful flags after `--`: `--autostart --players=N --map=ID --style=I --demo --trace --quit_after=SECS`,
-  `--host`, `--join=IP`, `--fetch=URL`, `--shots=DIR` (renders all 5 styles to PNGs, needs a display).
+  `--host`, `--join=IP`, `--fetch=URL`, `--shots=DIR` (renders all 5 styles to PNGs, needs a display),
+  `--snap=FILE.png` (one screenshot after `--warmup` seconds, then quit). `--style=` takes `level`, a style id
+  or a 0-based index.
 - `--trace` prints one line per second per peer with every ship's position/hp/fuel/ammo/K/D — use it to
   assert behavior in headless tests.
 - Screenshots: `./run.sh shots [dir]` (uses `xvfb-run` on Linux without a display; Vulkan via llvmpipe works).

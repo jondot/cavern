@@ -31,7 +31,7 @@ a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
 | `./run.sh editor` | open in the Godot editor |
 | `./run.sh check` | headless smoke test: local match + loopback netplay, fails on any script error |
 
-Already have Godot 4.5? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=2`,
+Already have Godot 4.5? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=umbra`,
 `--map=the-shaft`, `--players=3`, `--quality=low`) also work directly: `godot --path . -- --autostart --players=4`.
 
 ## Controls
@@ -64,6 +64,11 @@ camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdro
 ambient dust, ship/flame/bullet/bomb/pad materials, explosion and debris, and a light post pass.
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
+**Each level has its own style.** A map names one with `"style"`; the built-ins are The Shaft → Umbra,
+Twin Caverns → Luminara, Crossroads → Steel Abyss, Low-G Arena → Voxel Storm. The menu's Style picker
+defaults to *Level's own*; pick a specific style there to force it on every level. F1–F5 / Tab still
+switch live during a match.
+
 ## Libraries / engine services used (nothing hand-rolled)
 
 | Concern | Library |
@@ -93,6 +98,7 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 ```jsonc
 {
   "format": "cavern-map/1", "id": "twin-caverns", "name": "...", "version": 1,
+  "style": "luminara",          // optional: the look this level is shown in (a styles/*.json id)
   "players": [2, 4], "size": [2600, 1700],
   "physics": { "gravity": 150, "linear_damp": 0.12 },
   "pads":   [ { "pos": [350, 1420], "width": 120, "home": 0 } ],   // home -1 = neutral refuel pad
