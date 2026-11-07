@@ -2,17 +2,26 @@
 
 Everything here is **CC0 / public domain**. Credit isn't required, but it's given anyway.
 
-## Music (`audio/music/`, one per style, picked by `audio.music` in `styles/*.json`)
+## Music: synthwave playlist (`audio/music/synth-*.ogg`)
 
-Re-encoded to Ogg Vorbis and loudness-normalised to about −20 LUFS. Otherwise unchanged.
+Every `.ogg` in `audio/music/` is played as one shuffled, crossfading playlist (`scripts/sound.gd`).
 
-| File | Track | Author / source | Used by |
-|---|---|---|---|
-| `dungeon-ambience.ogg` | Dungeon Ambience | https://opengameart.org/content/dungeon-ambience | Umbra |
-| `space-city.ogg` | Space City | https://opengameart.org/content/space-city | Voxel Storm |
-| `crystal-cave.ogg` | Crystal Cave (song18) | Pixelsphere — https://opengameart.org/content/crystal-cave-song18 | Luminara |
-| `snowfall.ogg` | Snowfall (looped version) | Kistol — https://opengameart.org/content/snowfall | Papercraft |
-| `dead-ship.ogg` | Background space track | https://opengameart.org/content/background-space-track | Steel Abyss |
+All CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/ ,
+as stated on each OpenGameArt page (downloaded 2026-11-07). Changes for every track: leading/trailing
+silence trimmed (below −60 dBFS), loudness-normalised to −16 LUFS integrated (two-pass ffmpeg `loudnorm`,
+linear, true peak ≤ −1.5 dBTP before encoding), metadata stripped, re-encoded to Ogg Vorbis q5, 44.1 kHz
+stereo. No edits to the music itself.
+
+| File | Title | Author | Source | License |
+|---|---|---|---|---|
+| `synth-ganymede.ogg` | Ganymede | congusbongus | https://opengameart.org/content/ganymede | CC0 |
+| `synth-midnight-drive.ogg` | Midnight Drive | congusbongus | https://opengameart.org/content/midnight-drive | CC0 |
+| `synth-arion.ogg` | Arion | congusbongus | https://opengameart.org/content/arion | CC0 |
+| `synth-slampe.ogg` | Slampe - Synthwave House | Fupi | https://opengameart.org/content/slampe-synthwave-house | CC0 |
+| `synth-aerobics.ogg` | Aerobics Synth Wave | Pro Sensory | https://opengameart.org/content/aerobics-synth-wave | CC0 |
+| `synth-space-adventure.ogg` | Space Adventure | MintoDog | https://opengameart.org/content/space-adventure | CC0 |
+| `synth-space-synth-wave.ogg` | Space Synth Wave | Pro Sensory | https://opengameart.org/content/space-synth-wave | CC0 |
+| `synth-lost-in-the-snow.ogg` | Lost in the Snow Wave | hatmix | https://opengameart.org/content/lost-in-the-snow-wave | CC0 |
 
 ## Sound effects (`audio/sfx/`, mapped to game events in `audio/sfx.json`)
 

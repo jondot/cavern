@@ -211,6 +211,6 @@
   "chroma": 0.0015,
   "scan": 0.0
  },
-  "audio": { "music": "dead-ship", "lowpass_hz": 20000,
+  "audio": { "lowpass_hz": 20000,
              "reverb": { "room_size": 0.75, "damping": 0.15, "wet": 0.28, "predelay_msec": 40 } }
 }

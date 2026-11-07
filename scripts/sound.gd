@@ -4,23 +4,25 @@ extends Node
 ## - Buses (built in code): Master (hard limiter) <- Music, SFX, UI. The SFX bus carries the
 ##   current style's reverb + low-pass (`audio.*` in styles/*.json), so the same sounds feel like a
 ##   cavern in Umbra and a cardboard diorama in Papercraft. UI is dry.
-## - Music: one AudioStreamInteractive holding every style's track; switching style crossfades.
+## - Music: one AudioStreamPlaylist of every audio/music/*.ogg (synthwave), shuffled, looping, and
+##   crossfading track into track, so it plays on and on without an audible loop point.
 ## - Effects: audio/sfx.json maps an event name to files; each event is an AudioStreamRandomizer
 ##   (random file + pitch). World sounds are AudioStreamPlayer3D in the shared 3D world, so every
 ##   split-screen camera hears them from its own position (each cell viewport is a 3D listener).
 
 const SFX_DIR := "res://audio/sfx/"
 const MUSIC_DIR := "res://audio/music/"
-const FADE_BEATS := 4.0          # music crossfade, in beats at MUSIC_BPM
-const MUSIC_BPM := 120.0         # nominal: only used to time the crossfade (4 beats = 2 s)
+const MUSIC_FADE := 5.0          # s of overlap between one track and the next
+const MUSIC_DB := -4.0           # the tracks are mastered to -16 LUFS; sit them under the effects
 
 var events := {}                 # name -> {stream: AudioStreamRandomizer, bus, max, loop}
 var _active := {}                # name -> number playing now (caps machine-gun spam)
 var played := {}                 # name -> times started (tests read this)
 var _music: AudioStreamPlayer
-var _music_clips := {}           # track id -> clip index
+var music_tracks: Array[String] = []
 var _ui: Array[AudioStreamPlayer] = []
 var _last_focus_t := 0
+var _quitting := false
 var _bus := {}
 
 
@@ -84,58 +86,46 @@ func _on_style() -> void:
 	var lp := AudioServer.get_bus_effect(_bus["SFX"], 1) as AudioEffectLowPassFilter
 	lp.cutoff_hz = float(a.get("lowpass_hz", 20000))
 	AudioServer.set_bus_effect_enabled(_bus["SFX"], 1, lp.cutoff_hz < 19000.0)
-	music(str(a.get("music", "")))
 
 
 # ---------------------------------------------------------------- music
 
 func _build_music() -> void:
-	var inter := AudioStreamInteractive.new()
-	var ids := []
-	for s in App.styles:
-		var id := str(s.get("audio", {}).get("music", ""))
-		if id != "" and not id in ids and ResourceLoader.exists(MUSIC_DIR + id + ".ogg"):
-			ids.append(id)
-	inter.clip_count = maxi(1, ids.size())
-	for i in ids.size():
-		var st := load(MUSIC_DIR + ids[i] + ".ogg") as AudioStreamOggVorbis
-		st.loop = true
-		st.bpm = MUSIC_BPM
-		inter.set_clip_name(i, ids[i])
-		inter.set_clip_stream(i, st)
-		_music_clips[ids[i]] = i
-	inter.add_transition(AudioStreamInteractive.CLIP_ANY, AudioStreamInteractive.CLIP_ANY,
-		AudioStreamInteractive.TRANSITION_FROM_TIME_IMMEDIATE, AudioStreamInteractive.TRANSITION_TO_TIME_START,
-		AudioStreamInteractive.FADE_CROSS, FADE_BEATS)
+	var pl := AudioStreamPlaylist.new()
+	for f in ResourceLoader.list_directory(MUSIC_DIR):
+		if f.get_extension() == "ogg" and music_tracks.size() < AudioStreamPlaylist.MAX_STREAMS:
+			music_tracks.append(f.get_basename())
+	pl.stream_count = music_tracks.size()
+	for i in music_tracks.size():
+		var st := load(MUSIC_DIR + music_tracks[i] + ".ogg") as AudioStreamOggVorbis
+		st.loop = false              # the playlist moves on; a looping track would never end
+		# The playlist starts the next track once this one's beats are used up, and fades the old
+		# one out under it for fade_time. Without beats it waits for the very end (a hard cut),
+		# so count in 1 s "beats" and hand over MUSIC_FADE seconds early: a real crossfade.
+		st.bpm = 60.0
+		st.beat_count = maxi(1, int(st.get_length() - MUSIC_FADE))
+		pl.set_list_stream(i, st)
+	pl.shuffle = true                # a new order every lap
+	pl.loop = true
+	pl.fade_time = MUSIC_FADE
 	_music = AudioStreamPlayer.new()
 	_music.name = "Music"
 	_music.bus = "Music"
-	_music.stream = inter
+	_music.volume_db = MUSIC_DB
+	_music.stream = pl
 	add_child(_music)
-
-
-func music(id: String) -> void:
-	## crossfade to a track (a style's `audio.music`); unknown ids keep the current one
-	if not _music_clips.has(id):
-		return
-	var clip: int = _music_clips[id]
-	if not _music.playing:
-		(_music.stream as AudioStreamInteractive).initial_clip = clip
+	if music_tracks.size():
 		_music.play()
-		return
-	var pb := _music.get_stream_playback() as AudioStreamPlaybackInteractive
-	if pb and pb.get_current_clip_index() != clip:
-		pb.switch_to_clip(clip)
-
-
-func current_music() -> String:
-	var pb := _music.get_stream_playback() as AudioStreamPlaybackInteractive if _music.playing else null
-	return str((_music.stream as AudioStreamInteractive).get_clip_name(pb.get_current_clip_index())) if pb else ""
 
 
 func quit(code := 0) -> void:
 	## Quit via here: streams still playing when the engine shuts down are reported as leaked, so
 	## stop everything and let the audio server drop its playbacks for a few frames first.
+	## Nothing may start meanwhile: refuse new sounds and freeze the game (ships restart loops).
+	if _quitting:
+		return
+	_quitting = true
+	get_tree().paused = true
 	_music.stop()
 	for p in _ui:
 		p.stop()
@@ -188,7 +178,7 @@ func play(ev: String, at = null, parent: Node = null, gain_db := 0.0) -> void:
 	## One-shot. With `at` (2D play-plane px) and a `parent` inside the shared 3D world it is
 	## positional; otherwise it plays flat (UI, warnings, countdown).
 	var e: Dictionary = events.get(ev, {})
-	if e.is_empty() or _active.get(ev, 0) >= e["max"]:
+	if _quitting or e.is_empty() or _active.get(ev, 0) >= e["max"]:
 		return
 	played[ev] = played.get(ev, 0) + 1
 	if at is Vector2 and parent and parent.is_inside_tree():

@@ -1,6 +1,6 @@
 extends Node
 ## Headless audio test:  ./run.sh test
-## buses + effects are built, every sfx.json event loaded, music plays and follows the style,
+## buses + effects are built, every sfx.json event loaded, a shuffled synthwave playlist crossfades track to track,
 ## and a short fight makes the noises it should (counted by Sound.played on every play()).
 
 var game: Node
@@ -36,11 +36,16 @@ func _ready() -> void:
 	_check(missing.is_empty(), "all %d sfx events loaded %s" % [d["events"].size(), missing])
 
 	_check(Sound._music.playing, "music is playing")
-	for i in App.styles.size():
-		App.set_style(i)
-		await get_tree().create_timer(0.2).timeout
-		var want := str(App.styles[i]["audio"]["music"])
-		_check(Sound.current_music() == want, "style %s plays %s (%s)" % [App.styles[i]["id"], want, Sound.current_music()])
+	var pl := Sound._music.stream as AudioStreamPlaylist
+	_check(pl.stream_count >= 6 and pl.shuffle and pl.loop and pl.fade_time >= 3.0,
+		"synthwave playlist: %d tracks, shuffled, looping, %.0f s crossfade" % [pl.stream_count, pl.fade_time])
+	var overlap := true
+	for i in pl.stream_count:
+		var st := pl.get_list_stream(i) as AudioStreamOggVorbis
+		var hand_over := st.beat_count * 60.0 / st.bpm
+		# a track must hand over to the next before it ends, or the playlist hard-cuts
+		overlap = overlap and not st.loop and hand_over <= st.get_length() - pl.fade_time + 1.0
+	_check(overlap, "every track crossfades into the next")
 
 	await get_tree().create_timer(3.2).timeout    # countdown
 	_check(Sound.played.get("count", 0) == 3 and Sound.played.get("go", 0) == 1, "countdown beeps %s" % Sound.played)

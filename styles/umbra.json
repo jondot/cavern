@@ -190,6 +190,6 @@
   "chroma": 0.0,
   "scan": 0.0
  },
-  "audio": { "music": "dungeon-ambience", "lowpass_hz": 6500,
+  "audio": { "lowpass_hz": 6500,
              "reverb": { "room_size": 0.85, "damping": 0.6, "wet": 0.3, "predelay_msec": 90 } }
 }
