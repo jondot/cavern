@@ -24,6 +24,18 @@
    "name": "Low-G Arena",
    "file": "low-g-arena.json",
    "version": 2
+  },
+  {
+   "id": "paper-folds",
+   "name": "Paper Folds",
+   "file": "paper-folds.json",
+   "version": 1
+  },
+  {
+   "id": "reactor",
+   "name": "Reactor",
+   "file": "reactor.json",
+   "version": 1
   }
  ]
 }
