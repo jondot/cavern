@@ -152,6 +152,7 @@ def build(spec):
         "author": "cavern-gen",
         "version": 1,
         "description": spec["description"],
+        "style": spec["style"],          # style id from styles/*.json; players can override in the menu
         "players": spec["players"],
         "size": [W, H],
         "physics": spec["physics"],
@@ -163,7 +164,7 @@ def build(spec):
 
 SPECS = [
     {
-        "id": "twin-caverns", "name": "Twin Caverns", "seed": 7, "players": [2, 4],
+        "id": "twin-caverns", "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
         "description": "Two home caves joined by a winding gallery. The classic duel.",
         "size": [2600, 1700],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -183,7 +184,7 @@ SPECS = [
         ],
     },
     {
-        "id": "the-shaft", "name": "The Shaft", "seed": 21, "players": [2, 4],
+        "id": "the-shaft", "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
         "description": "A deep vertical mine. Fuel is tight, gravity is not your friend.",
         "size": [1800, 3400],
         "physics": {"gravity": 175, "linear_damp": 0.1},
@@ -205,7 +206,7 @@ SPECS = [
         ],
     },
     {
-        "id": "crossroads", "name": "Crossroads", "seed": 99, "players": [3, 4],
+        "id": "crossroads", "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
         "description": "Four corners, one central hall full of rocks. Built for four.",
         "size": [3200, 2200],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -229,7 +230,7 @@ SPECS = [
         ],
     },
     {
-        "id": "low-g-arena", "name": "Low-G Arena", "seed": 3, "players": [2, 4],
+        "id": "low-g-arena", "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
         "description": "A wide moon cavern. Floaty flight, long ballistic arcs.",
         "size": [2800, 1500],
         "physics": {"gravity": 60, "linear_damp": 0.04},

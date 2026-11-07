@@ -264,6 +264,7 @@ func _load_map_text(text: String) -> void:
 	if not App.validate_map(d):
 		_fail("Map failed validation")
 		return
+	App.use_map(d)   # the level's own style, unless the player forced one in the menu
 	if level:
 		level.queue_free()
 	level = LevelScript.new()

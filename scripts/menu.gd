@@ -84,10 +84,10 @@ func _ready() -> void:
 	col.add_child(_row("Local pilots", players_spin))
 
 	style_opt = OptionButton.new()
+	style_opt.add_item("Level's own")          # item 0: follow each map's "style"
 	for s in App.styles:
 		style_opt.add_item(s["name"])
-	style_opt.selected = App.style_index
-	style_opt.item_selected.connect(func(i): App.set_style(i))
+	style_opt.item_selected.connect(func(i): App.set_style_pick("level" if i == 0 else App.styles[i - 1]["id"]))
 	col.add_child(_row("Style (F1-F5)", style_opt))
 
 	quality_opt = OptionButton.new()
@@ -189,8 +189,14 @@ func _on_map(i: int) -> void:
 	_preview_map(m["id"])
 
 
+func _label_level_style() -> void:
+	var i := App.style_id_index(App.map_style)
+	style_opt.set_item_text(0, "Level's own — %s" % (App.styles[i]["name"] if i >= 0 else "none"))
+
+
 func _restyle() -> void:
-	style_opt.selected = App.style_index
+	var pick := str(App.settings["style_pick"])
+	style_opt.selected = 0 if pick == "level" else App.style_id_index(pick) + 1
 	var fg := App.col("ui.fg", Color.WHITE)
 	var bgc := App.col("ui.bg", Color(0.05, 0.05, 0.08))
 	panel_box.bg_color = App.col("ui.panel", Color(bgc, 0.82))
@@ -229,6 +235,8 @@ func _preview_map(id: String) -> void:
 		return
 	if preview_level:
 		preview_level.queue_free()
+	App.use_map(d)
+	_label_level_style()
 	preview_level = LevelScript.new()
 	preview_vp.add_child(preview_level)
 	preview_level.build(d)

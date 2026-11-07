@@ -29,6 +29,8 @@ func _ready() -> void:
 
 	if args.has("shots"):
 		_take_style_shots(args["shots"])
+	if args.has("snap"):   # --snap=file.png: one screenshot of whatever is showing, then quit
+		_snap(args["snap"])
 	if args.has("fetch") and current.has_method("_download_maps"):
 		if args["fetch"] != "1": App.settings["maps_url"] = args["fetch"]
 		await current._download_maps()
@@ -91,6 +93,14 @@ func _unhandled_input(e: InputEvent) -> void:
 				var p := "user://shot_%d.png" % Time.get_ticks_msec()
 				get_viewport().get_texture().get_image().save_png(p)
 				print("saved ", ProjectSettings.globalize_path(p))
+
+
+func _snap(path: String) -> void:
+	await get_tree().create_timer(float(args.get("warmup", "4"))).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print("snap ", path)
+	get_tree().quit()
 
 
 func _take_style_shots(dir: String) -> void:

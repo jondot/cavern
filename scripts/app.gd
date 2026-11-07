@@ -8,7 +8,8 @@ const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
 
 var styles: Array[Dictionary] = []
-var style_index := 0
+var style_index := 0                # the style currently on screen
+var map_style := ""                  # style id the current map asks for ("" = none / unknown)
 var maps: Array[Dictionary] = []   # {id, name, path, source, players, description}
 
 var settings := {
@@ -19,6 +20,7 @@ var settings := {
 	"maps_url": "http://127.0.0.1:8000/index.json",
 	"name": "pilot",
 	"quality": "high",    # high | low  (low: no volumetric fog / SSAO / DOF / spot shadows)
+	"style_pick": "level",   # "level" = each map's own style, or a style id to force everywhere
 }
 
 var mode := "local"          # local | host | client
@@ -50,16 +52,49 @@ func style() -> Dictionary:
 	return styles[style_index]
 
 
+func style_id_index(id: String) -> int:
+	for i in styles.size():
+		if styles[i]["id"] == id:
+			return i
+	return -1
+
+
 func set_style(i: int) -> void:
-	style_index = wrapi(i, 0, styles.size())
-	_save_settings()
+	## Show style i right now (F1-F5 / Tab, screenshots). Doesn't change the menu's pick.
+	i = wrapi(i, 0, styles.size())
+	if i == style_index:
+		return
+	style_index = i
 	Look.refresh()          # shared 3D materials update in place
 	style_changed.emit()
 
 
+func set_style_pick(pick: String) -> void:
+	## Menu choice: "level" follows each map's `style`, a style id forces that style.
+	settings["style_pick"] = pick
+	_save_settings()
+	_apply_pick()
+
+
+func use_map(d: Dictionary) -> void:
+	## Called whenever a map is shown (match or menu preview).
+	var id := str(d.get("style", ""))
+	map_style = id if style_id_index(id) >= 0 else ""
+	_apply_pick()
+
+
+func _apply_pick() -> void:
+	var pick := str(settings["style_pick"])
+	var i := style_id_index(map_style if pick == "level" else pick)
+	if i >= 0:
+		set_style(i)
+
+
 func set_quality(q: String) -> void:
 	settings["quality"] = q
-	set_style(style_index)
+	_save_settings()
+	Look.refresh()
+	style_changed.emit()
 
 
 func col(path: String, fallback := Color.MAGENTA) -> Color:
@@ -124,6 +159,7 @@ func _register_map(path: String, source: String) -> void:
 func validate_map(d: Variant) -> bool:
 	if not (d is Dictionary): return false
 	if d.get("format", "") != MAP_FORMAT: return false
+	if d.has("style") and not (d["style"] is String): return false   # optional style id
 	for k in ["id", "size", "solids", "pads"]:
 		if not d.has(k): return false
 	return d["pads"].size() > 0
@@ -209,7 +245,6 @@ func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
 		cfg.set_value("settings", k, settings[k])
-	cfg.set_value("settings", "style_index", style_index)
 	cfg.save("user://settings.cfg")
 
 
@@ -223,7 +258,9 @@ func _load_settings() -> void:
 		return
 	for k in settings:
 		settings[k] = cfg.get_value("settings", k, settings[k])
-	style_index = clampi(cfg.get_value("settings", "style_index", 0), 0, styles.size() - 1)
+	var forced := style_id_index(str(settings["style_pick"]))
+	if forced >= 0:
+		style_index = forced
 
 
 func _parse_cmdline() -> void:
@@ -232,7 +269,14 @@ func _parse_cmdline() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() != 2: continue
 		match kv[0]:
-			"style": style_index = clampi(int(kv[1]), 0, styles.size() - 1)
+			"style":   # --style=level | --style=<id> | --style=<index, 0-based>
+				var pick := kv[1]
+				if pick.is_valid_int():
+					pick = styles[clampi(int(pick), 0, styles.size() - 1)]["id"]
+				if pick == "level" or style_id_index(pick) >= 0:
+					settings["style_pick"] = pick
+					if pick != "level":
+						style_index = style_id_index(pick)
 			"map": settings["map_id"] = kv[1]
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
