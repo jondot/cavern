@@ -1,0 +1,190 @@
+{
+ "format": "cavern-style/2",
+ "id": "umbra",
+ "name": "Umbra",
+ "inspired_by": "Limbo, Inside",
+ "tagline": "Silhouette noir: black rock against bright fog, god-rays through the tunnels, one splash of colour per pilot.",
+ "ui": {
+  "bg": "#16191a",
+  "fg": "#e6eae8",
+  "accent": "#d33b2c"
+ },
+ "hud": "#e8ecea",
+ "hud_bg": "#0000008c",
+ "ships": [
+  "#e0392b",
+  "#2fb3e6",
+  "#f0b72f",
+  "#6fd36a"
+ ],
+ "env": {
+  "background": "#c8cfcd",
+  "ambient": "#9aa4a3",
+  "ambient_energy": 0.35,
+  "tonemap": "filmic",
+  "exposure": 1.0,
+  "white": 4.0,
+  "glow": {
+   "intensity": 0.7,
+   "strength": 1.0,
+   "bloom": 0.04,
+   "threshold": 0.9
+  },
+  "fog": {
+   "color": "#c3cbc9",
+   "energy": 1.0,
+   "density": 1.0,
+   "begin": 0.2,
+   "end": 6.5,
+   "curve": 1.3
+  },
+  "volumetric": {
+   "density": 0.012,
+   "albedo": "#ffffff",
+   "anisotropy": 0.65,
+   "length": 6.0
+  },
+  "ssao": {
+   "intensity": 1.6,
+   "radius": 0.5,
+   "power": 1.6
+  },
+  "adjust": {
+   "brightness": 1.0,
+   "contrast": 1.18,
+   "saturation": 0.45
+  }
+ },
+ "key_light": {
+  "angles": [
+   -38,
+   172
+  ],
+  "color": "#f4f6f1",
+  "energy": 2.2,
+  "fog": 2.5,
+  "shadow": true,
+  "shadow_blur": 1.5
+ },
+ "camera": {
+  "distance": 9.0,
+  "pitch": 0.0
+ },
+ "rock": {
+  "front": 1.0,
+  "back": -1.0,
+  "cap": "#0b0c0c",
+  "cap_b": "#151717",
+  "wall": "#2c3030",
+  "wall_b": "#121414",
+  "noise_scale": 2.5,
+  "bump": 0.7,
+  "roughness": 0.95
+ },
+ "layers": [
+  {
+   "z": -1.5,
+   "depth": 0.6,
+   "grow": 45,
+   "cap": "#262a2b",
+   "cap_b": "#1e2223",
+   "wall": "#2b2f30",
+   "wall_b": "#202424"
+  },
+  {
+   "z": -3.0,
+   "depth": 0.5,
+   "grow": 110,
+   "cap": "#3a4041",
+   "cap_b": "#323738",
+   "wall": "#3a4041",
+   "wall_b": "#323738"
+  },
+  {
+   "z": 2.7,
+   "depth": 0.4,
+   "grow": -85,
+   "cap": "#000000",
+   "cap_b": "#050505",
+   "wall": "#000000",
+   "wall_b": "#000000",
+   "bump": 0.0
+  }
+ ],
+ "backdrop": {
+  "z": -7.0,
+  "top": "#e9eeec",
+  "bottom": "#8d9694",
+  "clouds": 0.35,
+  "cloud_color": "#ffffff",
+  "stars": 0.0
+ },
+ "dust": {
+  "density": 1.2,
+  "color": "#ffffffaa",
+  "size": 0.018,
+  "emission": 1.0,
+  "additive": false,
+  "speed": 0.05,
+  "rise": -0.004,
+  "z": [
+   -1.5,
+   2.0
+  ]
+ },
+ "ship": {
+  "metallic": 0.1,
+  "roughness": 0.75,
+  "emission": 0.7,
+  "light": 0.5,
+  "light_range": 1.0,
+  "headlight": 3.0,
+  "headlight_color": "#fff6e8",
+  "headlight_range": 5.5,
+  "headlight_angle": 22,
+  "headlight_fog": 2.0,
+  "canopy": "#fff3d6",
+  "canopy_emission": 3.0,
+  "trim": "#0d0d0d"
+ },
+ "flame": "#ffd9a0",
+ "bullet": "#fff2d8",
+ "bomb": "#e0392b",
+ "pad": {
+  "color": "#1a1c1d",
+  "metallic": 0.2,
+  "roughness": 0.8,
+  "neutral": "#f0e6c8",
+  "emission": 3.0,
+  "light": 0.6
+ },
+ "explosion": [
+  "#ffffff",
+  "#ffe8b8",
+  "#ff6a3d",
+  "#202020"
+ ],
+ "fx": {
+  "flash": 5.0,
+  "flash_color": "#ffd2a0",
+  "sparks": 70,
+  "spark_emission": 4.0,
+  "smoke": "#141414c0",
+  "debris": 14,
+  "debris_small": 0,
+  "debris_shape": "shard",
+  "debris_size": 7,
+  "debris_color": "#0c0c0c",
+  "proj_emission": 5.0,
+  "bullet_light": 0.0,
+  "bomb_light": 0.8,
+  "flame_light": 0.8,
+  "flame_emission": 4.0
+ },
+ "post": {
+  "vignette": 0.6,
+  "grain": 0.085,
+  "chroma": 0.0,
+  "scan": 0.0
+ }
+}

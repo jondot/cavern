@@ -1,0 +1,181 @@
+{
+ "format": "cavern-style/2",
+ "id": "papercraft",
+ "name": "Papercraft",
+ "inspired_by": "LittleBigPlanet, Tearaway, Yoshi's Crafted World",
+ "tagline": "A handmade diorama: cardboard caves, felt hills, paper-white cut edges, soft sunlight and confetti explosions.",
+ "ui": {
+  "bg": "#f4e9d4",
+  "fg": "#3a2a1a",
+  "accent": "#e63946"
+ },
+ "hud": "#3a2a1a",
+ "hud_bg": "#fff8ecd0",
+ "ships": [
+  "#e63946",
+  "#277da1",
+  "#f9c74f",
+  "#43aa8b"
+ ],
+ "env": {
+  "background": "#9fd4ef",
+  "ambient": "#fff1dc",
+  "ambient_energy": 0.8,
+  "tonemap": "filmic",
+  "exposure": 1.0,
+  "white": 5.0,
+  "glow": {
+   "intensity": 0.3,
+   "strength": 0.9,
+   "bloom": 0.0,
+   "threshold": 1.2
+  },
+  "fog": {
+   "color": "#cfe8f4",
+   "energy": 1.0,
+   "density": 0.6,
+   "begin": 1.5,
+   "end": 14.0,
+   "curve": 1.0
+  },
+  "ssao": {
+   "intensity": 2.2,
+   "radius": 0.45,
+   "power": 1.6
+  },
+  "ssil": {
+   "intensity": 0.6,
+   "radius": 1.5
+  },
+  "adjust": {
+   "brightness": 1.02,
+   "contrast": 1.05,
+   "saturation": 1.15
+  }
+ },
+ "key_light": {
+  "angles": [
+   -50,
+   35
+  ],
+  "color": "#fff3dd",
+  "energy": 1.5,
+  "shadow": true,
+  "shadow_blur": 2.5,
+  "softness": 1.5
+ },
+ "camera": {
+  "distance": 11.0,
+  "pitch": 7.0
+ },
+ "rock": {
+  "front": 1.0,
+  "back": -1.0,
+  "cap": "#c99a5e",
+  "cap_b": "#b8874b",
+  "wall": "#efe0c0",
+  "wall_b": "#dcc69e",
+  "noise_scale": 7.0,
+  "bump": 0.35,
+  "roughness": 1.0,
+  "strata": 0.35
+ },
+ "layers": [
+  {
+   "z": -1.6,
+   "depth": 0.5,
+   "grow": 40,
+   "cap": "#7fb069",
+   "cap_b": "#6fa05a",
+   "wall": "#93c07c",
+   "wall_b": "#6a9a56",
+   "strata": 0.0,
+   "noise_scale": 5.0
+  },
+  {
+   "z": -3.3,
+   "depth": 0.5,
+   "grow": 110,
+   "cap": "#e88a6a",
+   "cap_b": "#d97a5c",
+   "wall": "#e88a6a",
+   "wall_b": "#d97a5c",
+   "strata": 0.0,
+   "noise_scale": 5.0
+  }
+ ],
+ "trim": {
+  "width": 5.0,
+  "z": [
+   1.0
+  ],
+  "depth": 0.02,
+  "color": "#fdfaf2",
+  "emission": 0.0,
+  "roughness": 1.0
+ },
+ "backdrop": {
+  "z": -6.0,
+  "top": "#8fd0f0",
+  "bottom": "#ffe8c2",
+  "clouds": 0.6,
+  "cloud_color": "#ffffff",
+  "stars": 0.0
+ },
+ "dust": {
+  "density": 0.0
+ },
+ "ship": {
+  "metallic": 0.0,
+  "roughness": 0.9,
+  "emission": 0.05,
+  "light": 0.3,
+  "light_range": 1.0,
+  "headlight": 0.0,
+  "canopy": "#bfe9ff",
+  "canopy_emission": 1.0,
+  "trim": "#5a4a3a"
+ },
+ "flame": "#ff9f1c",
+ "bullet": "#3a2a1a",
+ "bomb": "#e63946",
+ "pad": {
+  "color": "#f1e3c8",
+  "metallic": 0.0,
+  "roughness": 1.0,
+  "neutral": "#f9c74f",
+  "emission": 1.2,
+  "light": 0.0
+ },
+ "explosion": [
+  "#ffffff",
+  "#ffd166",
+  "#ef476f",
+  "#8338ec"
+ ],
+ "fx": {
+  "flash": 2.0,
+  "flash_color": "#ffe0a0",
+  "sparks": 60,
+  "spark_emission": 1.5,
+  "smoke": "#ffffffd0",
+  "debris": 30,
+  "debris_small": 3,
+  "debris_shape": "sheet",
+  "debris_size": 10,
+  "debris_color": "#f9f3e6",
+  "debris_emission": 0.0,
+  "debris_roughness": 1.0,
+  "proj_emission": 1.0,
+  "bullet_light": 0.0,
+  "bomb_light": 0.0,
+  "flame_light": 0.5,
+  "flame_emission": 2.0
+ },
+ "post": {
+  "vignette": 0.18,
+  "grain": 0.03,
+  "chroma": 0.0,
+  "scan": 0.0
+ }
+}
