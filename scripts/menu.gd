@@ -107,7 +107,7 @@ func _page_title(stack: Node) -> void:
 	p.add_child(Ui.button("▶  LOCAL MATCH        split-screen, 1-4 pilots", func(): show_page("local")))
 	p.add_child(Ui.button("◆  ONLINE             host or join over the network", func(): show_page("online")))
 	p.add_child(Ui.button("⚙  SETTINGS           display, effects, style, controls", func(): show_page("settings")))
-	p.add_child(Ui.button("✕  QUIT", func(): get_tree().quit()))
+	p.add_child(Ui.button("✕  QUIT", func(): Sound.quit()))
 	p.add_child(HSeparator.new())
 	p.add_child(Ui.label("Rotate, thrust against gravity, land gently on pads.\nHOME and FUEL pads refuel and repair · AMMO crates refill the cannon ·\nMISSILE depots hand out homing missiles (limited stock, it regrows).", 12, 0.7, true))
 
@@ -209,6 +209,9 @@ func _page_settings(stack: Node) -> void:
 		style_opt.add_item(s["name"])
 	style_opt.item_selected.connect(func(i): App.set_style_pick("level" if i == 0 else App.styles[i - 1]["id"]))
 	p.add_child(Ui.row("Style  (F1-F5)", style_opt))
+	for v in [["Master volume", "vol_master"], ["Music volume", "vol_music"], ["Effects volume", "vol_sfx"]]:
+		var key: String = v[1]
+		p.add_child(Ui.row(v[0], Ui.slider(float(App.settings[key]), func(x): App.set_setting(key, x))))
 	p.add_child(HSeparator.new())
 	p.add_child(Ui.button("⌨  CONTROLS", func(): show_page("controls")))
 	p.add_child(Ui.button("‹  BACK", func(): show_page("title")))
@@ -278,6 +281,7 @@ func _input(e: InputEvent) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel") and _back.has(page):
+		Sound.play("ui_back")
 		show_page(_back[page])
 		get_viewport().set_input_as_handled()
 

@@ -20,7 +20,7 @@ func _ready() -> void:
 	for r in [await _run("hit"), await _run("cruise"), await _run("evade"), await _run("rock")]:
 		print("RESULT ", r)
 	print("TEST OK" if ok else "TEST FAIL")
-	get_tree().quit(0 if ok else 1)
+	Sound.quit(0 if ok else 1)
 
 
 func _run(mode: String) -> String:

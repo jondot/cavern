@@ -169,6 +169,7 @@ func _build_views() -> void:
 		vp.world_3d = world3d                   # every split-screen view looks into the same world
 		vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		vp.audio_listener_enable_3d = i < local_count   # each pilot hears the world from their camera
 		svc.add_child(vp)
 		var cam := Camera3D.new()
 		cam.near = 0.1
@@ -198,10 +199,14 @@ func _build_views() -> void:
 func _process(delta: float) -> void:
 	var me := multiplayer.get_unique_id()
 	if match_state == "countdown":
+		var before := ceili(state_t)
 		state_t = maxf(0.0, state_t - delta)
+		if ceili(state_t) != before:
+			Sound.play("count" if state_t > 0.0 else "go")
 	elif match_state == "play":
 		state_t += delta
 	_shake = maxf(0.0, _shake - delta * 18.0)
+	_lock_warning(delta)
 	var pitch := deg_to_rad(App.num("camera.pitch", 0.0))
 	var dist := Look.cam_distance()
 	for i in cameras.size():
@@ -248,6 +253,24 @@ func _process(delta: float) -> void:
 		cam.look_at(look_at_p + shake, Vector3.UP)
 
 
+var _warn_t := 0.0
+
+func _lock_warning(delta: float) -> void:
+	## beeps while a missile is locked on one of our ships, faster the closer it gets
+	_warn_t -= delta
+	if _warn_t > 0.0:
+		return
+	var nearest := INF
+	for i in local_count:
+		var s := get_ship(_ship_name(multiplayer.get_unique_id(), i))
+		if s and s.alive:
+			for m in missiles_tracking(s.name):
+				nearest = minf(nearest, m.position.distance_to(s.position))
+	if nearest < INF:
+		Sound.play("lock_warning")
+		_warn_t = clampf(nearest / 900.0, 0.12, 0.6)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and not results_ui.visible:
 		set_paused(true)
@@ -256,6 +279,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func leave() -> void:
 	get_tree().paused = false
+	Sound.muffle_music(false)
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	quit_to_menu.emit()
@@ -342,6 +366,7 @@ func _physics_process(_d: float) -> void:
 		var bits := _demo_bits(get_ship(n)) if demo else App.read_input_bits(li)
 		if pause_ui.visible:
 			bits = 0                     # online the match runs on while our menu is open
+		_dry_fire_click(n, bits)
 		if multiplayer.is_server():
 			_inputs[n] = bits
 		elif connected:
@@ -365,6 +390,18 @@ func _physics_process(_d: float) -> void:
 				msl += 1
 				if p.target_name != "": locked += 1
 		print("[t%d peer%d] %s proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, match_state, proj_root.get_child_count(), msl, locked, " ".join(parts)])
+
+
+var _prev_bits := {}
+
+func _dry_fire_click(n: String, bits: int) -> void:
+	var pressed: int = bits & ~int(_prev_bits.get(n, 0))
+	_prev_bits[n] = bits
+	var s := get_ship(n)
+	if not s or not s.alive or match_state != "play":
+		return
+	if (pressed & 8 and s.ammo <= 0) or (pressed & 16 and s.missiles <= 0):   # bits as in ship.gd: 8 fire, 16 missile
+		Sound.play("dry_fire", s.position, fx_root)
 
 
 func _demo_bits(s: Node) -> int:
@@ -447,6 +484,7 @@ func _spawn_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot:
 	p.setup(kind, bid, pos, vel, slot, auth, self)
 	proj_root.add_child(p)
 	_projectiles[bid] = p
+	Sound.play("cannon" if kind == "bullet" else "missile_launch", pos, fx_root)
 	return p
 
 
@@ -524,6 +562,11 @@ func _end_projectile_local(bid: int, pos: Vector2, explode: bool) -> void:
 
 func _fx(pos: Vector2, big: bool) -> void:
 	Fx.burst(fx_root, pos, big, gravity)
+	if big:
+		Sound.play("explosion", pos, fx_root)
+		Sound.play("explosion_crunch", pos, fx_root)
+	else:
+		Sound.play("ricochet", pos, fx_root)
 	if big:
 		for i in local_count:
 			if cam_focus[i].distance_to(pos) < 700.0 and App.settings.get("shake", true):
@@ -662,11 +705,15 @@ func _net_match(st: String, t: float, limit: int, win: String) -> void:
 func _show_state() -> void:
 	if match_state == "over":
 		set_paused(false)
+		if not results_ui.visible:
+			Sound.play("match_over")
 		_fill_results()
 		results_ui.show()
 		Ui.first_focus(results_ui)
 	else:
 		results_ui.hide()
+		if match_state == "countdown" and state_t > COUNTDOWN - 0.1:
+			Sound.play("count")          # the "3"; the 2, 1 and GO come from _process
 
 
 func banner() -> String:
@@ -678,6 +725,9 @@ func banner() -> String:
 
 
 func set_paused(on: bool) -> void:
+	if on != pause_ui.visible:
+		Sound.play("pause" if on else "resume")
+	Sound.muffle_music(on)
 	pause_ui.visible = on
 	# a local match really stops; online the world keeps going and only our controls go idle
 	get_tree().paused = on and App.mode == "local"

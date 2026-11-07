@@ -214,5 +214,7 @@
   "grain": 0.02,
   "chroma": 0.0,
   "scan": 0.0
- }
+ },
+  "audio": { "music": "crystal-cave", "lowpass_hz": 16000,
+             "reverb": { "room_size": 0.9, "damping": 0.25, "wet": 0.35, "predelay_msec": 60 } }
 }

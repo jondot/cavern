@@ -36,6 +36,10 @@ Read this file fully before changing anything; README.md is the player-facing do
   3D particles and physics debris. Five 2.5D styles render correctly (`docs/style_*.png`, `docs/menu.png`,
   regenerate with `./run.sh shots`). Menu has a live 3D preview of the selected map/style and an Effects
   High/Low setting.
+- Sound: per-style music, crossfaded on style change, and per-style SFX reverb/low-pass. 22 data-driven
+  events (`audio/sfx.json`); positional 3D effects are heard per split-screen camera. Lock-on warning,
+  countdown/pause/results stingers, UI clicks, and Master/Music/Effects volume settings. Verified with
+  `audio_test` and Movie Maker captures (`docs/sound_demo.mp4`).
 - `./run.sh check` passes headless (local match + loopback netplay + `./run.sh test`) and fails on any `SCRIPT ERROR`.
 
 ## Layout
@@ -59,10 +63,12 @@ scripts/
   fx.gd              CPUParticles3D bursts, flash lights, debris (class_name Fx)
   hud.gd             per-cell HUD drawn with _draw
   post.gd            builds/applies the post-FX ShaderMaterial (class_name Post)
+  sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
 shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
-styles/*.json        the 5 styles — pure data, format cavern-style/2
+styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
+audio/               music/*.ogg (one per style), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 maps/*.json          6 built-in maps + index.json (format cavern-map/1)
-tests/               headless gameplay tests (missile_test, match_test) + ui_shot.gd screenshot driver
+tests/               headless gameplay tests (missile_test, match_test, audio_test) + ui_shot.gd screenshot driver
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
 tools/install_rapier.sh  optional swap to Rapier physics (NOT verified — see below)
 docs/                style, menu and in-game overlay screenshots (.gdignore keeps Godot from importing them)
@@ -111,6 +117,22 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   plinth under it. Downloaded maps go to `user://maps/`; a map replaces a registered one with the same `id`
   only if its `version` is strictly higher (a stale cache once shadowed a fixed built-in). Bump `version`
   in `gen_maps.py` specs when a built-in changes.
+- **Audio** (`sound.gd`, all engine audio, no hand-rolled mixing):
+  - **Buses** are built in code: Master (HardLimiter) ← Music (pause muffle), SFX (style reverb + low-pass), UI (dry).
+  - **Music** is one `AudioStreamInteractive` with a clip per style track and an any→any crossfade.
+    `Sound.music(id)` is called from `App.style_changed`.
+  - **Effects:** each `sfx.json` event is an `AudioStreamRandomizer`.
+    - `Sound.play(ev, pos2d, parent)` gives a positional `AudioStreamPlayer3D`; without a position it plays flat on the UI pool.
+    - `make_loop(ev)` gives an owned loop (ship engine, missile motor).
+  - **Split-screen:** each player cell `SubViewport` has `audio_listener_enable_3d`, so every pilot hears from their own camera.
+  - **Netplay needs no audio RPCs.** Peers derive sounds from events they already see:
+    - `_spawn_projectile` and `_fx`;
+    - edges of replicated ship state (health, landed, ammo, missiles, alive) in `ship._update_sound`.
+  - **UI sounds hook in globally:** `node_added` connects every BaseButton/Slider, `gui_focus_changed` ticks,
+    and buttons starting with "‹" play the back sound. Give a button meta `silent` to opt out.
+  - **Quit via `Sound.quit(code)`, never `get_tree().quit()`.** Streams still playing at engine shutdown are
+    reported as leaked ObjectDB instances and resources. `quit()` stops them and waits 0.1 s of real time first.
+    Window close is routed there too (`auto_accept_quit = false`).
 - **Styles**: everything visual is read through `App.col("path.to.key")` / `App.num(...)` / `Look.material(...)`
   and re-applied on `App.style_changed` (shared materials update in place).
 - **Styles belong to levels** (owner's idea): a map's optional `"style"` picks its look. The menu's Style
@@ -178,14 +200,18 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
 - Labels with autowrap inside a GridContainer collapse to one letter per line; `Ui.label(wrap=true)` only for paragraphs.
 - `keyboard_get_keycode_from_physical` maps numpad keys to arrows under Xvfb; `App.key_name` names keypad keys directly.
 - Don't put several `;`-separated statements in a one-line lambda; write a method.
+- Headless runs use the dummy audio driver: `playing` and the interactive clip index still work, but
+  you hear nothing. To listen, capture with Movie Maker under xvfb:
+  `--write-movie out.avi --fixed-fps 30`. The AVI holds the real mix.
+- Tests can't drive ships through `game._inputs`, which `_physics_process` overwrites from InputMap
+  every tick. Use `Input.action_press("p0_fire")` etc. (see `audio_test._hold`).
 
 ## Next steps (rough priority — confirm with the owner first)
 
-1. Owner picks a style (or a blend); then invest in that look (sound, real ship models, terrain props).
+1. Owner picks a style (or a blend); then invest in that look (real ship models, terrain props, bespoke music/sfx).
 2. Client-side prediction for own ship + interpolation buffer for others; or Rapier + rollback.
 3. Destructible terrain (Geometry2D.clip_polygons on solids, rebuild affected CollisionPolygon2Ds, sync as events).
 4. Lobby/NAT traversal (Steam/EOS/WebRTC — pick a library, don't hand-roll), more game modes (teams, CTF).
-   Sound (none yet) belongs with step 1.
 5. Map editor emitting `cavern-map/1`; extend `validate_map` with bounds/size limits.
 6. Verify and enable Rapier.
 

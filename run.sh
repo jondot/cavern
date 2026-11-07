@@ -62,7 +62,7 @@ G="$(find_godot)"
 # or when the engine changes, so scripts/shaders/class_name globals always resolve
 STAMP=".godot/.cavern-import-stamp"
 if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$G $GODOT_VERSION" ] || \
-   [ -n "$(find project.godot scenes scripts shaders styles maps -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
+   [ -n "$(find project.godot scenes scripts shaders styles maps audio -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
   echo "Importing project ..." >&2
   "$G" --headless --path . --import --quit >/dev/null 2>&1 || true
   mkdir -p .godot && echo "$G $GODOT_VERSION" > "$STAMP"
@@ -96,6 +96,7 @@ case "$cmd" in
     ui() { SHOT="$1" run --quality=high --style=level --test=res://tests/ui_shot.gd --snap="$out/$2.png" --warmup="$3" "${@:4}"; }
     ui menu:title menu 3 --map=twin-caverns
     ui menu:local menu_local 3 --map=low-g-arena
+    ui menu:settings menu_settings 3 --map=reactor
     ui menu:controls menu_controls 3 --map=the-shaft
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
@@ -119,7 +120,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test; do
+    for t in missile_test match_test audio_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >/tmp/cavern-$t.log 2>&1 || true

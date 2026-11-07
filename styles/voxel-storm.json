@@ -210,5 +210,7 @@
   "grain": 0.02,
   "chroma": 0.003,
   "scan": 0.05
- }
+ },
+  "audio": { "music": "space-city", "lowpass_hz": 20000,
+             "reverb": { "room_size": 0.4, "damping": 0.4, "wet": 0.12, "predelay_msec": 20 } }
 }

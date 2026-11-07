@@ -100,6 +100,19 @@ static func choice(items: Array, selected: int, cb: Callable) -> OptionButton:
 	return o
 
 
+static func slider(value: float, cb: Callable) -> HSlider:
+	## 0..1 slider (volumes)
+	var sl := HSlider.new()
+	sl.min_value = 0.0
+	sl.max_value = 1.0
+	sl.step = 0.05
+	sl.value = value
+	sl.custom_minimum_size.y = 28
+	sl.focus_mode = Control.FOCUS_ALL
+	sl.value_changed.connect(cb)
+	return sl
+
+
 static func first_focus(root: Node) -> void:
 	## give keyboard / gamepad focus to the first focusable control under root
 	for c in root.find_children("*", "Control", true, false):

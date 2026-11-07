@@ -86,7 +86,7 @@ characters are borrowed). Screenshots are from a live 4-pilot match on `crossroa
 A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
 camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
 ambient dust, ship/flame/bullet/missile/pad materials, explosion and debris, menu (`ui.*`) colours,
-and a light post pass.
+a light post pass, and sound (`audio`: music track, reverb, low-pass).
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 **Each level has its own style.** A map names one with `"style"`; the built-ins are The Shaft → Umbra,
@@ -94,6 +94,30 @@ Twin Caverns → Luminara, Crossroads → Steel Abyss, Low-G Arena → Voxel Sto
 Reactor → Steel Abyss. The menu's Style picker
 defaults to *Level's own*; pick a specific style there to force it on every level. F1–F5 / Tab still
 switch live during a match.
+
+## Sound and music
+
+Every style has its own music track and room sound: Umbra's reverb is long and dark, Papercraft's is
+small and dry, and switching styles crossfades the music. Effects are positional. Each split-screen
+pilot hears the cave from their own camera, so a missile hit across the map is faint and one next to
+you is loud. You can hear:
+- your engine;
+- cannon fire and ricochets;
+- missile launches and motors, plus a lock-on warning that beeps faster as the missile closes in;
+- explosions and hull hits;
+- docking, reloads and depot loads;
+- the countdown, pause and results stingers.
+
+Every menu action clicks or ticks. Master, music and effects volumes are under Settings.
+
+▶ [`docs/sound_demo.mp4`](docs/sound_demo.mp4): 20 s of a 2-pilot demo match on The Shaft, captured with sound.
+
+- **Data:**
+  - `audio/sfx.json` (`cavern-sfx/1`) maps each game event to sound files, volume, pitch range and a
+    cap on how many can play at once.
+  - A style's `"audio"` block picks its music and sets the reverb and low-pass.
+- **Assets:** all CC0. Effects are Kenney's Sci-Fi and Interface packs; music is from OpenGameArt.
+  See [`audio/CREDITS.md`](audio/CREDITS.md).
 
 ## Libraries / engine services used (nothing hand-rolled)
 
@@ -109,6 +133,7 @@ switch live during a match.
 | 2.5D rendering | Forward+ (`WorldEnvironment`: glow, fog, volumetric fog, SSAO, SSIL), `StandardMaterial3D`, lights + shadows; GL fallback |
 | Terrain meshes | `CSGPolygon3D` extrusion baked to static meshes; `Geometry2D.offset_polygon/offset_polyline` for parallax layers and edge trims |
 | Particles, debris | `CPUParticles3D`; debris chunks are `RigidBody2D`s on the play plane |
+| Audio | Godot audio: buses with `AudioEffectReverb` / `LowPassFilter` / `HardLimiter`; `AudioStreamInteractive` for crossfaded music; `AudioStreamRandomizer` for varied effects; `AudioStreamPlayer3D` heard by each split-screen viewport |
 | Map authoring geometry | Shapely/GEOS (`tools/gen_maps.py`) |
 
 ## Multiplayer
@@ -150,5 +175,5 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 
 ## Not in the spike yet
 
-Sound, real ship models, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
+Real ship models, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
 Steam/EOS/WebRTC for NAT traversal), a map editor, game modes beyond free-for-all.

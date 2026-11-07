@@ -38,9 +38,9 @@ func _ready() -> void:
 		if args["fetch"] != "1": App.settings["maps_url"] = args["fetch"]
 		await current._download_maps()
 		print("FETCH: ", current.status.text)
-		get_tree().quit()
+		Sound.quit()
 	if args.has("quit_after"):
-		get_tree().create_timer(float(args["quit_after"])).timeout.connect(get_tree().quit)
+		get_tree().create_timer(float(args["quit_after"])).timeout.connect(Sound.quit)
 
 
 func _swap(n: Node) -> void:
@@ -103,7 +103,7 @@ func _snap(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 	print("snap ", path)
-	get_tree().quit()
+	Sound.quit()
 
 
 func _take_style_shots(dir: String) -> void:
@@ -116,4 +116,4 @@ func _take_style_shots(dir: String) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/style_%d_%s.png" % [dir, i + 1, App.styles[i]["id"]])
 		print("shot ", i)
-	get_tree().quit()
+	Sound.quit()

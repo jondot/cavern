@@ -45,4 +45,4 @@ func _ready() -> void:
 	_check(not get_tree().paused, "resume")
 
 	print("TEST OK" if ok else "TEST FAIL")
-	get_tree().quit(0 if ok else 1)
+	Sound.quit(0 if ok else 1)

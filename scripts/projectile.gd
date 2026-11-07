@@ -195,9 +195,15 @@ func _on_body_entered(body: Node) -> void:
 
 # ------------------------------------------------------------------ 2.5D visual
 
+var _motor_snd: AudioStreamPlayer3D
+
 func _build_visual() -> void:
 	_vis = Node3D.new()
 	add_child(_vis)
+	if kind == "missile":
+		_motor_snd = Sound.make_loop("missile_motor")
+		_vis.add_child(_motor_snd)
+		_motor_snd.play.call_deferred()
 	var body := MeshInstance3D.new()
 	body.mesh = Look.mesh(kind)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -256,6 +262,8 @@ func _process(_d: float) -> void:
 	_vis.transform = Look.xform(position, heading + PI / 2)
 	_trail.position = Look.to3(position - dir * 11.0)
 	_trail.emitting = motor > 0.0
+	if _motor_snd and _motor_snd.playing and motor <= 0.0:
+		_motor_snd.stop()          # burnt out: a silent falling stick
 	var blink := target_name != "" and int(Time.get_ticks_msec() / 90) % 2 == 0
 	_vis.get_node("Tip").visible = blink or target_name == ""
 	if _light:

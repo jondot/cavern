@@ -25,6 +25,9 @@ var settings := {
 	"fullscreen": false,
 	"vsync": true,
 	"shake": true,        # camera shake on explosions
+	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
+	"vol_music": 0.6,
+	"vol_sfx": 0.9,
 	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
 }
 
@@ -269,6 +272,8 @@ func set_setting(k: String, v: Variant) -> void:
 	_save_settings()
 	if k in ["fullscreen", "vsync"]:
 		apply_display()
+	elif k.begins_with("vol_"):
+		Sound.apply_volumes()
 
 
 func setup_input() -> void:

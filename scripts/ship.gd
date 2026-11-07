@@ -54,6 +54,9 @@ var _flame: CPUParticles3D
 var _flame_light: OmniLight3D
 var _roll := 0.0
 var _prev_rot := 0.0
+var _engine: AudioStreamPlayer3D
+var _snd_prev := {}       # last seen replicated values; sounds fire on their changes, on every peer
+var _reload_acc := 0
 
 
 func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
@@ -195,6 +198,36 @@ func _process(delta: float) -> void:
 			position = position.lerp(net_pos, 1.0 - exp(-22.0 * delta))
 		rotation = lerp_angle(rotation, net_rot, 1.0 - exp(-22.0 * delta))
 	_update_visual(delta)
+	_update_sound(delta)
+
+
+func _update_sound(delta: float) -> void:
+	# engine hum fades in/out with the flame; the rest are edges of replicated state, so clients
+	# hear the same pad and hit sounds the host decides on without extra RPCs
+	var want := Sound.event_db("thrust") if thrusting and alive else -60.0
+	_engine.volume_db = move_toward(_engine.volume_db, want, delta * (240.0 if want > _engine.volume_db else 120.0))
+	if _engine.volume_db > -59.0 and not _engine.playing:
+		_engine.play()
+	elif _engine.volume_db <= -59.0 and _engine.playing:
+		_engine.stop()
+	if _snd_prev.is_empty():
+		_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles}
+		return
+	if alive and not _snd_prev["alive"]:
+		Sound.play("respawn", position, self)
+	elif alive and health < _snd_prev["health"] - 4.0:
+		Sound.play("hull_hit", position, self, clampf((_snd_prev["health"] - health) / 4.0, 0.0, 6.0) - 3.0)
+	if alive and landed and not _snd_prev["landed"]:
+		Sound.play("dock", position, self)
+	if alive and _snd_prev["alive"] and landed:
+		if ammo > _snd_prev["ammo"]:
+			_reload_acc += ammo - _snd_prev["ammo"]
+			if _reload_acc >= 10 or ammo >= AMMO_MAX:
+				_reload_acc = 0
+				Sound.play("reload", position, self)
+		if missiles > _snd_prev["missiles"]:
+			Sound.play("missile_load", position, self)
+	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles}
 
 
 func _on_body_entered(body: Node) -> void:
@@ -255,6 +288,9 @@ func _build_visual() -> void:
 	_vis = Node3D.new()
 	_vis.name = "Visual"
 	add_child(_vis)
+	_engine = Sound.make_loop("thrust")
+	_engine.volume_db = -60.0
+	_vis.add_child(_engine)
 	_bank = Node3D.new()
 	_vis.add_child(_bank)
 

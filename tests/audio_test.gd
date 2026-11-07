@@ -1,0 +1,76 @@
+extends Node
+## Headless audio test:  ./run.sh test
+## buses + effects are built, every sfx.json event loaded, music plays and follows the style,
+## and a short fight makes the noises it should (counted by Sound.played on every play()).
+
+var game: Node
+var ok := true
+
+
+func _check(cond: bool, what: String) -> void:
+	print("RESULT %s %s" % ["pass" if cond else "FAIL", what])
+	ok = ok and cond
+
+
+func _hold(actions: Array) -> void:
+	## press pilot 1's controls the way a player would (the game reads InputMap actions)
+	for a in App.ACTIONS:
+		if a in actions:
+			Input.action_press("p0_" + a)
+		else:
+			Input.action_release("p0_" + a)
+
+
+func _ready() -> void:
+	await get_tree().create_timer(0.3).timeout
+	game = get_node("/root/Main/Game")
+	for b in ["Music", "SFX", "UI"]:
+		_check(AudioServer.get_bus_index(b) > 0, "bus %s exists" % b)
+	_check(AudioServer.get_bus_effect(AudioServer.get_bus_index("SFX"), 0) is AudioEffectReverb, "SFX bus has the style reverb")
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://audio/sfx.json"))
+	var missing := []
+	for ev in d["events"]:
+		var st = Sound.events.get(ev, {}).get("stream")
+		if st == null or st.streams_count != d["events"][ev]["files"].size():
+			missing.append(ev)
+	_check(missing.is_empty(), "all %d sfx events loaded %s" % [d["events"].size(), missing])
+
+	_check(Sound._music.playing, "music is playing")
+	for i in App.styles.size():
+		App.set_style(i)
+		await get_tree().create_timer(0.2).timeout
+		var want := str(App.styles[i]["audio"]["music"])
+		_check(Sound.current_music() == want, "style %s plays %s (%s)" % [App.styles[i]["id"], want, Sound.current_music()])
+
+	await get_tree().create_timer(3.2).timeout    # countdown
+	_check(Sound.played.get("count", 0) == 3 and Sound.played.get("go", 0) == 1, "countdown beeps %s" % Sound.played)
+	var a = game.get_ship("Ship_1_0")
+	var b = game.get_ship("Ship_1_1")
+	_hold(["thrust", "fire"])
+	await get_tree().create_timer(0.5).timeout
+	_check(a._engine.playing, "engine loop plays while thrusting")
+	_check(Sound.played.get("cannon", 0) >= 2, "cannon shots are heard (%d)" % Sound.played.get("cannon", 0))
+	_hold(["missile"])
+	await get_tree().create_timer(0.3).timeout
+	_check(Sound.played.get("missile_launch", 0) >= 1, "missile launch is heard")
+	_hold([])
+	b.damage(30.0, a.slot)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(Sound.played.get("hull_hit", 0) >= 1, "hull hit is heard")
+	b.damage(999.0, a.slot)
+	await get_tree().process_frame
+	_check(Sound.played.get("explosion", 0) >= 1, "death explosion is heard")
+	await get_tree().create_timer(1.0).timeout
+	_check(not a._engine.playing, "engine loop stops when thrust is released")
+	game.set_paused(true)
+	_check(AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Music"), 0), "pause muffles the music")
+	game.set_paused(false)
+	_check(not AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Music"), 0), "resume unmuffles")
+
+	App.set_setting("vol_music", 0.0)
+	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "music volume 0 mutes the bus")
+	App.set_setting("vol_music", 0.6)
+
+	print("TEST OK" if ok else "TEST FAIL")
+	Sound.quit(0 if ok else 1)

@@ -180,5 +180,7 @@
   "grain": 0.03,
   "chroma": 0.0,
   "scan": 0.0
- }
+ },
+  "audio": { "music": "snowfall", "lowpass_hz": 11000,
+             "reverb": { "room_size": 0.25, "damping": 0.8, "wet": 0.08, "predelay_msec": 10 } }
 }
