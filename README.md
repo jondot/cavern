@@ -1,15 +1,23 @@
-# CAVERN — cave flyer spike
+# CAVERN — a 2.5D cave flyer
 
-A retro-modern take on the Kopter/cave-flyer lineage (Auts, Gravity Force, Turbo Raketti):
-rotate, thrust against gravity, manage fuel, land on pads to refuel/rearm/repair,
-and shoot ballistic rounds that inherit your ship's velocity and fall with the map's gravity.
+A modern 2.5D take on the Kopter / cave-flyer lineage (Auts, Gravity Force, Turbo Raketti):
+rotate, thrust against gravity, manage fuel, land on pads to refuel/rearm/repair, and shoot
+ballistic rounds that inherit your ship's velocity and fall with the map's gravity.
+Gameplay is a strict 2D physics plane; everything you *see* is a lit 3D diorama around it.
 
-## Run it
+![menu](docs/menu.png)
+
+## Play it (macOS / Linux)
 
 ```bash
-git clone git@github.com:jondot/cavern.git && cd cavern
-./run.sh            # first run downloads Godot 4.5.1 into .tools/ (macOS universal, Linux x86_64/arm64)
+git pull
+./run.sh
 ```
+
+That's all. On first run `run.sh` downloads Godot 4.5.1 into `.tools/` (needs `curl` + `unzip`),
+and it re-imports the project automatically whenever a pull changes scripts, shaders, styles or maps.
+Nothing is installed system-wide. In the menu pick a map, the number of pilots (1–4 split-screen),
+a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
 
 | command | what it does |
 |---|---|
@@ -19,10 +27,12 @@ git clone git@github.com:jondot/cavern.git && cd cavern
 | `./run.sh host` / `./run.sh join <ip>` | online play, UDP 7777 |
 | `./run.sh duo` | host + client windows on one machine (netplay test) |
 | `./run.sh maps` | serve `./maps` on :8000, then FETCH MAPS in the menu |
+| `./run.sh shots [dir]` | render all 5 styles to PNGs (default `docs/`; uses xvfb on headless Linux) |
 | `./run.sh editor` | open in the Godot editor |
-| `./run.sh check` | headless smoke test: local match + loopback netplay |
+| `./run.sh check` | headless smoke test: local match + loopback netplay, fails on any script error |
 
-Already have Godot? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=2`, `--map=the-shaft`, `--players=3`) also work directly: `godot --path . -- --autostart --players=4`.
+Already have Godot 4.5? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=2`,
+`--map=the-shaft`, `--players=3`, `--quality=low`) also work directly: `godot --path . -- --autostart --players=4`.
 
 ## Controls
 
@@ -36,16 +46,23 @@ Already have Godot? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.
 Gamepad *n* drives player *n* (stick/d-pad turn, A or RT thrust, X or RB fire, B or LB bomb).
 **F1–F5 / Tab** switch visual style live. **F12** screenshot. **Esc** back to menu.
 
-## Styles (data: `styles/*.json`)
+## Styles (data: `styles/*.json`, format `cavern-style/2`)
 
-1. **Amiga '93** — chunky 3× pixels, ordered-dither palette, earthy strata. The Auts homage.
-2. **Vector Arcade** — black void, beam-drawn neon walls, bloom. Gravitar energy.
-3. **Phosphor CRT** — green P1 monochrome, curved tube per split-screen cell, scanlines.
-4. **Neon Synth** — magenta/cyan synthwave, grid in the rock, chromatic aberration.
-5. **Ink & Paper** — modern flat: paper, black ink, bold primaries. Most readable.
+Five original looks, each *inspired by* a well-known 2.5D game's visual language (no assets or
+characters are borrowed). Screenshots are from a live 4-pilot match on `crossroads`.
 
-A style is pure data: colours, rock pattern id, edge width, ship fill/outline and a post-FX stack
-(pixelate, palette levels, scanlines, curvature, bloom, chroma, mono tint, grain).
+| | |
+|---|---|
+| **1. Umbra** — *inspired by Limbo / Inside.* Silhouette noir: black rock against bright fog, volumetric god-rays, one splash of colour per pilot. | ![Umbra](docs/style_1_umbra.png) |
+| **2. Voxel Storm** — *inspired by Resogun / Nex Machina.* Glossy dark blocks with neon seams, heavy bloom, explosions that shatter into glowing cubes. | ![Voxel Storm](docs/style_2_voxel-storm.png) |
+| **3. Luminara** — *inspired by Ori.* Bioluminescent spirit-forest: deep teal caverns, glowing moss edges, drifting spores, soft shafts of light. | ![Luminara](docs/style_3_luminara.png) |
+| **4. Papercraft** — *inspired by LittleBigPlanet / Tearaway.* Handmade diorama: cardboard caves, felt hills, paper-white cut edges, confetti explosions. | ![Papercraft](docs/style_4_papercraft.png) |
+| **5. Steel Abyss** — *inspired by Metroid Dread / Shadow Complex.* Derelict facility: hull-plate walls, hazard-lit edges, cold haze cut by ship headlights. | ![Steel Abyss](docs/style_5_steel-abyss.png) |
+
+A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
+camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
+ambient dust, ship/flame/bullet/bomb/pad materials, explosion and debris, and a light post pass.
+Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 ## Libraries / engine services used (nothing hand-rolled)
 
@@ -57,8 +74,10 @@ A style is pure data: colours, rock pattern id, edge width, ship fill/outline an
 | Map download | `HTTPRequest` |
 | Map / style data | `JSON` |
 | Input, gamepads | `InputMap` |
-| Split-screen | `SubViewport` sharing one `World2D` |
-| Particles | `CPUParticles2D` |
+| Split-screen | `SubViewport`s sharing one `World3D`, one `Camera3D` each |
+| 2.5D rendering | Forward+ (`WorldEnvironment`: glow, fog, volumetric fog, SSAO, SSIL), `StandardMaterial3D`, lights + shadows; GL fallback |
+| Terrain meshes | `CSGPolygon3D` extrusion baked to static meshes; `Geometry2D.offset_polygon/offset_polyline` for parallax layers and edge trims |
+| Particles, debris | `CPUParticles3D`; debris chunks are `RigidBody2D`s on the play plane |
 | Map authoring geometry | Shapely/GEOS (`tools/gen_maps.py`) |
 
 ## Multiplayer
@@ -90,5 +109,5 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 
 ## Not in the spike yet
 
-Destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
-Steam/EOS/WebRTC for NAT traversal), sound, a map editor, game modes beyond free-for-all.
+Sound, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
+Steam/EOS/WebRTC for NAT traversal), a map editor, game modes beyond free-for-all.
