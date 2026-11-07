@@ -1,7 +1,7 @@
 # CLAUDE.md — handoff for agents working on Cavern
 
 Cavern is a spike of a retro-modern **cave flyer** (lineage: Auts, Gravity Force, Turbo Raketti, Kopter)
-in **Godot 4.5 / GDScript**, rendered as **2.5D** (2D physics plane, lit 3D diorama around it). It was built in a Claude chat session on 2026-11-07 and moved here.
+in **Godot 4.7 / GDScript**, rendered as **2.5D** (2D physics plane, lit 3D diorama around it). It was built in a Claude chat session on 2026-11-07 and moved here.
 Read this file fully before changing anything; README.md is the player-facing doc.
 
 ## What the owner (jondot) asked for — treat these as requirements
@@ -37,7 +37,7 @@ Read this file fully before changing anything; README.md is the player-facing do
 
 ```
 project.godot        Forward+ renderer with fallback_to_opengl3, autoload App, 60 Hz physics
-run.sh               launcher; downloads pinned Godot 4.5.1 into .tools/, auto re-imports (stamp file), shots, check
+run.sh               launcher; downloads pinned Godot 4.7.2 into .tools/<version>/, auto re-imports (stamp file), shots, check
 scenes/main.tscn     just a Node with scripts/main.gd
 scripts/
   app.gd             autoload: style registry, map registry (res:// + user://maps), settings, InputMap setup

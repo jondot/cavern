@@ -14,7 +14,7 @@ git pull
 ./run.sh
 ```
 
-That's all. On first run `run.sh` downloads Godot 4.5.1 into `.tools/` (needs `curl` + `unzip`),
+That's all. On first run `run.sh` downloads Godot 4.7.2 into `.tools/4.7.2/` (needs `curl` + `unzip`),
 and it re-imports the project automatically whenever a pull changes scripts, shaders, styles or maps.
 Nothing is installed system-wide. In the menu pick a map, the number of pilots (1–4 split-screen),
 a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
@@ -31,7 +31,7 @@ a style and **Effects** (High, or Low for older GPUs/laptops), then FLY.
 | `./run.sh editor` | open in the Godot editor |
 | `./run.sh check` | headless smoke test: local match + loopback netplay, fails on any script error |
 
-Already have Godot 4.5? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=umbra`,
+Already have Godot 4.7? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--` (e.g. `--style=umbra`,
 `--map=the-shaft`, `--players=3`, `--quality=low`) also work directly: `godot --path . -- --autostart --players=4`.
 
 ## Controls

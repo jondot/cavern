@@ -16,8 +16,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-GODOT_VERSION="4.5.1"
-TOOLS=".tools"
+GODOT_VERSION="4.7.2"
+TOOLS=".tools/${GODOT_VERSION}"   # one folder per engine version, so upgrades re-download
 BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
 
 find_godot() {
