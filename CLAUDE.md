@@ -61,6 +61,52 @@ Read this file fully before changing anything; README.md is the player-facing do
   `audio_test` and Movie Maker captures (`docs/sound_demo.mp4`).
 - `./run.sh check` passes headless (local match + loopback netplay + `./run.sh test`) and fails on any `SCRIPT ERROR`.
 
+### Added on 2026-11-08 (parallel feature agents, each merged and checked)
+- **Special weapons, mystery crates, hulls** (`arsenal.gd`, node `Game/Arsenal`): mines, spread, laser, bouncy
+  bomb, "?" crate curses, Dart/Classic/Tank. The laser is host `intersect_ray` plus `_net_beam`; mines and bombs
+  are projectile kinds that follow `send_missile_state`. The hull rides in the ship spawn dictionary; settings `hulls`.
+- **Modes and rules** (`modes.gd`, node `Game/Modes`, host-authoritative): Dogfight, Teams, Race, Cargo (pod
+  on a `PinJoint2D`). RPCs `_net_config/_net_race/_net_cargo/_net_pod/_net_pod_event/_net_reset`; `sync_peer`
+  for late joiners. Gameplay asks it via `rule()`, `filter_bits()`, `allow_damage()`, `same_team()`,
+  `kills_win()`; bots use `goal_for(ship)`. Records in `records.gd` (`user://records.cfg`); pages in `mode_menu.gd`.
+- **Robot pilots** (`bot.gd`): a brain per bot ship returns input bits; `game.bots` (host) ticks them into
+  `_inputs`, and `--demo` uses brains too. Bot ships are `Ship_1_<8+i>` (`BOT_LI`): no cell, clients can't
+  drive them. Nav: AStarGrid2D + clearance, cached as level meta `bot_nav`, rebuilt 1 s after a carve
+  (level meta `bot_nav_changed`). API: `game.add_bot(level)`, `brain.set_goal/clear_goal`,
+  `goal_override: Callable(brain)->Vector2` (INF = none), `is_enemy: Callable(ship)->bool`. Settings `bots`,
+  `bot_level`; `--bots`/`--bot_level` are session only.
+- **Breakable walls** (`breakable.gd`): `game.carve(pos, radius)` is the host API (called by `_explode`).
+  Peers apply (pos, radius, seed) in order, late joiners replay `_carves`, `rematch` resets. Rock is in 512 px
+  chunks; pads, crates, the frame, `unbreakable` and any `pos` anchor are protected. Setting `breakable`.
+- **Environment** (`hazards.gd`, built by Level from `zones`/`turrets`/`gates`): Area2D gravity/damp overrides
+  (water/lava REPLACE, wind COMBINE). The host decides lava damage, turrets and gates; `_net_turret`/`_net_gate`
+  mirror them, `_rq_join` syncs late joiners. Turret and lava kills count as suicides. Styles: `zone.*`,
+  `turret.*`, `gate.*`. Shaders `water.gdshader`, `lava.gdshader`.
+- **Level editor** (`cave_doc.gd` CaveDoc model: BitMap rock at 8 px, `things()` placeables table with a
+  `place` field floor/air/wall/area/link, `to_map`, `check()` = a conservative grid version of gen_maps' rules;
+  `editor.gd` the page). Export = `opaque_to_polygons` + Geometry2D tiling/hole splitting. New map objects = a row
+  in `things()` plus `validate_map` and `level.gd`. Test fly sets `App.test_map`; `game._quit_to_menu` clears it.
+  Flag `--editor[=id]`.
+- **Missions** (`missions/*.json`, `cavern-mission/1`; `missions.gd` = validator + `Game/Mission` controller,
+  local only; `mission_menu.gd` page). Keys: objective {type: tutorial|turrets|crates|cargo|race|bots|survive,
+  count, time, laps}, stars [{time|damage|deaths}], optional `map_patch` {turrets, crates}, bots {count, level},
+  lives, time_limit. `Missions.validate` is the gate for downloaded missions. Records: `mission:<id>`. Setting
+  `mission_pilots`. `--mission=<id>`.
+- **Accessibility** (`access.gd` class_name Access, `access_menu.gd` Helpers page): palette override in
+  `App.ship_color`; `Access.scale_text(root)` after building any UI (meta `_fs`/`_mh` keep base sizes, safe to
+  repeat); flying helpers travel in ship spawn data `d["assist"]` (host decides, local matches only);
+  `Engine.time_scale` set in `game._ready`, reset in `_exit_tree`/`leave`. Menu pages live in `menu._scroll`;
+  `_fit_page()` sizes it.
+- **Publishing**: `export_presets.cfg` (Linux/Windows/macOS/Web), `./run.sh export [platform|all]` → `build/`
+  (templates under `.tools/<ver>/templates`); `run.ps1`/`run.bat` for Windows (never run here: no pwsh);
+  `icon.svg` → `branding/` via `tools/make_art.sh`; credits page `credits.gd`; `release.gd`: version, crash lock
+  file + "open the log folder" toast (Sentry download was blocked), `Release.online_available()` hides ENet on
+  web. `map_limits.gd` (MapLimits) is the size/range gate inside `validate_map`; raise limits there.
+  CI: `.github/workflows/ci.yml` runs `./run.sh check`; a `v*` tag runs `release.yml` (export, GitHub release,
+  optional itch.io push). Neither workflow has run on GitHub yet.
+- **LAN lobby** (`lan.gd`): clients broadcast `CAVERN?1` on UDP 7779 (`--lan_port=`), hosts reply with JSON
+  (treated as untrusted).
+
 ## Layout
 
 ```
@@ -71,6 +117,11 @@ scripts/
   app.gd             autoload: style registry, map registry (res:// + user://maps), settings, InputMap setup
   main.gd            root: menu<->game swap, menu post-FX layer, cmdline flags, style screenshot capture
   menu.gd            pages built in code: title/local/online/settings/controls, FETCH MAPS (HTTPRequest)
+  mode_menu.gd, mission_menu.gd, access_menu.gd, credits.gd   more menu pages (rules/records, missions, helpers, credits)
+  editor.gd, cave_doc.gd   level maker page + its model (CaveDoc)
+  arsenal.gd, modes.gd, bot.gd, breakable.gd, hazards.gd, missions.gd   Game children / level parts (see "Added")
+  netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
+  access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
   ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
   map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
   minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
@@ -90,10 +141,12 @@ styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an
 fonts/               Fredoka.ttf (variable, OFL) + licence
 audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
-maps/*.json          32 built-in maps + index.json (format cavern-map/1)
-tests/               headless gameplay tests (missile_test, match_test, audio_test, powerup_test) + ui_shot.gd screenshot driver
+missions/*.json      tutorial + 8 missions (format cavern-mission/1)
+maps/*.json          36 built-in maps + index.json (format cavern-map/1)
+tests/               headless tests: every tests/*_test.gd runs in `./run.sh test` (+ ui_shot.gd screenshot driver)
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
-tools/install_rapier.sh  optional swap to Rapier physics (NOT verified — see below)
+tools/install_rapier.sh  optional swap to Rapier v0.36.0 (download verified; never run with the game — see below)
+export_presets.cfg, run.ps1, run.bat, icon.svg, branding/, .github/workflows/   publishing
 docs/                style, menu and in-game overlay screenshots (.gdignore keeps Godot from importing them)
 ```
 
@@ -104,11 +157,15 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   the original sandbox, so `tools/install_rapier.sh` exists but is **untested**; the asset-name matching and
   the `addons/godot-rapier2d` path are guesses. Verify against the actual release before relying on it.
 - **Netcode: host-authoritative, Godot high-level multiplayer over ENet.**
-  - Host simulates everything. Clients send 5 input bits per physics tick (`_net_input`, unreliable_ordered).
+  - Host simulates everything. Clients send 6 input bits + an input number per physics tick (`_net_input(…, seq)`, unreliable_ordered).
     The host only accepts input for ships named `Ship_<sender_peer_id>_<n>` — keep that check.
   - Ships are spawned by `MultiplayerSpawner` (custom `spawn_function`) and replicated by a
-    `MultiplayerSynchronizer` built in code in `ship.gd`. Clients freeze ships (kinematic, no collision)
-    and lerp toward `net_pos`/`net_rot`.
+    `MultiplayerSynchronizer` built in code in `ship.gd`.
+  - Clients predict their own ship (`ship.predicted`): it simulates locally against terrain and records its
+    state per input number (`Netplay.History`). The host applies inputs from a jitter queue
+    (`Netplay.InputQueue`) and replicates `net_seq`, `net_tick`, `net_vel`. On each snapshot the client compares
+    like for like, fades position errors out over ~0.1 s and snaps on errors > 120 px or a respawn. Remote ships
+    stay frozen and are drawn from `Netplay.Interp`, 100 ms behind the host clock.
   - Projectiles are not replicated nodes: the host RPCs spawn (`_net_projectile`) and end
     (`_net_projectile_end`) events; clients simulate cosmetic copies that only collide with terrain.
     Missiles are guided on the host only; it streams their state (~20 Hz, `send_missile_state`) and
@@ -116,7 +173,8 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   - Match state (wait / countdown / play / over, winner) is decided by the host and mirrored with
     `_net_match`; late joiners get it in `_rq_join`. Ships get zero input outside "play".
     Pause freezes the tree only in local matches; online, the pause panel just zeroes your own input.
-  - No client prediction or lag compensation yet — it will feel laggy over real internet.
+  - Not predicted: ship-to-ship collisions, recoil, the cargo pod, gates/turrets, missiles (host stream).
+    Only tested through `tests/netfeel_test.gd`'s laggy loopback relay, not real internet or Wi-Fi.
 - **Node paths must match on every peer**: the game node is always `/root/Main/Game`, ships live at
   `Game/.../World/Ships`. Clients create the Game node *before* connecting so the spawner path exists when
   the host replicates existing ships. Don't rename these.
@@ -177,14 +235,21 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   "pads":   [ { "pos": [x, y], "width": 120, "home": 0,       // home = player slot, -1 = neutral pad
                 "kind": "home|fuel|ammo|missiles",             // optional; default home if home>=0 else fuel
                 "stock": 3 } ],                                // missiles only: depot capacity (regrows)
-  "crates": [ { "pos": [x, y], "kind": "parachute|shield|ammo|missiles", "respawn": 20 } ],  // optional;
+  "crates": [ { "pos": [x, y], "kind": "<App.CRATE_KINDS>", "respawn": 20 } ],  // optional;
                                                                // pos = bottom centre, resting on rock
+  "checkpoints": [ { "pos": [x, y], "radius": 90 } ],          // optional race loop, in order (modes.gd)
+  "pod": { "pos": [x, y] }, "modes": ["dogfight", ...],         // optional cargo spot; supported modes
+  "destructible": true, "unbreakable": [ [x0,y0, ...] ],        // optional (breakable.gd)
+  "zones": [ { "kind": "water|wind|lava", "polygon": [...], "flow": [fx, fy] } ],   // optional (hazards.gd)
+  "turrets": [ { "pos": [x, y], "angle": 90, "range": 550 } ],
+  "gates": [ { "a": [x, y], "b": [x, y], "switch": [x, y], "open_time": 7 } ],
   "solids": [ [x0,y0, x1,y1, ...] ],                           // simple, hole-free, in pixels, y down
   "edges":  [ { "closed": true, "points": [ ... ] } ] }
 ```
 `App.validate_map()` is the gate for anything loaded from disk or network — extend it when the format grows
 (maps arrive from untrusted servers and from the host). Regenerate built-ins with `python3 tools/gen_maps.py`
-(needs `pip install shapely numpy`).
+(needs `pip install shapely numpy`). It derives checkpoints/pod/modes and the extra special-weapon and "?"
+crates; placement treats lava and gate bars as rock (`placement_rock`).
 
 ## Running and verifying (do this before claiming anything works)
 
@@ -242,15 +307,21 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   terrain drawn once and only move/scale the node per frame.
 - Tests can't drive ships through `game._inputs`, which `_physics_process` overwrites from InputMap
   every tick. Use `Input.action_press("p0_fire")` etc. (see `audio_test._hold`).
+- Freeing a Level while its `_rebuild_visuals` waits a frame leaks audio resources at exit; tests wait a few
+  frames, plus 1 s before `Sound.quit`. `level._rebuild_visuals`/`stage.apply_style` guard `is_inside_tree()`.
+- Agents running checks in parallel need their own `CAVERN_PORT` (run.sh uses PORT, PORT+1, PORT+2) and their
+  own log file names.
+- Running the game with a downloaded native library (Rapier) was refused by the cloud session's permission
+  check; test Rapier on a local machine.
 
 ## Next steps (rough priority — confirm with the owner first)
 
-1. Owner picks a style (or a blend); then invest in that look (real ship models, terrain props, bespoke music/sfx).
-2. Client-side prediction for own ship + interpolation buffer for others; or Rapier + rollback.
-3. Destructible terrain (Geometry2D.clip_polygons on solids, rebuild affected CollisionPolygon2Ds, sync as events).
-4. Lobby/NAT traversal (Steam/EOS/WebRTC — pick a library, don't hand-roll), more game modes (teams, CTF).
-5. Map editor emitting `cavern-map/1`; extend `validate_map` with bounds/size limits.
-6. Verify and enable Rapier.
+1. Owner picks a style (or a blend) and a code licence; then invest in that look (real ship models, terrain
+   props, bespoke music/sfx).
+2. Internet lobby / NAT traversal (Steam/EOS/WebRTC — owner picks the service; don't hand-roll).
+3. Verify Rapier locally; with it, rollback (netfox physics extras) could replace the hand-made prediction.
+4. Crash reports to a service (Sentry) once its download is reachable.
+5. Play-test on real hardware: DOF, gamepads in the editor, web export in a browser, Windows launcher.
 
 ## Conventions
 

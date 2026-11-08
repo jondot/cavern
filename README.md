@@ -19,12 +19,22 @@ That's all. On first run `run.sh` downloads Godot 4.7.2 into `.tools/4.7.2/` (ne
 and it re-imports the project automatically whenever a pull changes scripts, shaders, styles or maps.
 Nothing is installed system-wide.
 
+- **Windows from source:** double-click `run.bat` (it runs `run.ps1`, which does the same as `run.sh`).
+- **Download:** grab a zip from Releases (Windows: `Cavern.exe`; macOS: `Cavern.app`, ad-hoc signed, so
+  right-click → Open the first time; Linux: `Cavern.x86_64`). `./run.sh export [linux|windows|macos|web|all]`
+  builds them into `build/`.
+- If Cavern crashes, the menu offers to open the log folder next time.
+
 The menus are big and friendly (rounded Fredoka font, chunky buttons, no dropdowns):
 - **Play**: pick a cave from a grid of picture tiles (each drawn from the map in its own look), choose 1–4
   split-screen pilots and how many wins it takes, then **GO!**
-- **Play online**: host (same cave picker) or join a friend by address; get more caves from a map server.
+- **★ Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
+- **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
+  address; get more caves from a map server.
+- **✎ Make a level**: the level maker (see below).
+- **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
 - **Options**: volume / music / sounds, full screen, screen shake, graphics Fancy/Fast, no-tearing
-  (v-sync), world look, and **Change keys** (rebind every pilot; clashes swap).
+  (v-sync), world look, breakable walls, **Change keys** (rebind every pilot; clashes swap) and **♥ Helpers**.
 
 Everything is navigable with mouse, keyboard or gamepad and saved to `user://settings.cfg`. A match starts with a 3-2-1 countdown, ends when a pilot reaches the
 score limit (or never, with *No limit*), and shows a results table with **Rematch** / **Menu**.
@@ -84,9 +94,73 @@ Crates lie around every cave, each with its own icon. Fly into one to grab it; i
 - **Shield** — held until you press *power-up*. A bubble wraps your ship and blocks all damage for
   **5 seconds** (it flickers just before it pops).
 
+- **Special weapons**, also used with *power-up*: **Mines** (3; dropped behind you, armed after 1 s),
+  **Spread shot** (3; a fan of 5 bullets), **Laser** (2; a short charge, then an instant beam that rock
+  stops), **Bouncy bomb** (2; 3 s fuse, big blast).
+- **"?" crate** — a gamble: a power-up, or 8 s of something silly: backwards steering, a heavy ship,
+  floaty flight or a hiccuping engine.
+
 You carry one power-up at a time; the HUD shows it with the key to press, and the shield's timer.
 
+**Ships:** each pilot picks a ship on the level page: **Dart** (fast and light), **Classic**, or **Tank**
+(tough and slow).
+
 ![shield and parachute](docs/game_powerups.png)
+
+## Game modes and rules
+
+- **Dogfight**: most kills wins. **Teams**: red vs blue, team score; team hits can be switched off.
+- **Race**: fly the rings in order, 1/3/5 laps; best lap and best race are saved in **Records**.
+- **Cargo**: hover over the pod to hook it, bring it to your home pad; a hit makes you drop it.
+- **Rules** changes gravity, air, cannon, missiles and crates.
+
+![race](docs/game_race.png)
+
+## Robot pilots
+
+On the Play or Host page pick 0–3 robot pilots and Easy / Normal / Hard. They fly, shoot, land to refuel
+and grab crates like you. Easy is good for little pilots. From the command line:
+`./run.sh -- --bots=3 --bot_level=hard`.
+
+## Missions
+
+Pick **★ MISSIONS** on the title screen. Start with **Flight School** (step-by-step lessons that use your
+own keys; Esc → *Skip this step*), then win up to 3 stars in each mission to open the next one: Treasure
+Run, Ring Run, Special Delivery, Turret Trouble, Robot Rumble, Chimney Climb, Hold the Vault, Heavy Haul.
+Play alone or as two pilots (pilots can't hurt each other). Missions are JSON in `missions/` (format
+`cavern-mission/1`); `--mission=<id>` starts one directly.
+
+![missions](docs/menu_missions.png)
+
+## Breakable walls and the cave itself
+
+- **Breakable walls:** blasts dig holes in the rock, so you can open shortcuts or drop a rival's floor.
+  Pads, crates and the cave's outer wall never break. Turn it off in Options; some levels keep their walls
+  on purpose.
+- Some caves have **water** (you float and drift with the current), **wind** (it pushes you along the
+  tunnel), **lava** (don't touch it!), **guard turrets** that shoot at everyone, and **gates** that open
+  for a few seconds when you shoot their switch.
+
+## Make a level
+
+On the title screen choose **✎ MAKE A LEVEL**. Start from an empty box, solid rock or any level. Dig with
+the left mouse button (right fills), put down pads, crates, race rings (numbered; 3 or more make a race), a
+cargo pod, water/wind/lava areas, wall turrets and gates with a switch, and choose whether blasts break the
+rock. Press **TEST FLY** to try it; pause and pick *Back to the editor* to keep working. **Check** explains
+in plain words if a pilot could get stuck. **SAVE** puts it in the level list (marked ✎); **SHARE** copies
+it so you can send it to a friend. Gamepad: stick moves, A digs or places, B does the opposite, LB/RB change
+tool, Start goes to the menus.
+
+![editor](docs/editor_hazards.png)
+
+## Helpers (accessibility)
+
+Options → **♥ Helpers**: words size (Normal / Big / Huge), pilot colours (*Easy to tell apart* =
+colour-blind safe; every ship also shows its pilot number), gentle flashing, game speed (A bit slower /
+Slow), and per-pilot helpers: Stay level, Soft landings, Endless fuel, Aim line, Tap to thrust. Online,
+Stay level / Soft landings / Endless fuel / game speed are off so everyone flies the same.
+
+![helpers](docs/game_access.png)
 
 ## Minimap
 
@@ -96,7 +170,7 @@ pinned to the rim when they're out of range), missiles are red, and an **H** on 
 
 ## Levels
 
-32 built-in caves, all generated by `tools/gen_maps.py` (Shapely): Twin Caverns, The Shaft, Crossroads,
+36 built-in caves, all generated by `tools/gen_maps.py` (Shapely): Twin Caverns, The Shaft, Crossroads,
 Low-G Arena, Paper Folds, Reactor, Wiggly Worm Burrow, Crystal Racetrack, Beanstalk Tower, Shadow Twins
 Maze, Bouncy Moon Park, Zig-Zag Slide, Starry Hourglass, Spider Hub, Cheese Cave, Keyhole Showdown (a
 2-pilot duel), and sixteen levels built around one idea each:
@@ -119,10 +193,15 @@ Maze, Bouncy Moon Park, Zig-Zag Slide, Starry Hourglass, Spider Hub, Cheese Cave
 | Sneaky Back Door | a secret tunnel under the main hall from base to base |
 | Sniper Alley | one dead-straight alley for long shots, a winding flank cave below |
 | Treasure Hunt | the depot holds one missile; the rest hide in crates in secret nooks |
+| Flooded Grotto | half the cave is flooded: dive in to sneak around, but the current pushes you along |
+| Wind Tunnel | giant fans blow through the long tunnels: ride the wind one way, fight it the other |
+| Lava Lake | a glowing lava lake fills the middle: hop across on the rocks |
+| Turret Fortress | guard turrets everywhere: shoot the switch to open the gate to the missiles |
 
 Every cave is built from chambers, tunnels and loops, and the generator **checks that it can be flown**:
 it shrinks the open space by a ship's clearance (40 px) and fails unless every pad and crate is reachable,
-with rock under each pad and crate, no air pocket you can't get to, and at least one loop.
+with rock under each pad and crate, no air pocket you can't get to, and at least one loop. It also checks
+the race rings, the cargo pod, lava clearance, turret mounts and that every gate switch can be shot.
 
 ![pause](docs/game_pause.png)
 
@@ -192,15 +271,24 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
 | Terrain meshes | `CSGPolygon3D` extrusion baked to static meshes; `Geometry2D.offset_polygon/offset_polyline` for parallax layers and edge trims |
 | Particles, debris | `CPUParticles3D`; debris chunks are `RigidBody2D`s on the play plane |
 | Audio | Godot audio: buses with `AudioEffectReverb` / `LowPassFilter` / `HardLimiter`; `AudioStreamPlaylist` for the shuffled, crossfading music; `AudioStreamRandomizer` for varied effects; `AudioStreamPlayer3D` heard by each split-screen viewport |
-| Map authoring geometry | Shapely/GEOS (`tools/gen_maps.py`) |
+| Map authoring geometry | Shapely/GEOS (`tools/gen_maps.py`); the editor uses `BitMap.opaque_to_polygons` + `Geometry2D` |
+| Breakable walls | `Geometry2D.clip_polygons` on rock chunks, rebuilt `CollisionPolygon2D`s |
+| Water, wind, lava | `Area2D` gravity / damping space overrides |
+| Robot pilots | `AStarGrid2D` paths over a clearance grid, shape-cast string pulling |
+| Cargo pod rope | `PinJoint2D` |
+| LAN games list | `PacketPeerUDP` broadcast |
 
 ## Multiplayer
 
 Host-authoritative. The host simulates physics; clients send input bits (validated: a peer can only
-steer its own ships), receive ships via `MultiplayerSpawner` + `MultiplayerSynchronizer` and
-interpolate. Projectiles are spawned by RPC and simulated cosmetically on clients; the host decides
+steer its own ships) and receive ships via `MultiplayerSpawner` + `MultiplayerSynchronizer`. Your own
+ship is **predicted** on your machine, so it reacts at once, and is softly corrected to the host;
+other ships are drawn 100 ms in the past from a snapshot buffer, so they move smoothly. Projectiles are spawned by RPC and simulated cosmetically on clients; the host decides
 hits. The host **streams the map JSON to joining clients**, who cache it — a client never needs the map
 in advance. Each client can bring 1–2 local pilots, the host up to 4. Default port 7777/UDP.
+
+Games on your network show up on the Online page under **Games near you**; press one to join. To play
+across the internet, type the host's address (they may need to forward UDP port 7777).
 
 ## Maps (data: `maps/*.json`, format `cavern-map/1`)
 
@@ -215,7 +303,16 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
               { "pos": [1400, 450], "width": 110, "home": -1, "kind": "missiles", "stock": 3 } ],
               // kind: home | fuel | ammo | missiles  (default: home if home >= 0, else fuel)
   "crates": [ { "pos": [1400, 1005], "kind": "shield", "respawn": 20 } ],  // optional pick-ups
-              // pos = bottom centre, resting on rock; kind: parachute | shield | ammo | missiles
+              // pos = bottom centre, resting on rock
+              // kind: parachute | shield | ammo | missiles | mines | spread | laser | bomb | mystery
+  "checkpoints": [ { "pos": [x, y], "radius": 90 } ],  // optional race rings, in order
+  "pod": { "pos": [x, y] },                          // optional cargo pod spot (bottom centre)
+  "modes": ["dogfight", "teams", "race", "cargo"],   // optional: modes this map supports
+  "destructible": true,                              // optional: false keeps every wall
+  "unbreakable": [ [x0, y0, ...] ],                  // optional rock that blasts never carve
+  "zones":   [ { "kind": "water|wind|lava", "polygon": [ ... ], "flow": [fx, fy] } ],  // optional
+  "turrets": [ { "pos": [x, y], "angle": 90, "range": 550 } ],                       // optional
+  "gates":   [ { "a": [x, y], "b": [x, y], "switch": [x, y], "open_time": 7 } ],     // optional
   "solids": [ [x0, y0, x1, y1, ...], ... ],   // hole-free rock polygons (collision + fill)
   "edges":  [ { "closed": true, "points": [ ... ] } ]  // outline polylines (drawn, not simulated)
 }
@@ -225,15 +322,18 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 |---|---|
 | ![Paper Folds](docs/level_paper-folds.png) | ![Reactor](docs/level_reactor.png) |
 
-- Built-in maps (32): `maps/index.json`. Downloaded maps land in `user://maps`; a map replaces one with
+- Built-in maps (36): `maps/index.json`. Downloaded maps land in `user://maps`; a map replaces one with
   the same `id` only if its `version` is higher, so bump `version` when you change a map.
 - Maps without ammo / missile pads still work: home and fuel pads then hand out both, unlimited.
 - **Fetch maps** in the menu points at any `index.json` (`{"maps":[{"file":"x.json"}]}`, files relative to it).
   Try it: `cd maps && python3 -m http.server 8000`, then FETCH MAPS with the default URL.
-- `tools/gen_maps.py` carves caves with Shapely and regenerates the built-ins; a future editor only needs
-  to emit the same JSON.
+- `tools/gen_maps.py` carves caves with Shapely and regenerates the built-ins; the in-game level maker
+  emits the same JSON.
+- Maps are untrusted: `App.validate_map` + `scripts/map_limits.gd` cap file size, sizes, counts and numbers.
 
-## Not in the spike yet
+## Not done yet
 
-Real ship models, destructible terrain, lag compensation / client prediction, lobby & matchmaking (needs a relay or
-Steam/EOS/WebRTC for NAT traversal), a map editor, game modes beyond free-for-all.
+- An internet lobby / NAT traversal (needs a service: Steam, EOS or WebRTC with a relay — owner's pick).
+- Rapier physics (`tools/install_rapier.sh` downloads v0.36.0 but has not been run with the game).
+- Crash reports to a server (Sentry's download was blocked here; the game keeps local logs instead).
+- Real ship models and bespoke music once a visual style is chosen; a code licence.
