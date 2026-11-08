@@ -1,5 +1,5 @@
 extends Control
-## Per-viewport HUD: hull / fuel bars, ammo, bombs, scoreboard.
+## Per-viewport HUD: hull / fuel bars, ammo, missiles, supply status, missile-lock warning, scoreboard.
 
 var game: Node
 var ship_name := ""
@@ -12,7 +12,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["JetBrains Mono", "Menlo", "SF Mono", "Consolas", "DejaVu Sans Mono", "monospace"])
-	sf.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	sf.fallbacks = [Ui.font(500)]   # letters a mono font lacks (Hebrew, accents): Fredoka (l10n.gd)
 	font = sf
 
 
@@ -25,36 +25,166 @@ func _draw() -> void:
 	var bg := App.col("hud_bg", Color(0, 0, 0, 0.5))
 	var ship: Node = game.get_ship(ship_name) if ship_name != "" else null
 
+	var ts := Access.hud_scale()   # "Words size" (access.gd): the panels scale from their corner
+	if ship and ship.alive and Access.helper(ship.local_index, "help_aim") and label_idx < game.cameras.size():
+		Access.draw_aim(self, game.cameras[label_idx], Access.trajectory(game, ship, game.BULLET_SPEED), App.ship_color(ship.slot))
 	if ship:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(ts, ts))
 		var x := 14.0
 		var y := 14.0
 		draw_rect(Rect2(x - 6, y - 6, 268, 54), bg)
 		var sc := App.ship_color(ship.slot)
 		draw_rect(Rect2(x, y, 10, 40), sc)
-		draw_string(font, Vector2(x + 18, y + 12), "%s" % ship.pilot.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
-		_bar(Vector2(x + 18, y + 18), "HULL", ship.health / 100.0, hc)
-		_bar(Vector2(x + 18, y + 30), "FUEL", ship.fuel / 100.0, hc)
+		_num_badge(Vector2(x + 5, y + 20), ship.slot, 9.0)   # pilot number: colour is never the only cue
+		draw_string(font, Vector2(x + 18, y + 12), "%s · %s" % [ship.pilot.to_upper(), tr(ArsenalScript.hull(ship.hull)["name"]).to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
+		_bar(Vector2(x + 18, y + 18), tr("HULL"), ship.health / 100.0, hc)
+		_bar(Vector2(x + 18, y + 30), tr("FUEL"), ship.fuel / 100.0, hc)
 		draw_string(font, Vector2(x + 180, y + 12), "K%d D%d" % [ship.kills, ship.deaths], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
-		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
-		draw_string(font, Vector2(x + 180, y + 40), "BOMB " + "●".repeat(ship.bombs) + "·".repeat(3 - ship.bombs), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
-		if ship.landed:
-			draw_string(font, Vector2(size.x / 2 - 40, size.y - 24), "REFUELLING", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
+		var warn := Color(1, 0.3, 0.2)
+		var blink := Access.blink(250)   # gentle flashing: warnings stay on
+		var ammo_c := hc if ship.ammo > 10 or blink else warn
+		draw_string(font, Vector2(x + 180, y + 27), tr("AMMO %02d") % ship.ammo if ship.ammo > 0 else tr("NO AMMO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ammo_c)
+		var mx: int = ship.missiles_max
+		draw_string(font, Vector2(x + 180, y + 40), tr("MSL") + " " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
+		var by := y + 54 + _power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
+		_curse_badge(ship, Vector2(x - 6, by), hc, bg)
+		draw_set_transform(Vector2.ZERO)
+		game.modes.draw_hud(self, ship)     # race / cargo / teams panel, goal arrow, callouts
+		if game.mission:
+			game.mission.draw_hud(self, ship)   # mission goal panel, tutorial prompts
+		if ship.landed and game.level:
+			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:
-			_center("WRECKED", 22, hc)
+			_center(tr("WRECKED"), 22, hc)
+		elif ship.alive:
+			_missile_warning(ship, warn)
 
 	if label_idx == 0:
 		# scoreboard
 		var ships: Array = game.all_ships()
+		draw_set_transform(Vector2(size.x * (1.0 - ts), 0.0), 0.0, Vector2(ts, ts))
 		var y2 := 18.0
 		for s in ships:
-			var t := "%s  %d" % [s.pilot, s.kills]
-			draw_rect(Rect2(size.x - 128, y2 - 9, 8, 8), App.ship_color(s.slot))
+			var t: String = game.modes.score_text(s)   # kills, laps or pods
+			_num_badge(Vector2(size.x - 124, y2 - 4.5), s.slot, 6.5)
 			draw_string(font, Vector2(size.x - 114, y2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
 			y2 += 15
-		draw_string(font, Vector2(14, size.y - 10), "F1-F5 / TAB style: %s   ESC menu" % App.style()["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
+		var goal: String = game.modes.goal_text()
+		if goal != "":
+			draw_string(font, Vector2(size.x - 128, y2 + 2), goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
+		draw_set_transform(Vector2(size.x, size.y) * (1.0 - ts), 0.0, Vector2(ts, ts))
+		var hint := tr("F1-F5 / TAB look: %s   ESC pause") % App.style()["name"]
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, Vector2(size.x - hw - 14, size.y - 10), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
+		draw_set_transform(Vector2.ZERO)
 
+	var b: String = game.banner()
+	if b != "":
+		var big := 72 if b != "GO!" else 56
+		_center_at(tr(b), big, App.col("ui.accent", hc), size.y / 2 - 30)
 	if message != "":
 		_center(message, 18, hc)
+
+
+const ArsenalScript := preload("res://scripts/arsenal.gd")
+const POWER_NAMES := ArsenalScript.SPECIAL_NAMES
+
+func _power_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> float:
+	## the held power-up (with its key), or the one running right now
+	var kind := ""
+	var line := ""
+	var frac := -1.0
+	if ship.shield_t > 0.0:
+		kind = "shield"; line = tr("SHIELD %.1fs") % ship.shield_t; frac = ship.shield_t / ship.SHIELD_TIME
+	elif ship.chute:
+		kind = "parachute"; line = tr("PARACHUTE OPEN")
+	elif ship.power != "":
+		kind = ship.power
+		var key := App.key_name(ship.local_index, App.ACTIONS.find("power")) if ship.local_index >= 0 else "?"
+		line = tr("%s  · press %s") % [tr(POWER_NAMES.get(kind, kind.to_upper())), key]
+		if ship.power_uses > 1:
+			line = tr("%s ×%d  · press %s") % [tr(POWER_NAMES.get(kind, kind.to_upper())), ship.power_uses, key]
+	if kind == "":
+		return 0.0
+	_badge(p, kind, line, frac, hc, bg)
+	return 38.0
+
+
+func _curse_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> void:
+	## a silly mystery-crate effect and how long it still lasts
+	if ship.curse == "" or not ship.alive:
+		return
+	var line := "%s  %.0fs" % [tr(ArsenalScript.CURSE_NAMES.get(ship.curse, ship.curse.to_upper())), ceilf(ship.curse_t)]
+	_badge(p, ship.curse, line, ship.curse_t / ArsenalScript.CURSE_TIME, hc, bg)
+
+
+func _badge(p: Vector2, kind: String, line: String, frac: float, hc: Color, bg: Color) -> void:
+	var col := Look.kind_color(kind)
+	draw_rect(Rect2(p, Vector2(268, 34)), bg)
+	draw_rect(Rect2(p + Vector2(6, 4), Vector2(26, 26)), col.darkened(0.35))
+	draw_texture_rect(Look.icon(kind), Rect2(p + Vector2(8, 6), Vector2(22, 22)), false, Color.WHITE)
+	draw_string(font, p + Vector2(40, 15), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
+	if frac >= 0.0:
+		var r := Rect2(p + Vector2(40, 21), Vector2(214, 6))
+		draw_rect(r, col * Color(1, 1, 1, 0.25))
+		r.size.x *= clampf(frac, 0.0, 1.0)
+		draw_rect(r, col)
+
+
+func _supply_text(ship: Node) -> String:
+	var pad: Dictionary = game.level.pad_under(ship.position, 11.0)
+	if pad.is_empty():
+		return ""
+	var parts := []
+	for svc in pad["services"]:
+		match svc:
+			"fuel": parts.append(tr("REFUEL"))
+			"repair": parts.append(tr("REPAIR"))
+			"ammo": parts.append(tr("REARM %d/%d") % [ship.ammo, ship.ammo_max])
+			"missiles":
+				if pad["stock"] < 0: parts.append(tr("MISSILES"))
+				elif pad["stock"] == 0: parts.append(tr("DEPOT EMPTY"))
+				else: parts.append(tr("MISSILES (%d in depot)") % pad["stock"])
+	return " · ".join(parts)
+
+
+func _missile_warning(ship: Node, warn: Color) -> void:
+	## a missile has a lock on us: flash a warning and point at each one from the screen centre
+	var ms: Array = game.missiles_tracking(ship.name)
+	if ms.is_empty():
+		return
+	if Access.blink(180):
+		_center_at(tr("▲ MISSILE LOCK ▲"), 16, warn, 86.0)
+	var c := size / 2.0
+	var r := minf(size.x, size.y) * 0.5 - 46.0
+	for m in ms:
+		var to: Vector2 = m.position - ship.position
+		var dir := to.normalized()
+		var near := clampf(1.0 - to.length() / 900.0, 0.15, 1.0)
+		var tip := c + dir * r
+		var side := dir.orthogonal() * 9.0
+		var col := Color(warn, 0.45 + 0.55 * near)
+		draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side, tip - side]), col)
+		draw_string(font, tip - dir * 18.0 - Vector2(10, -4), "%d" % int(to.length() / 10.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+
+
+func _num_badge(c: Vector2, slot: int, r: float) -> void:
+	## a round badge in the pilot's colour with their number on it
+	var col := App.ship_color(slot)
+	draw_circle(c, r + 1.0, Color(0, 0, 0, 0.6))
+	draw_circle(c, r, col)
+	var fs := int(r * 1.5)
+	var t := str(slot + 1)
+	var w := Ui.font(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(Ui.font(700), c + Vector2(-w / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Access.number_color(col))
+
+
+func _center_at(t: String, sz: int, c: Color, y: float) -> void:
+	if t == "":
+		return
+	sz = roundi(sz * Access.hud_scale())
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	draw_string(font, Vector2((size.x - w) / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
 
 
 func _bar(p: Vector2, label: String, v: float, c: Color) -> void:
@@ -67,5 +197,6 @@ func _bar(p: Vector2, label: String, v: float, c: Color) -> void:
 
 
 func _center(t: String, sz: int, c: Color) -> void:
+	sz = roundi(sz * Access.hud_scale())
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	draw_string(font, Vector2((size.x - w) / 2, size.y / 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)

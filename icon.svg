@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Cavern app icon: a little ship thrusting up inside a cave arch, above a landing pad.
+       Big, simple shapes so it still reads at 16 px. Original art. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1f5c"/>
+      <stop offset="1" stop-color="#0d0b24"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a68c4"/>
+      <stop offset="1" stop-color="#3b2f73"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#ff9f1c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5ef2ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#5ef2ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#sky)"/>
+  <!-- cave: rock all around, an arch-shaped hole in the middle -->
+  <path fill="url(#rock)" fill-rule="evenodd"
+        d="M60 8 H196 A52 52 0 0 1 248 60 V196 A52 52 0 0 1 196 248 H60 A52 52 0 0 1 8 196 V60 A52 52 0 0 1 60 8 Z
+           M44 214 V128 C44 72 82 40 128 40 C174 40 212 72 212 128 V214 Z"/>
+  <!-- light rim along the arch -->
+  <path d="M44 214 V128 C44 72 82 40 128 40 C174 40 212 72 212 128 V214" fill="none"
+        stroke="#b9a8ff" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <!-- landing pad -->
+  <ellipse cx="128" cy="204" rx="70" ry="22" fill="url(#glow)"/>
+  <rect x="84" y="198" width="88" height="14" rx="7" fill="#5ef2ff"/>
+  <!-- thrust flame -->
+  <path d="M108 154 Q128 200 148 154 Z" fill="#ff5a36"/>
+  <path d="M117 154 Q128 182 139 154 Z" fill="#ffe08a"/>
+  <!-- ship: a chunky arrow pointing up -->
+  <path d="M128 60 L176 162 L128 144 L80 162 Z" fill="url(#hull)" stroke="#2a1600" stroke-width="4"
+        stroke-linejoin="round"/>
+  <circle cx="128" cy="114" r="10" fill="#2a1f5c"/>
+</svg>

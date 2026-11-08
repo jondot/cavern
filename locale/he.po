@@ -1,0 +1,2482 @@
+# Cavern in Hebrew. Translations by the Cavern authors; edit freely (Poedit, Weblate...).
+# Merged with the template by tools/gen_pot.py.
+msgid ""
+msgstr ""
+"Project-Id-Version: Cavern\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:300 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
+msgid "Normal"
+msgstr "רגיל"
+
+#: scripts/access.gd:34 scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/editor.gd:62
+msgid "Big"
+msgstr "גדול"
+
+#: scripts/access.gd:34
+msgid "Huge"
+msgstr "ענק"
+
+#: scripts/access.gd:38
+msgid "Stay level"
+msgstr "תמיד ישר"
+
+#: scripts/access.gd:38
+msgid "Your ship turns upright by itself"
+msgstr "החללית מתיישרת לבד"
+
+#: scripts/access.gd:39
+msgid "Soft landings"
+msgstr "נחיתות רכות"
+
+#: scripts/access.gd:39
+msgid "Bumps and landings hurt much less"
+msgstr "מכות ונחיתות כואבות הרבה פחות"
+
+#: scripts/access.gd:40
+msgid "Endless fuel"
+msgstr "דלק בלי סוף"
+
+#: scripts/access.gd:40
+msgid "The tank never runs dry"
+msgstr "המכל אף פעם לא מתרוקן"
+
+#: scripts/access.gd:41
+msgid "Aim line"
+msgstr "קו כיוון"
+
+#: scripts/access.gd:41
+msgid "Dots show where your shots will fly"
+msgstr "נקודות מראות לאן היריות יעופו"
+
+#: scripts/access.gd:42
+msgid "Tap to thrust"
+msgstr "לחיצה לדחף"
+
+#: scripts/access.gd:42
+msgid "Tap thrust to start, tap again to stop"
+msgstr "לוחצים פעם על דחף כדי להתחיל, ועוד פעם כדי לעצור"
+
+#: scripts/access_menu.gd:8
+msgid "Helpers"
+msgstr "עוזרים"
+
+#: scripts/access_menu.gd:10
+msgid "Make the game just right for you. Turn on anything you like, any time!"
+msgstr "תתאימו את המשחק בדיוק בשבילכם. תדליקו מה שתרצו, מתי שתרצו!"
+
+#: scripts/access_menu.gd:12
+msgid "Words size"
+msgstr "גודל המילים"
+
+#: scripts/access_menu.gd:14
+msgid "Pilot colours"
+msgstr "צבעי טייסים"
+
+#: scripts/access_menu.gd:14
+msgid "Easy to tell apart"
+msgstr "קל להבדיל"
+
+#: scripts/access_menu.gd:16
+msgid "Flashing"
+msgstr "הבהובים"
+
+#: scripts/access_menu.gd:16
+msgid "Gentle"
+msgstr "עדין"
+
+#: scripts/access_menu.gd:19
+msgid "Game speed"
+msgstr "מהירות המשחק"
+
+#: scripts/access_menu.gd:19
+msgid "A bit slower"
+msgstr "קצת יותר לאט"
+
+#: scripts/access_menu.gd:19
+msgid "Slow"
+msgstr "לאט"
+
+#: scripts/access_menu.gd:23
+msgid "Flying helpers: who gets them?"
+msgstr "עוזרי טיסה: למי?"
+
+#: scripts/access_menu.gd:42
+#, c-format
+msgid "Pilot %d"
+msgstr "טייס %d"
+
+#: scripts/access_menu.gd:46
+msgid "Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work."
+msgstr "במשחקים ברשת, תמיד ישר, נחיתות רכות, דלק בלי סוף ומהירות המשחק נחים, כדי שכולם יטוסו אותו דבר. השאר ממשיכים לעבוד."
+
+#: scripts/access_menu.gd:48 scripts/credits.gd:29 scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363 scripts/menu.gd:246 scripts/menu.gd:393 scripts/menu.gd:465 scripts/menu.gd:515 scripts/mission_menu.gd:34 scripts/mode_menu.gd:91 scripts/mode_menu.gd:108
+msgid "‹  BACK"
+msgstr "‹  חזרה"
+
+#: scripts/arsenal.gd:30
+msgid "MINES"
+msgstr "מוקשים"
+
+#: scripts/arsenal.gd:30
+msgid "SPREAD SHOT"
+msgstr "ירייה מפוזרת"
+
+#: scripts/arsenal.gd:30
+msgid "LASER"
+msgstr "לייזר"
+
+#: scripts/arsenal.gd:30
+msgid "BOUNCY BOMB"
+msgstr "פצצה קופצת"
+
+#: scripts/arsenal.gd:31
+msgid "PARACHUTE"
+msgstr "מצנח"
+
+#: scripts/arsenal.gd:31
+msgid "SHIELD"
+msgstr "מגן"
+
+#: scripts/arsenal.gd:37
+msgid "BACKWARDS STEERING"
+msgstr "היגוי הפוך"
+
+#: scripts/arsenal.gd:37
+msgid "HEAVY SHIP"
+msgstr "חללית כבדה"
+
+#: scripts/arsenal.gd:37
+msgid "FLOATY"
+msgstr "מרחפת"
+
+#: scripts/arsenal.gd:37
+msgid "HICCUP ENGINE"
+msgstr "מנוע עם שיהוקים"
+
+#: scripts/arsenal.gd:53
+msgid "Dart"
+msgstr "חץ"
+
+#: scripts/arsenal.gd:53
+msgid "fast & light"
+msgstr "מהירה וקלה"
+
+#: scripts/arsenal.gd:57
+msgid "Classic"
+msgstr "קלאסית"
+
+#: scripts/arsenal.gd:57
+msgid "a bit of everything"
+msgstr "קצת מהכול"
+
+#: scripts/arsenal.gd:61
+msgid "Tank"
+msgstr "טנק"
+
+#: scripts/arsenal.gd:61
+msgid "tough & slow"
+msgstr "חזקה ואיטית"
+
+#: scripts/cave_doc.gd:45
+msgid "Pad"
+msgstr "מנחת"
+
+#: scripts/cave_doc.gd:47
+msgid "Home"
+msgstr "בית"
+
+#: scripts/cave_doc.gd:47
+msgid "Fuel & fix"
+msgstr "דלק ותיקון"
+
+#: scripts/cave_doc.gd:47 scripts/cave_doc.gd:59
+msgid "Bullets"
+msgstr "כדורים"
+
+#: scripts/cave_doc.gd:47 scripts/cave_doc.gd:53 scripts/mode_menu.gd:25
+msgid "Missiles"
+msgstr "טילים"
+
+#: scripts/cave_doc.gd:51
+msgid "Pilot"
+msgstr "טייס"
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79
+msgid "Size"
+msgstr "גודל"
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/editor.gd:62
+msgid "Small"
+msgstr "קטן"
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/cave_doc.gd:92 scripts/editor.gd:62
+msgid "Medium"
+msgstr "בינוני"
+
+#: scripts/cave_doc.gd:57
+msgid "Crate"
+msgstr "ארגז"
+
+#: scripts/cave_doc.gd:59
+msgid "Parachute"
+msgstr "מצנח"
+
+#: scripts/cave_doc.gd:59
+msgid "Shield"
+msgstr "מגן"
+
+#: scripts/cave_doc.gd:59 scripts/menu.gd:17
+msgid "Missile"
+msgstr "טיל"
+
+#: scripts/cave_doc.gd:60
+msgid "Mines"
+msgstr "מוקשים"
+
+#: scripts/cave_doc.gd:60
+msgid "Spread shot"
+msgstr "ירייה מפוזרת"
+
+#: scripts/cave_doc.gd:60
+msgid "Laser"
+msgstr "לייזר"
+
+#: scripts/cave_doc.gd:60
+msgid "Bouncy bomb"
+msgstr "פצצה קופצת"
+
+#: scripts/cave_doc.gd:60
+msgid "Mystery ?"
+msgstr "הפתעה ?"
+
+#: scripts/cave_doc.gd:65
+msgid "Comes back"
+msgstr "חוזר"
+
+#: scripts/cave_doc.gd:73
+msgid "Cargo pod"
+msgstr "קפסולת מטען"
+
+#: scripts/cave_doc.gd:74
+msgid "Pod"
+msgstr "קפסולה"
+
+#: scripts/cave_doc.gd:77
+msgid "Race ring"
+msgstr "טבעת מרוץ"
+
+#: scripts/cave_doc.gd:78
+msgid "Ring"
+msgstr "טבעת"
+
+#: scripts/cave_doc.gd:82
+msgid "Area"
+msgstr "אזור"
+
+#: scripts/cave_doc.gd:83
+msgid "Water"
+msgstr "מים"
+
+#: scripts/cave_doc.gd:83
+msgid "Wind"
+msgstr "רוח"
+
+#: scripts/cave_doc.gd:83
+msgid "Lava"
+msgstr "לבה"
+
+#: scripts/cave_doc.gd:85
+msgid "It pushes"
+msgstr "דוחף"
+
+#: scripts/cave_doc.gd:85 scripts/editor.gd:308
+msgid "No"
+msgstr "לא"
+
+#: scripts/cave_doc.gd:86
+msgid "How hard"
+msgstr "כמה חזק"
+
+#: scripts/cave_doc.gd:86
+msgid "Gently"
+msgstr "בעדינות"
+
+#: scripts/cave_doc.gd:86 scripts/menu.gd:300
+msgid "Hard"
+msgstr "חזק"
+
+#: scripts/cave_doc.gd:86
+msgid "Wild"
+msgstr "פראי"
+
+#: scripts/cave_doc.gd:90 scripts/cave_doc.gd:91
+msgid "Turret"
+msgstr "צריח"
+
+#: scripts/cave_doc.gd:92
+msgid "Sees"
+msgstr "רואה"
+
+#: scripts/cave_doc.gd:92
+msgid "Near"
+msgstr "קרוב"
+
+#: scripts/cave_doc.gd:92
+msgid "Far"
+msgstr "רחוק"
+
+#: scripts/cave_doc.gd:95
+msgid "Gate"
+msgstr "שער"
+
+#: scripts/cave_doc.gd:96
+msgid "Gate + switch"
+msgstr "שער + מתג"
+
+#: scripts/cave_doc.gd:97
+msgid "Stays open"
+msgstr "נשאר פתוח"
+
+#: scripts/cave_doc.gd:123
+msgid "My cave"
+msgstr "המערה שלי"
+
+#: scripts/cave_doc.gd:647
+#, c-format
+msgid "home pad %d"
+msgstr "מנחת בית %d"
+
+#: scripts/cave_doc.gd:647
+#, c-format
+msgid "%s pad"
+msgstr "מנחת %s"
+
+#: scripts/cave_doc.gd:648
+#, c-format
+msgid "%s crate"
+msgstr "ארגז %s"
+
+#: scripts/cave_doc.gd:649
+msgid "cargo pod"
+msgstr "קפסולת מטען"
+
+#: scripts/cave_doc.gd:650
+#, c-format
+msgid "race ring %d"
+msgstr "טבעת מרוץ %d"
+
+#: scripts/cave_doc.gd:651
+#, c-format
+msgid "%s area"
+msgstr "אזור %s"
+
+#: scripts/cave_doc.gd:652
+#, c-format
+msgid "turret %d"
+msgstr "צריח %d"
+
+#: scripts/cave_doc.gd:653
+#, c-format
+msgid "gate %d"
+msgstr "שער %d"
+
+#: scripts/cave_doc.gd:949
+msgid "Put down a home pad for Player 1"
+msgstr "שימו מנחת בית לשחקן 1"
+
+#: scripts/cave_doc.gd:949
+msgid "Put down a home pad for Player 1 (use the Pad tool)"
+msgstr "שימו מנחת בית לשחקן 1 (עם כלי המנחת)"
+
+#: scripts/cave_doc.gd:953
+#, c-format
+msgid "Player %d has no home pad"
+msgstr "לשחקן %d אין מנחת בית"
+
+#: scripts/cave_doc.gd:955
+msgid "Only Player 1 has a home. Add one for Player 2 so a friend can play!"
+msgstr "רק לשחקן 1 יש בית. תוסיפו אחד לשחקן 2, וחבר יוכל לשחק גם!"
+
+#: scripts/cave_doc.gd:961 scripts/editor.gd:753
+#, c-format
+msgid "This %s"
+msgstr "הפריט „%s“"
+
+#: scripts/cave_doc.gd:965
+#, c-format
+msgid "%s is squashed in: no room to fly away"
+msgstr "%s תקוע: אין מקום לעוף משם"
+
+#: scripts/cave_doc.gd:967
+#, c-format
+msgid "%s can't be reached"
+msgstr "אי אפשר להגיע אל %s"
+
+#: scripts/cave_doc.gd:970
+#, c-format
+msgid "%s has no ground under it"
+msgstr "אין אדמה מתחת ל%s"
+
+#: scripts/cave_doc.gd:973
+#, c-format
+msgid "%s needs flat ground under it"
+msgstr "%s צריך אדמה ישרה מתחת"
+
+#: scripts/cave_doc.gd:975
+#, c-format
+msgid "%s is stuck in the rock"
+msgstr "%s תקוע בתוך הסלע"
+
+#: scripts/cave_doc.gd:979
+#, c-format
+msgid "%s is too close to the lava"
+msgstr "%s קרוב מדי ללבה"
+
+#: scripts/cave_doc.gd:984
+#, c-format
+msgid "%s is inside the rock"
+msgstr "%s בתוך הסלע"
+
+#: scripts/cave_doc.gd:986
+#, c-format
+msgid "%s is where no ship can fly"
+msgstr "%s במקום שאף חללית לא יכולה לעוף בו"
+
+#: scripts/cave_doc.gd:990
+#, c-format
+msgid "%s needs rock behind it"
+msgstr "%s צריך סלע מאחור"
+
+#: scripts/cave_doc.gd:992
+#, c-format
+msgid "%s is looking into the rock"
+msgstr "%s מסתכל לתוך הסלע"
+
+#: scripts/cave_doc.gd:997
+#, c-format
+msgid "%s has a gap at its end: push the end into the rock"
+msgstr "יש רווח בקצה של %s: תדחפו את הקצה לתוך הסלע"
+
+#: scripts/cave_doc.gd:1000
+#, c-format
+msgid "%s's switch is inside the rock"
+msgstr "המתג של %s בתוך הסלע"
+
+#: scripts/cave_doc.gd:1002
+#, c-format
+msgid "Nobody can shoot %s's switch: put it where ships can see it"
+msgstr "אף אחד לא יכול לירות על המתג של %s: שימו אותו איפה שחלליות רואות אותו"
+
+#: scripts/cave_doc.gd:1005
+#, c-format
+msgid "A race needs 3 or more race rings. Add %d more!"
+msgid_plural "A race needs 3 or more race rings. Add %d more!"
+msgstr[0] "מרוץ צריך 3 טבעות או יותר. תוסיפו עוד %d!"
+msgstr[1] "מרוץ צריך 3 טבעות או יותר. תוסיפו עוד %d!"
+
+#: scripts/cave_doc.gd:1050
+msgid "No ship can get into the orange air. Tap Fix to fill it with rock."
+msgstr "אף חללית לא יכולה להגיע לאוויר הכתום. לחצו על „תתקן בשבילי“ כדי למלא אותו בסלע."
+
+#: scripts/cave_doc.gd:1052
+msgid "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"
+msgstr "טיפ: תחפרו לולאה (מנהרה מסביב לסלע) כדי שהטייסים יוכלו לרדוף אחד אחרי השני"
+
+#: scripts/credits.gd:11
+msgid "Music"
+msgstr "מוזיקה"
+
+#: scripts/credits.gd:11
+msgid "Sounds"
+msgstr "צלילים"
+
+#: scripts/credits.gd:15
+msgid "Thank you!"
+msgstr "תודה!"
+
+#: scripts/credits.gd:56
+msgid ""
+"Made by jondot.\n"
+"Thanks for flying!"
+msgstr ""
+"נוצר על ידי jondot.\n"
+"תודה שטסתם!"
+
+#: scripts/credits.gd:63
+msgid "Letters"
+msgstr "אותיות"
+
+#: scripts/credits.gd:64
+msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
+msgstr "הגופן Fredoka, מאת Fredoka Project Authors. חופשי לשיתוף לפי SIL Open Font License 1.1."
+
+#: scripts/credits.gd:67
+msgid "Game engine"
+msgstr "מנוע המשחק"
+
+#: scripts/credits.gd:68
+msgid "Made with the Godot Engine (godotengine.org)."
+msgstr "נבנה עם Godot Engine (godotengine.org)."
+
+#: scripts/credits.gd:71
+msgid "Parts inside the engine"
+msgstr "החלקים שבתוך המנוע"
+
+#: scripts/credits.gd:72
+msgid "Godot is built from many free pieces. Here is who made them and their licences."
+msgstr "Godot בנוי מהרבה חלקים חופשיים. הנה מי שבנה אותם, והרישיונות שלהם."
+
+#: scripts/editor.gd:58
+msgid "Moon"
+msgstr "ירח"
+
+#: scripts/editor.gd:58
+msgid "Light"
+msgstr "קלה"
+
+#: scripts/editor.gd:58
+msgid "Heavy"
+msgstr "כבדה"
+
+#: scripts/editor.gd:60
+msgid "Slippy"
+msgstr "חלקלק"
+
+#: scripts/editor.gd:60 scripts/mode_menu.gd:23
+msgid "Thick"
+msgstr "סמיך"
+
+#: scripts/editor.gd:125
+msgid "◯  Dig"
+msgstr "◯  לחפור"
+
+#: scripts/editor.gd:125
+msgid "●  Fill"
+msgstr "●  למלא"
+
+#: scripts/editor.gd:129
+msgid "✥  Move"
+msgstr "✥  להזיז"
+
+#: scripts/editor.gd:130
+msgid "✕  Delete"
+msgstr "✕  למחוק"
+
+#: scripts/editor.gd:174
+msgid "✚  NEW"
+msgstr "✚  חדש"
+
+#: scripts/editor.gd:175 scripts/editor.gd:1338
+msgid "Make a level"
+msgstr "בונים שלב"
+
+#: scripts/editor.gd:182
+msgid "✔  CHECK"
+msgstr "✔  בדיקה"
+
+#: scripts/editor.gd:183
+msgid "▶  TEST FLY"
+msgstr "▶  טיסת ניסיון"
+
+#: scripts/editor.gd:184 scripts/editor.gd:1281
+msgid "⬇  SAVE"
+msgstr "⬇  שמירה"
+
+#: scripts/editor.gd:185
+msgid "✉  SHARE"
+msgstr "✉  שיתוף"
+
+#: scripts/editor.gd:204
+msgid "Tools"
+msgstr "כלים"
+
+#: scripts/editor.gd:218
+msgid "Brush"
+msgstr "מברשת"
+
+#: scripts/editor.gd:222
+msgid "↶ Undo"
+msgstr "↶ ביטול"
+
+#: scripts/editor.gd:223
+msgid "↷ Redo"
+msgstr "↷ שוב"
+
+#: scripts/editor.gd:227
+msgid "#  Grid"
+msgstr "#  רשת"
+
+#: scripts/editor.gd:279
+msgid "Name"
+msgstr "שם"
+
+#: scripts/editor.gd:289
+msgid "Checklist"
+msgstr "רשימת בדיקה"
+
+#: scripts/editor.gd:294
+msgid "About the level"
+msgstr "על השלב"
+
+#: scripts/editor.gd:295 scripts/menu.gd:458
+msgid "World look"
+msgstr "מראה העולם"
+
+#: scripts/editor.gd:301 scripts/mode_menu.gd:22
+msgid "Gravity"
+msgstr "כוח משיכה"
+
+#: scripts/editor.gd:304 scripts/mode_menu.gd:23
+msgid "Air"
+msgstr "אוויר"
+
+#: scripts/editor.gd:307
+msgid "Can blasts break the rock?"
+msgstr "פיצוצים יכולים לשבור את הסלע?"
+
+#: scripts/editor.gd:308
+msgid "Yes"
+msgstr "כן"
+
+#: scripts/editor.gd:310
+msgid "What's special about it?"
+msgstr "מה מיוחד בו?"
+
+#: scripts/editor.gd:313
+msgid "e.g. A long tunnel race"
+msgstr "למשל: מרוץ ארוך במנהרה"
+
+#: scripts/editor.gd:425
+msgid "Nothing to undo"
+msgstr "אין מה לבטל"
+
+#: scripts/editor.gd:434
+msgid "Nothing to redo"
+msgstr "אין מה להחזיר"
+
+#: scripts/editor.gd:500
+msgid "Drag to dig out air. Right-click fills rock back in. [ ] = brush size"
+msgstr "גוררים כדי לחפור אוויר. לחיצה ימנית ממלאת סלע. [ ] = גודל המברשת"
+
+#: scripts/editor.gd:501
+msgid "Click and drag to add rock. Right-click digs."
+msgstr "לוחצים וגוררים כדי להוסיף סלע. לחיצה ימנית חופרת."
+
+#: scripts/editor.gd:502
+msgid "Drag anything to move it (gate ends, switches and area corners too). Drag empty space to look around."
+msgstr "גוררים כל דבר כדי להזיז אותו (גם קצוות שער, מתגים ופינות אזור). גוררים במקום ריק כדי להסתכל מסביב."
+
+#: scripts/editor.gd:503
+msgid "Click a thing to take it away."
+msgstr "לוחצים על פריט כדי להוריד אותו."
+
+#: scripts/editor.gd:504
+msgid "Click a floor to put the cargo pod there (only one). Pilots carry it home."
+msgstr "לוחצים על רצפה כדי לשים שם את קפסולת המטען (רק אחת). הטייסים לוקחים אותה הביתה."
+
+#: scripts/editor.gd:505
+msgid "Click in the air to add the next race ring. 3 or more make a race! Right-click takes one away."
+msgstr "לוחצים באוויר כדי להוסיף את טבעת המרוץ הבאה. 3 או יותר, ויש מרוץ! לחיצה ימנית מורידה אחת."
+
+#: scripts/editor.gd:506
+#, c-format
+msgid "Drag a box to fill it with %s (click the tool again to change). Drag its corner to resize."
+msgstr "גוררים ריבוע וממלאים אותו ב%s (לוחצים שוב על הכלי כדי להחליף). גוררים את הפינה כדי לשנות גודל."
+
+#: scripts/editor.gd:507
+msgid "Click next to a wall: the turret sticks to it and looks out."
+msgstr "לוחצים ליד קיר: הצריח נדבק אליו ומסתכל החוצה."
+
+#: scripts/editor.gd:508
+msgid "Drag from wall to wall for the gate, then click where its switch goes. Shoot the switch to open it!"
+msgstr "גוררים מקיר לקיר בשביל השער, ואז לוחצים איפה שהמתג שלו יהיה. יורים על המתג כדי לפתוח!"
+
+#: scripts/editor.gd:509
+#, c-format
+msgid "Click to put down a %s (click the tool again to change it). Right-click takes it away."
+msgstr "לוחצים כדי לשים: %s (לוחצים שוב על הכלי כדי להחליף). לחיצה ימנית מורידה."
+
+#: scripts/editor.gd:511
+msgid "Now click where the gate's switch goes (a ship must be able to shoot it)."
+msgstr "עכשיו לוחצים איפה שהמתג של השער יהיה (חללית צריכה להצליח לפגוע בו)."
+
+#: scripts/editor.gd:512
+msgid "   •   Wheel: zoom   •   Middle drag: look around"
+msgstr "   •   גלגלת: זום   •   גרירה בכפתור האמצעי: להסתכל מסביב"
+
+#: scripts/editor.gd:514
+msgid "Stick: move   A: use   B: opposite   LB/RB: tool   Y: change   X: undo   Triggers: zoom   Start: menus"
+msgstr "סטיק: לזוז   A: להשתמש   B: ההפך   LB/RB: כלי   Y: להחליף   X: ביטול   הדקים: זום   Start: תפריטים"
+
+#: scripts/editor.gd:515
+msgid "Keys: 1-6 tools, Ctrl+Z undo, Ctrl+Y redo, G grid, Ctrl+S save. Gamepad: left stick = cursor, A = use, B = opposite, LB/RB = tool, Y = change kind, X = undo, right stick = look, triggers = zoom, Start = menus"
+msgstr "מקשים: 1-6 כלים, Ctrl+Z ביטול, Ctrl+Y שוב, G רשת, Ctrl+S שמירה. שלט: סטיק שמאלי = סמן, A = להשתמש, B = ההפך, LB/RB = כלי, Y = להחליף סוג, X = ביטול, סטיק ימני = להסתכל, הדקים = זום, Start = תפריטים"
+
+#: scripts/editor.gd:722
+msgid "Pilots pick it up and fly it to their home pad."
+msgstr "הטייסים מרימים אותה ומביאים אותה למנחת הבית שלהם."
+
+#: scripts/editor.gd:723
+msgid "It sticks to the nearest wall and shoots at everyone it sees."
+msgstr "הוא נדבק לקיר הכי קרוב ויורה על כל מי שהוא רואה."
+
+#: scripts/editor.gd:724
+msgid "Drag its ends into the rock, and the round switch to where a ship can shoot it."
+msgstr "תדחפו את הקצוות שלו לתוך הסלע, ואת המתג העגול למקום שחללית יכולה לפגוע בו."
+
+#: scripts/editor.gd:725
+msgid "Drag the box to move it, its bottom-right corner to resize it."
+msgstr "גוררים את הריבוע כדי להזיז אותו, ואת הפינה הימנית התחתונה כדי לשנות גודל."
+
+#: scripts/editor.gd:738
+msgid "Tap a thing to change it."
+msgstr "נוגעים בפריט כדי לשנות אותו."
+
+#: scripts/editor.gd:741
+msgid "Click in the cave to put one down."
+msgstr "לוחצים במערה כדי לשים אחד."
+
+#: scripts/editor.gd:743
+#, c-format
+msgid "Next %s will be:"
+msgstr "הפריט הבא (%s) יהיה:"
+
+#: scripts/editor.gd:772
+#, c-format
+msgid "Ring %d of %d in the race"
+msgstr "טבעת %d מתוך %d במרוץ"
+
+#: scripts/editor.gd:774
+msgid "◀  Sooner"
+msgstr "◀  מוקדם יותר"
+
+#: scripts/editor.gd:775
+msgid "Later  ▶"
+msgstr "מאוחר יותר  ▶"
+
+#: scripts/editor.gd:777
+msgid "✕  Take it away"
+msgstr "✕  להוריד"
+
+#: scripts/editor.gd:932
+msgid "Looks great! Ready to fly."
+msgstr "נראה מעולה! מוכן לטיסה."
+
+#: scripts/editor.gd:932
+msgid "Can be played, with some tips."
+msgstr "אפשר לשחק, עם כמה טיפים."
+
+#: scripts/editor.gd:932
+msgid "Something needs fixing first."
+msgstr "צריך לתקן משהו קודם."
+
+#: scripts/editor.gd:947
+msgid "✔  Ready to fly!"
+msgstr "✔  מוכן לטיסה!"
+
+#: scripts/editor.gd:961
+msgid "✚  Fix it for me"
+msgstr "✚  תתקן בשבילי"
+
+#: scripts/editor.gd:1223
+msgid "Wait a moment!"
+msgstr "רגע אחד!"
+
+#: scripts/editor.gd:1223
+msgid "Pilots might get stuck in this level:"
+msgstr "טייסים עלולים להיתקע בשלב הזה:"
+
+#: scripts/editor.gd:1224
+msgid "✔  FIX IT FIRST"
+msgstr "✔  קודם לתקן"
+
+#: scripts/editor.gd:1225
+msgid "⬇  SAVE ANYWAY"
+msgstr "⬇  לשמור בכל זאת"
+
+#: scripts/editor.gd:1232
+msgid "Oops, that level could not be saved"
+msgstr "אופס, אי אפשר היה לשמור את השלב"
+
+#: scripts/editor.gd:1239
+msgid "Oops, could not write the file"
+msgstr "אופס, אי אפשר היה לכתוב את הקובץ"
+
+#: scripts/editor.gd:1246
+#, c-format
+msgid "Saved! \"%s\" is now in the level list."
+msgstr "נשמר! „%s“ נמצא עכשיו ברשימת השלבים."
+
+#: scripts/editor.gd:1254
+msgid "Share your level"
+msgstr "שתפו את השלב שלכם"
+
+#: scripts/editor.gd:1254
+#, c-format
+msgid ""
+"Your level is saved here:\n"
+"%s\n"
+"\n"
+"We copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server)."
+msgstr ""
+"השלב שלכם שמור כאן:\n"
+"%s\n"
+"\n"
+"גם העתקנו אותו, אז אפשר להדביק אותו בהודעה לחבר. הוא שם אותו בתיקיית המפות שלו (או בשרת שלבים)."
+
+#: scripts/editor.gd:1255
+msgid "✔  OK"
+msgstr "✔  אישור"
+
+#: scripts/editor.gd:1260
+msgid "No pads yet"
+msgstr "עוד אין מנחתים"
+
+#: scripts/editor.gd:1260
+msgid "Use the Pad tool to put down a home pad, so your ship has somewhere to start."
+msgstr "עם כלי המנחת שימו מנחת בית, כדי שלחללית יהיה מאיפה להתחיל."
+
+#: scripts/editor.gd:1271
+msgid "Oops, that level can't be flown"
+msgstr "אופס, אי אפשר לטוס בשלב הזה"
+
+#: scripts/editor.gd:1280
+msgid "Leave the editor?"
+msgstr "לצאת מהעורך?"
+
+#: scripts/editor.gd:1280
+msgid "Your level isn't saved yet. (It stays here until you quit the game.)"
+msgstr "השלב שלכם עוד לא שמור. (הוא נשאר כאן עד שיוצאים מהמשחק.)"
+
+#: scripts/editor.gd:1282
+msgid "‹  LEAVE"
+msgstr "‹  לצאת"
+
+#: scripts/editor.gd:1283
+msgid "✎  KEEP MAKING"
+msgstr "✎  להמשיך לבנות"
+
+#: scripts/editor.gd:1339
+msgid "Dig a cave, put down pads and crates, then fly it!"
+msgstr "תחפרו מערה, שימו מנחתים וארגזים, ואז צאו לטיסה!"
+
+#: scripts/editor.gd:1347
+msgid "▢  EMPTY BOX"
+msgstr "▢  קופסה ריקה"
+
+#: scripts/editor.gd:1347
+msgid "A big empty room to start from"
+msgstr "חדר גדול וריק להתחלה"
+
+#: scripts/editor.gd:1348
+msgid "■  SOLID ROCK"
+msgstr "■  סלע מלא"
+
+#: scripts/editor.gd:1348
+msgid "Dig every tunnel yourself"
+msgstr "תחפרו כל מנהרה בעצמכם"
+
+#: scripts/editor.gd:1350
+msgid "Size  "
+msgstr "גודל  "
+
+#: scripts/editor.gd:1357
+#, c-format
+msgid "Back to \"%s\""
+msgstr "חזרה אל „%s“"
+
+#: scripts/editor.gd:1357
+msgid "✎  KEEP GOING"
+msgstr "✎  להמשיך"
+
+#: scripts/editor.gd:1358 scripts/editor.gd:1363
+msgid "To the main menu"
+msgstr "לתפריט הראשי"
+
+#: scripts/editor.gd:1364
+msgid "…or start from a level (✎ = one you made, you change it; the others are copied)"
+msgstr "…או תתחילו משלב (✎ = שלב שלכם, משנים אותו; את האחרים מעתיקים)"
+
+#: scripts/editor.gd:1412
+msgid "Dig with the left mouse button. Have fun!"
+msgstr "חופרים עם הכפתור השמאלי של העכבר. תהנו!"
+
+#: scripts/editor.gd:1418
+msgid "That level couldn't be opened"
+msgstr "אי אפשר היה לפתוח את השלב"
+
+#: scripts/editor.gd:1426
+#, c-format
+msgid "My %s"
+msgstr "%s שלי"
+
+#: scripts/editor.gd:1432
+#, c-format
+msgid "Changing \"%s\""
+msgstr "משנים את „%s“"
+
+#: scripts/editor.gd:1432
+#, c-format
+msgid "Copied \"%s\". Make it your own!"
+msgstr "„%s“ הועתק. תעשו אותו שלכם!"
+
+#: scripts/game.gd:136
+#, c-format
+msgid "Could not host on port %s (%s)"
+msgstr "אי אפשר לארח בפורט %s (%s)"
+
+#: scripts/game.gd:147
+#, c-format
+msgid "HOSTING :%s — waiting for pilots"
+msgstr "מארחים :%s — מחכים לטייסים"
+
+#: scripts/game.gd:152
+#, c-format
+msgid "Could not connect (%s)"
+msgstr "אי אפשר להתחבר (%s)"
+
+#: scripts/game.gd:156
+msgid "Connection failed"
+msgstr "החיבור נכשל"
+
+#: scripts/game.gd:158
+msgid "Host left"
+msgstr "המארח יצא"
+
+#: scripts/game.gd:161
+#, c-format
+msgid "CONNECTING to %s:%s"
+msgstr "מתחברים אל %s:%s"
+
+#: scripts/game.gd:354
+#, c-format
+msgid "%s  —  ESC for menu"
+msgstr "%s  —  ESC לתפריט"
+
+#: scripts/game.gd:371
+msgid "Map failed validation"
+msgstr "המפה לא עברה בדיקה"
+
+#: scripts/game.gd:773
+#, c-format
+msgid "%s joined"
+msgstr "%s הצטרף"
+
+#: scripts/game.gd:788
+msgid "CONNECTED — receiving map"
+msgstr "מחוברים — המפה בדרך"
+
+#: scripts/game.gd:795
+msgid "The host's map is too big"
+msgstr "המפה של המארח גדולה מדי"
+
+#: scripts/game.gd:934
+msgid "GO!"
+msgstr "יוצאים!"
+
+#: scripts/game.gd:964
+msgid "PAUSED"
+msgstr "הפסקה"
+
+#: scripts/game.gd:964
+msgid "MENU — the match keeps running"
+msgstr "תפריט — המשחק ממשיך"
+
+#: scripts/game.gd:965
+msgid "▶  RESUME"
+msgstr "▶  להמשיך"
+
+#: scripts/game.gd:966
+msgid "↺  RESTART MATCH"
+msgstr "↺  להתחיל מחדש"
+
+#: scripts/game.gd:971 scripts/game.gd:987
+msgid "✎  BACK TO THE EDITOR"
+msgstr "✎  חזרה לעורך"
+
+#: scripts/game.gd:972
+msgid "✕  QUIT TO MENU"
+msgstr "✕  יציאה לתפריט"
+
+#: scripts/game.gd:973
+msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
+msgstr "Esc / Start: להמשיך · F1-F5 או Tab: מראה אחר"
+
+#: scripts/game.gd:985
+msgid "↺  REMATCH"
+msgstr "↺  עוד סיבוב"
+
+#: scripts/game.gd:987
+msgid "✕  BACK TO MENU"
+msgstr "✕  חזרה לתפריט"
+
+#: scripts/game.gd:1008
+msgid "MATCH OVER"
+msgstr "המשחק נגמר"
+
+#: scripts/game.gd:1018 scripts/mode_menu.gd:205
+msgid "PILOT"
+msgstr "טייס"
+
+#: scripts/game.gd:1043
+msgid "Waiting for the host to start a rematch…"
+msgstr "מחכים שהמארח יתחיל עוד סיבוב…"
+
+#: scripts/hud.gd:40
+msgid "HULL"
+msgstr "גוף"
+
+#: scripts/hud.gd:41
+msgid "FUEL"
+msgstr "דלק"
+
+#: scripts/hud.gd:46
+#, c-format
+msgid "AMMO %02d"
+msgstr "תחמושת %02d"
+
+#: scripts/hud.gd:46
+msgid "NO AMMO"
+msgstr "אין תחמושת"
+
+#: scripts/hud.gd:48
+msgid "MSL"
+msgstr "טיל"
+
+#: scripts/hud.gd:58
+msgid "WRECKED"
+msgstr "התרסק"
+
+#: scripts/hud.gd:76
+#, c-format
+msgid "F1-F5 / TAB look: %s   ESC pause"
+msgstr "F1-F5 / TAB מראה: %s   ESC הפסקה"
+
+#: scripts/hud.gd:98
+#, c-format
+msgid "SHIELD %.1fs"
+msgstr "מגן %.1fs"
+
+#: scripts/hud.gd:100
+msgid "PARACHUTE OPEN"
+msgstr "המצנח פתוח"
+
+#: scripts/hud.gd:104
+#, c-format
+msgid "%s  · press %s"
+msgstr "%s  · לחצו %s"
+
+#: scripts/hud.gd:106
+#, c-format
+msgid "%s ×%d  · press %s"
+msgstr "%s ×%d  · לחצו %s"
+
+#: scripts/hud.gd:141
+msgid "REFUEL"
+msgstr "תדלוק"
+
+#: scripts/hud.gd:142
+msgid "REPAIR"
+msgstr "תיקון"
+
+#: scripts/hud.gd:143
+#, c-format
+msgid "REARM %d/%d"
+msgstr "טעינה %d/%d"
+
+#: scripts/hud.gd:145
+msgid "MISSILES"
+msgstr "טילים"
+
+#: scripts/hud.gd:146
+msgid "DEPOT EMPTY"
+msgstr "המחסן ריק"
+
+#: scripts/hud.gd:147
+#, c-format
+msgid "MISSILES (%d in depot)"
+msgstr "טילים (%d במחסן)"
+
+#: scripts/hud.gd:157
+msgid "▲ MISSILE LOCK ▲"
+msgstr "▲ טיל ננעל עליך ▲"
+
+#: scripts/l10n.gd:34
+msgid "Auto"
+msgstr "אוטומטי"
+
+#: scripts/l10n.gd:39 scripts/modes.gd:295
+#, c-format
+msgid "%s TEAM WINS"
+msgstr "קבוצת %s מנצחת"
+
+#: scripts/l10n.gd:39 scripts/modes.gd:381
+#, c-format
+msgid "%s WINS"
+msgstr "%s מנצח"
+
+#: scripts/menu.gd:17
+msgid "Turn left"
+msgstr "לפנות שמאלה"
+
+#: scripts/menu.gd:17
+msgid "Turn right"
+msgstr "לפנות ימינה"
+
+#: scripts/menu.gd:17
+msgid "Thrust"
+msgstr "דחף"
+
+#: scripts/menu.gd:17
+msgid "Shoot"
+msgstr "לירות"
+
+#: scripts/menu.gd:17
+msgid "Power-up"
+msgstr "תוספת"
+
+#: scripts/menu.gd:72
+msgid "CAVERN"
+msgstr "CAVERN"
+
+#: scripts/menu.gd:74
+msgid "Fly your little ship through the caves!"
+msgstr "תטיסו את החללית הקטנה שלכם בתוך המערות!"
+
+#: scripts/menu.gd:166
+msgid "▶  PLAY"
+msgstr "▶  לשחק"
+
+#: scripts/menu.gd:166
+msgid "Up to 4 pilots on one screen"
+msgstr "עד 4 טייסים במסך אחד"
+
+#: scripts/menu.gd:167
+msgid "★  MISSIONS"
+msgstr "★  משימות"
+
+#: scripts/menu.gd:167
+msgid "Learn to fly, then win stars, alone or with a friend"
+msgstr "לומדים לטוס ואז מנצחים כוכבים, לבד או עם חבר"
+
+#: scripts/menu.gd:170
+msgid "◆  PLAY ONLINE"
+msgstr "◆  לשחק ברשת"
+
+#: scripts/menu.gd:170
+msgid "Fly with friends on other computers"
+msgstr "לטוס עם חברים במחשבים אחרים"
+
+#: scripts/menu.gd:171
+msgid "Download Cavern to fly online (not in the browser)"
+msgstr "הורידו את Cavern כדי לטוס ברשת (לא בדפדפן)"
+
+#: scripts/menu.gd:174
+msgid "✎  MAKE A LEVEL"
+msgstr "✎  לבנות שלב"
+
+#: scripts/menu.gd:174
+msgid "Dig your own cave"
+msgstr "תחפרו מערה משלכם"
+
+#: scripts/menu.gd:175
+msgid "⚙  OPTIONS"
+msgstr "⚙  אפשרויות"
+
+#: scripts/menu.gd:175
+msgid "Sound, screen and keys"
+msgstr "צליל, מסך ומקשים"
+
+#: scripts/menu.gd:178
+msgid "★  RECORDS"
+msgstr "★  שיאים"
+
+#: scripts/menu.gd:182
+msgid "✕  QUIT"
+msgstr "✕  יציאה"
+
+#: scripts/menu.gd:187
+msgid "★  Thank you!"
+msgstr "★  תודה!"
+
+#: scripts/menu.gd:189
+msgid "Who made Cavern, and the music, sounds and engine"
+msgstr "מי יצר את Cavern, את המוזיקה, את הצלילים ואת המנוע"
+
+#: scripts/menu.gd:191 scripts/menu.gd:626
+#, c-format
+msgid "version %s"
+msgstr "גרסה %s"
+
+#: scripts/menu.gd:199
+msgid "How to fly"
+msgstr "איך טסים"
+
+#: scripts/menu.gd:200
+msgid ""
+"Turn left and right, hold thrust to fly up. Gravity pulls you down!\n"
+"Land softly on a pad to fill up your fuel and fix your ship.\n"
+"Shoot the other pilots! Some pads give you more bullets or homing missiles.\n"
+"Fly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!"
+msgstr ""
+"פונים שמאלה וימינה, מחזיקים דחף כדי לעלות. כוח המשיכה מושך אתכם למטה!\n"
+"נוחתים בעדינות על מנחת כדי לתדלק ולתקן את החללית.\n"
+"יורים על הטייסים האחרים! כמה מנחתים נותנים עוד כדורים או טילים מונחים.\n"
+"טסים לתוך ארגז כדי לקחת אותו: מצנח מוריד אתכם לאט, מגן שומר עליכם 5 שניות. משתמשים בו מתי שרוצים!"
+
+#: scripts/menu.gd:206
+msgid "Pick a cave"
+msgstr "בחרו מערה"
+
+#: scripts/menu.gd:206
+msgid "Host a game: pick a cave"
+msgstr "לארח משחק: בחרו מערה"
+
+#: scripts/menu.gd:235 scripts/mission_menu.gd:15
+msgid "Pilots"
+msgstr "טייסים"
+
+#: scripts/menu.gd:235
+msgid "Pilots here"
+msgstr "טייסים כאן"
+
+#: scripts/menu.gd:236
+msgid "Ships"
+msgstr "חלליות"
+
+#: scripts/menu.gd:237
+msgid "Robot pilots"
+msgstr "טייסים רובוטים"
+
+#: scripts/menu.gd:240 scripts/mode_menu.gd:19 scripts/mode_menu.gd:140
+msgid "Wins needed"
+msgstr "ניצחונות לזכייה"
+
+#: scripts/menu.gd:251 scripts/mission_menu.gd:38
+msgid "GO!  ▶"
+msgstr "יוצאים!  ▶"
+
+#: scripts/menu.gd:251
+msgid "START HOSTING  ▶"
+msgstr "להתחיל לארח  ▶"
+
+#: scripts/menu.gd:300
+msgid "Easy"
+msgstr "קל"
+
+#: scripts/menu.gd:351
+msgid "Play online"
+msgstr "לשחק ברשת"
+
+#: scripts/menu.gd:355
+msgid "Your name"
+msgstr "השם שלך"
+
+#: scripts/menu.gd:356
+msgid "◆  HOST A GAME"
+msgstr "◆  לארח משחק"
+
+#: scripts/menu.gd:356
+msgid "Pick a cave, then friends join you"
+msgstr "בוחרים מערה, ואז חברים מצטרפים"
+
+#: scripts/menu.gd:358
+msgid "Games near you"
+msgstr "משחקים לידך"
+
+#: scripts/menu.gd:363
+msgid "Or join a friend: type their address"
+msgstr "או להצטרף לחבר: כתבו את הכתובת שלו"
+
+#: scripts/menu.gd:374
+msgid "JOIN  ➜"
+msgstr "להצטרף  ➜"
+
+#: scripts/menu.gd:380
+msgid "Get more caves from the internet"
+msgstr "עוד מערות מהאינטרנט"
+
+#: scripts/menu.gd:386
+msgid "⬇  GET"
+msgstr "⬇  להביא"
+
+#: scripts/menu.gd:420
+msgid "Looking for games on your network…"
+msgstr "מחפשים משחקים ברשת שלך…"
+
+#: scripts/menu.gd:423
+#, c-format
+msgid "%s · %d pilot"
+msgid_plural "%s · %d pilots"
+msgstr[0] "%s · טייס %d"
+msgstr[1] "%s · %d טייסים"
+
+#: scripts/menu.gd:424
+#, c-format
+msgid "▶  FLY WITH %s"
+msgstr "▶  לטוס עם %s"
+
+#: scripts/menu.gd:438
+msgid "Options"
+msgstr "אפשרויות"
+
+#: scripts/menu.gd:439
+msgid "🔊 Volume"
+msgstr "🔊 עוצמה"
+
+#: scripts/menu.gd:439
+msgid "♪ Music"
+msgstr "♪ מוזיקה"
+
+#: scripts/menu.gd:439
+msgid "💥 Sounds"
+msgstr "💥 צלילים"
+
+#: scripts/menu.gd:442
+msgid "Full screen"
+msgstr "מסך מלא"
+
+#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+msgid "Off"
+msgstr "כבוי"
+
+#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+msgid "On"
+msgstr "דולק"
+
+#: scripts/menu.gd:444
+msgid "Screen shake"
+msgstr "רעידת מסך"
+
+#: scripts/menu.gd:446
+msgid "Breakable walls"
+msgstr "קירות שבירים"
+
+#: scripts/menu.gd:448
+msgid "Fancy"
+msgstr "יפה"
+
+#: scripts/menu.gd:448
+msgid "Fast"
+msgstr "מהיר"
+
+#: scripts/menu.gd:450
+msgid "Fast is for older computers"
+msgstr "מהיר זה בשביל מחשבים ישנים"
+
+#: scripts/menu.gd:451
+msgid "Graphics"
+msgstr "גרפיקה"
+
+#: scripts/menu.gd:452
+msgid "No tearing"
+msgstr "בלי קריעת תמונה"
+
+#: scripts/menu.gd:454
+msgid "Cave's own"
+msgstr "כמו המערה"
+
+#: scripts/menu.gd:461
+msgid "Language"
+msgstr "שפה"
+
+#: scripts/menu.gd:469
+msgid "🎮  CHANGE KEYS"
+msgstr "🎮  להחליף מקשים"
+
+#: scripts/menu.gd:473
+msgid "♥  HELPERS"
+msgstr "♥  עוזרים"
+
+#: scripts/menu.gd:476
+msgid "Bigger words, easy colours, slower game, flying helpers"
+msgstr "מילים גדולות יותר, צבעים קלים, משחק איטי יותר, עוזרי טיסה"
+
+#: scripts/menu.gd:487
+msgid "Change keys"
+msgstr "להחליף מקשים"
+
+#: scripts/menu.gd:488
+msgid "Click a box, then press the new key. (Esc to cancel)"
+msgstr "לוחצים על משבצת, ואז על המקש החדש. (Esc לביטול)"
+
+#: scripts/menu.gd:512
+msgid "Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses"
+msgstr "גם שלטים עובדים! סטיק מסובב · A דחף · X יורה · B טיל · Y תוספת · Start הפסקה"
+
+#: scripts/menu.gd:519
+msgid "↺  START OVER"
+msgstr "↺  להתחיל מההתחלה"
+
+#: scripts/menu.gd:534
+msgid "press…"
+msgstr "לחצו…"
+
+#: scripts/menu.gd:616
+#, c-format
+msgid "World look: %s   ·   F1–F5 to try another"
+msgstr "מראה העולם: %s   ·   F1–F5 לנסות אחר"
+
+#: scripts/menu.gd:695
+#, c-format
+msgid "Looking for caves at %s ..."
+msgstr "מחפשים מערות ב-%s ..."
+
+#: scripts/menu.gd:698
+#, c-format
+msgid "Couldn't connect (%s)"
+msgstr "אי אפשר להתחבר (%s)"
+
+#: scripts/menu.gd:702
+#, c-format
+msgid "Couldn't get the cave list (result %d, HTTP %d)"
+msgstr "אי אפשר להביא את רשימת המערות (תוצאה %d, HTTP %d)"
+
+#: scripts/menu.gd:706
+msgid "That address doesn't have any caves"
+msgstr "בכתובת הזאת אין מערות"
+
+#: scripts/menu.gd:724
+#, c-format
+msgid "Got %d new cave! Find it under PLAY."
+msgid_plural "Got %d new caves! Find them under PLAY."
+msgstr[0] "הגיעה מערה חדשה אחת (%d)! תמצאו אותה ב„לשחק“."
+msgstr[1] "הגיעו %d מערות חדשות! תמצאו אותן ב„לשחק“."
+
+#: scripts/mission_menu.gd:11
+msgid "Missions"
+msgstr "משימות"
+
+#: scripts/mission_menu.gd:12
+msgid ""
+"Learn to fly in Flight School, then win up to 3 stars in each mission.\n"
+"Finish a mission to open the next one!"
+msgstr ""
+"לומדים לטוס בבית הספר לטיסה, ואז מנצחים עד 3 כוכבים בכל משימה.\n"
+"מסיימים משימה כדי לפתוח את הבאה!"
+
+#: scripts/mission_menu.gd:13
+msgid "Just me"
+msgstr "רק אני"
+
+#: scripts/mission_menu.gd:13
+msgid "Two of us"
+msgstr "שנינו"
+
+#: scripts/mission_menu.gd:101
+msgid "LOCKED"
+msgstr "נעול"
+
+#: scripts/mission_menu.gd:123
+#, c-format
+msgid "Best time %s."
+msgstr "הזמן הכי טוב %s."
+
+#: scripts/missions.gd:232
+msgid "↺  TRY AGAIN"
+msgstr "↺  לנסות שוב"
+
+#: scripts/missions.gd:235
+msgid "»  SKIP THIS STEP"
+msgstr "»  לדלג על השלב הזה"
+
+#: scripts/missions.gd:362
+msgid "MISSION COMPLETE!"
+msgstr "המשימה הושלמה!"
+
+#: scripts/missions.gd:362
+msgid "MISSION FAILED"
+msgstr "המשימה נכשלה"
+
+#: scripts/missions.gd:452
+msgid "Turn your ship around"
+msgstr "תסובבו את החללית"
+
+#: scripts/missions.gd:452
+#, c-format
+msgid "Press %s and %s   ·   gamepad: stick left / right"
+msgstr "לחצו %s ו-%s   ·   שלט: סטיק שמאלה / ימינה"
+
+#: scripts/missions.gd:453
+msgid "Fly up high!"
+msgstr "טוסו גבוה!"
+
+#: scripts/missions.gd:453
+#, c-format
+msgid "Hold %s to thrust   ·   gamepad: A"
+msgstr "החזיקו %s לדחף   ·   שלט: A"
+
+#: scripts/missions.gd:454
+msgid "Now float in one spot"
+msgstr "עכשיו תרחפו במקום אחד"
+
+#: scripts/missions.gd:454
+#, c-format
+msgid "Tap %s gently so you don't go up or down"
+msgstr "לחצו על %s בעדינות כדי לא לעלות ולא לרדת"
+
+#: scripts/missions.gd:455
+msgid "Land on your pad"
+msgstr "נחתו על המנחת שלכם"
+
+#: scripts/missions.gd:455
+msgid "Come down slowly with the nose up"
+msgstr "רדו לאט, עם האף למעלה"
+
+#: scripts/missions.gd:456
+msgid "Fill up your fuel"
+msgstr "תמלאו דלק"
+
+#: scripts/missions.gd:456
+msgid "Sit still on the pad until FUEL is full"
+msgstr "תשארו בשקט על המנחת עד שהדלק מלא"
+
+#: scripts/missions.gd:457
+msgid "Shoot the target!"
+msgstr "תפגעו במטרה!"
+
+#: scripts/missions.gd:457
+#, c-format
+msgid "Press %s to fire at the turret   ·   gamepad: X"
+msgstr "לחצו %s כדי לירות על הצריח   ·   שלט: X"
+
+#: scripts/missions.gd:458
+msgid "Fire a homing missile!"
+msgstr "תשגרו טיל מונחה!"
+
+#: scripts/missions.gd:458
+#, c-format
+msgid "Press %s   ·   gamepad: B"
+msgstr "לחצו %s   ·   שלט: B"
+
+#: scripts/missions.gd:459
+msgid "Grab the crate!"
+msgstr "תתפסו את הארגז!"
+
+#: scripts/missions.gd:459
+msgid "Fly into the shield box near your pad"
+msgstr "טוסו לתוך ארגז המגן ליד המנחת שלכם"
+
+#: scripts/missions.gd:460
+msgid "Use your power-up!"
+msgstr "תשתמשו בתוספת!"
+
+#: scripts/missions.gd:460
+#, c-format
+msgid "Press %s to switch the shield on   ·   gamepad: Y"
+msgstr "לחצו %s כדי להדליק את המגן   ·   שלט: Y"
+
+#: scripts/missions.gd:461
+msgid "You can fly!"
+msgstr "אתם יודעים לטוס!"
+
+#: scripts/missions.gd:461
+msgid "Wait for your friend to finish"
+msgstr "מחכים שהחבר יסיים"
+
+#: scripts/missions.gd:461
+msgid "Well done, pilot!"
+msgstr "כל הכבוד, טייס!"
+
+#: scripts/missions.gd:468
+#, c-format
+msgid "TURRETS DOWN  %d / %d"
+msgstr "צריחים שהופלו  %d / %d"
+
+#: scripts/missions.gd:469
+#, c-format
+msgid "BOXES FOUND  %d / %d"
+msgstr "ארגזים שנמצאו  %d / %d"
+
+#: scripts/missions.gd:470
+#, c-format
+msgid "PODS HOME  %d / %d"
+msgstr "קפסולות בבית  %d / %d"
+
+#: scripts/missions.gd:471
+msgid "FLY THROUGH THE RINGS"
+msgstr "טוסו דרך הטבעות"
+
+#: scripts/missions.gd:472
+#, c-format
+msgid "ROBOTS BEATEN  %d / %d"
+msgstr "רובוטים שנוצחו  %d / %d"
+
+#: scripts/missions.gd:473
+#, c-format
+msgid "STAY ALIVE  %d s"
+msgstr "תשרדו  %d s"
+
+#: scripts/missions.gd:474
+#, c-format
+msgid "LESSONS DONE  %d / %d"
+msgstr "שיעורים שהושלמו  %d / %d"
+
+#: scripts/missions.gd:489
+#, c-format
+msgid "TIME %s"
+msgstr "זמן %s"
+
+#: scripts/missions.gd:493
+#, c-format
+msgid "    LIVES %d"
+msgstr "    חיים %d"
+
+#: scripts/missions.gd:515
+#, c-format
+msgid "STEP %d OF %d"
+msgstr "שלב %d מתוך %d"
+
+#: scripts/missions.gd:515
+msgid "ALL DONE"
+msgstr "הכול הושלם"
+
+#: scripts/missions.gd:520
+msgid "Great!"
+msgstr "מעולה!"
+
+#: scripts/missions.gd:531
+msgid "Finish the mission"
+msgstr "לסיים את המשימה"
+
+#: scripts/missions.gd:535
+#, c-format
+msgid "Time %s   ·   best %s"
+msgstr "זמן %s   ·   הכי טוב %s"
+
+#: scripts/missions.gd:537
+msgid "★ NEW BEST!"
+msgstr "★ שיא חדש!"
+
+#: scripts/missions.gd:542
+#, c-format
+msgid "▶  NEXT MISSION: %s"
+msgstr "▶  המשימה הבאה: %s"
+
+#: scripts/missions.gd:544
+msgid "So close! Have another go."
+msgstr "כמעט! נסו עוד פעם."
+
+#: scripts/missions.gd:550
+#, c-format
+msgid "Finish in %s"
+msgstr "לסיים תוך %s"
+
+#: scripts/missions.gd:551
+#, c-format
+msgid "Lose less than %d hull"
+msgstr "לאבד פחות מ-%d גוף"
+
+#: scripts/missions.gd:551
+msgid "Don't get hit at all"
+msgstr "לא לחטוף אף פגיעה"
+
+#: scripts/missions.gd:552
+msgid "Don't crash at all"
+msgstr "לא להתרסק אף פעם"
+
+#: scripts/missions.gd:552
+#, c-format
+msgid "Crash no more than %d time"
+msgid_plural "Crash no more than %d times"
+msgstr[0] "לא להתרסק יותר מפעם אחת (%d)"
+msgstr[1] "לא להתרסק יותר מ-%d פעמים"
+
+#: scripts/mode_menu.gd:12
+msgid "Dogfight"
+msgstr "קרב אוויר"
+
+#: scripts/mode_menu.gd:12
+msgid "Teams"
+msgstr "קבוצות"
+
+#: scripts/mode_menu.gd:12
+msgid "Race"
+msgstr "מרוץ"
+
+#: scripts/mode_menu.gd:12
+msgid "Cargo"
+msgstr "מטען"
+
+#: scripts/mode_menu.gd:14
+msgid "Everyone for themselves. Shoot the others to score!"
+msgstr "כל אחד לעצמו. פוגעים באחרים כדי לקבל נקודות!"
+
+#: scripts/mode_menu.gd:15
+msgid "Red against blue. Shoot the other team, not your friends!"
+msgstr "אדומים נגד כחולים. פוגעים בקבוצה השנייה, לא בחברים!"
+
+#: scripts/mode_menu.gd:16
+msgid "Fly through the rings in order. Fastest pilot wins!"
+msgstr "טסים דרך הטבעות לפי הסדר. הטייס הכי מהיר מנצח!"
+
+#: scripts/mode_menu.gd:17
+msgid "Grab the glowing pod and carry it to your home pad!"
+msgstr "תופסים את הקפסולה הזוהרת ומביאים אותה למנחת הבית!"
+
+#: scripts/mode_menu.gd:19
+msgid "Team score"
+msgstr "ניקוד קבוצתי"
+
+#: scripts/mode_menu.gd:19
+msgid "Pods to win"
+msgstr "קפסולות לניצחון"
+
+#: scripts/mode_menu.gd:22
+msgid "Low"
+msgstr "נמוך"
+
+#: scripts/mode_menu.gd:22
+msgid "High"
+msgstr "גבוה"
+
+#: scripts/mode_menu.gd:23
+msgid "Thin"
+msgstr "דליל"
+
+#: scripts/mode_menu.gd:24
+msgid "Cannon"
+msgstr "תותח"
+
+#: scripts/mode_menu.gd:26
+msgid "Crates"
+msgstr "ארגזים"
+
+#: scripts/mode_menu.gd:27
+msgid "Team hits"
+msgstr "פגיעות בקבוצה"
+
+#: scripts/mode_menu.gd:27
+msgid "Safe"
+msgstr "לא מזיק"
+
+#: scripts/mode_menu.gd:27
+msgid "Hurt"
+msgstr "כואב"
+
+#: scripts/mode_menu.gd:28
+msgid "Guns in races"
+msgstr "נשק במרוצים"
+
+#: scripts/mode_menu.gd:53
+msgid "Game"
+msgstr "משחק"
+
+#: scripts/mode_menu.gd:64
+msgid "Laps"
+msgstr "הקפות"
+
+#: scripts/mode_menu.gd:70
+msgid "⚙  RULES"
+msgstr "⚙  חוקים"
+
+#: scripts/mode_menu.gd:81
+msgid "Rules"
+msgstr "חוקים"
+
+#: scripts/mode_menu.gd:82
+msgid "Change how the game plays. These work in every mode."
+msgstr "משנים איך המשחק עובד. זה עובד בכל מצב."
+
+#: scripts/mode_menu.gd:98
+msgid "Records"
+msgstr "שיאים"
+
+#: scripts/mode_menu.gd:167
+#, c-format
+msgid "This cave has no %s course"
+msgstr "למערה הזאת אין מסלול %s"
+
+#: scripts/mode_menu.gd:177
+msgid "Fastest races"
+msgstr "המרוצים הכי מהירים"
+
+#: scripts/mode_menu.gd:179
+msgid "No races yet. Pick Race and fly through the rings!"
+msgstr "עוד אין מרוצים. בחרו מרוץ וטוסו דרך הטבעות!"
+
+#: scripts/mode_menu.gd:184
+msgid "CAVE"
+msgstr "מערה"
+
+#: scripts/mode_menu.gd:184 scripts/modes.gd:862
+msgid "BEST LAP"
+msgstr "ההקפה הכי טובה"
+
+#: scripts/mode_menu.gd:184
+msgid "BEST RACE"
+msgstr "המרוץ הכי טוב"
+
+#: scripts/mode_menu.gd:194
+#, c-format
+msgid "%d lap %s %s"
+msgid_plural "%d laps %s %s"
+msgstr[0] "הקפה %d %s %s"
+msgstr[1] "%d הקפות %s %s"
+
+#: scripts/mode_menu.gd:198
+msgid "Top pilots"
+msgstr "הטייסים הכי טובים"
+
+#: scripts/mode_menu.gd:200
+msgid "Play a match and your pilots show up here."
+msgstr "שחקו משחק והטייסים שלכם יופיעו כאן."
+
+#: scripts/mode_menu.gd:205
+msgid "GAMES"
+msgstr "משחקים"
+
+#: scripts/mode_menu.gd:205
+msgid "WINS"
+msgstr "ניצחונות"
+
+#: scripts/mode_menu.gd:205 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
+msgid "KILLS"
+msgstr "פגיעות"
+
+#: scripts/mode_menu.gd:205
+msgid "CRASHES"
+msgstr "התרסקויות"
+
+#: scripts/mode_menu.gd:205 scripts/modes.gd:863
+msgid "PODS"
+msgstr "קפסולות"
+
+#: scripts/modes.gd:45
+msgid "RED"
+msgstr "אדום"
+
+#: scripts/modes.gd:45
+msgid "BLUE"
+msgstr "כחול"
+
+#: scripts/modes.gd:381
+msgid "RACE OVER"
+msgstr "המרוץ נגמר"
+
+#: scripts/modes.gd:516
+#, c-format
+msgid "LAP %d!"
+msgstr "הקפה %d!"
+
+#: scripts/modes.gd:520
+#, c-format
+msgid "FINISHED %s!"
+msgstr "סיימת במקום %s!"
+
+#: scripts/modes.gd:523
+msgid "GOT THE POD!"
+msgstr "תפסת את הקפסולה!"
+
+#: scripts/modes.gd:526
+msgid "POD LOST!"
+msgstr "הקפסולה אבדה!"
+
+#: scripts/modes.gd:529
+msgid "DELIVERED!"
+msgstr "נמסר!"
+
+#: scripts/modes.gd:530
+#, c-format
+msgid "%s DELIVERED THE POD!"
+msgstr "%s מסר את הקפסולה!"
+
+#: scripts/modes.gd:536
+msgid "1st"
+msgstr "1"
+
+#: scripts/modes.gd:537
+msgid "2nd"
+msgstr "2"
+
+#: scripts/modes.gd:538
+msgid "3rd"
+msgstr "3"
+
+#: scripts/modes.gd:539
+#, c-format
+msgid "%dth"
+msgstr "%d"
+
+#: scripts/modes.gd:740
+#, c-format
+msgid "L%d/%d"
+msgstr "ה%d/%d"
+
+#: scripts/modes.gd:751
+#, c-format
+msgid "%d LAP RACE"
+msgid_plural "%d LAPS RACE"
+msgstr[0] "מרוץ של הקפה %d"
+msgstr[1] "מרוץ של %d הקפות"
+
+#: scripts/modes.gd:752
+#, c-format
+msgid "FIRST TO %d PODS"
+msgstr "הראשון ל-%d קפסולות"
+
+#: scripts/modes.gd:752
+msgid "CARGO"
+msgstr "מטען"
+
+#: scripts/modes.gd:753
+#, c-format
+msgid "FIRST TO %d"
+msgstr "הראשון ל-%d"
+
+#: scripts/modes.gd:771
+#, c-format
+msgid "FINISHED %s   %s"
+msgstr "סיימת במקום %s   %s"
+
+#: scripts/modes.gd:773
+#, c-format
+msgid "LAP %d/%d   RING %d/%d"
+msgstr "הקפה %d/%d   טבעת %d/%d"
+
+#: scripts/modes.gd:775
+#, c-format
+msgid "%s   this lap %s"
+msgstr "%s   ההקפה הזאת %s"
+
+#: scripts/modes.gd:780
+#, c-format
+msgid "BEST LAP %s   RECORD %s"
+msgstr "ההקפה הכי טובה %s   שיא %s"
+
+#: scripts/modes.gd:784
+#, c-format
+msgid "PODS %d%s"
+msgstr "קפסולות %d%s"
+
+#: scripts/modes.gd:787
+msgid "TAKE IT HOME!"
+msgstr "קחו אותה הביתה!"
+
+#: scripts/modes.gd:789
+#, c-format
+msgid "%s HAS THE POD!"
+msgstr "הקפסולה אצל %s!"
+
+#: scripts/modes.gd:791
+msgid "GRAB THE POD!"
+msgstr "תתפסו את הקפסולה!"
+
+#: scripts/modes.gd:795
+#, c-format
+msgid "YOU ARE %s"
+msgstr "אתה %s"
+
+#: scripts/modes.gd:861
+msgid "TEAM"
+msgstr "קבוצה"
+
+#: scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
+msgid "DEATHS"
+msgstr "נפילות"
+
+#: scripts/modes.gd:862
+msgid "TIME"
+msgstr "זמן"
+
+#: scripts/modes.gd:862
+msgid "LAPS"
+msgstr "הקפות"
+
+#: scripts/modes.gd:905
+#, c-format
+msgid "%s TEAM %d   ·   %s TEAM %d"
+msgstr "קבוצת %s %d   ·   קבוצת %s %d"
+
+#: scripts/modes.gd:907
+#, c-format
+msgid "★ NEW RECORD! %s"
+msgstr "★ שיא חדש! %s"
+
+#: scripts/modes.gd:911
+#, c-format
+msgid "Record lap: %s by %s"
+msgstr "הקפת שיא: %s של %s"
+
+#: scripts/records.gd:37
+#, c-format
+msgid "best lap %s by %s"
+msgstr "ההקפה הכי טובה %s של %s"
+
+#: scripts/records.gd:43
+#, c-format
+msgid "best %d-lap race %s by %s"
+msgid_plural "best %d-lap race %s by %s"
+msgstr[0] "המרוץ הכי טוב של הקפה %d %s של %s"
+msgstr[1] "המרוץ הכי טוב של %d הקפות %s של %s"
+
+#: scripts/release.gd:78
+msgid "Oops! Cavern closed by surprise last time."
+msgstr "אופס! Cavern נסגר פתאום בפעם הקודמת."
+
+#: scripts/release.gd:79
+msgid "If it keeps happening, the log files help us find out why."
+msgstr "אם זה קורה שוב, קובצי היומן עוזרים לנו להבין למה."
+
+#: scripts/release.gd:85
+msgid "📂  OPEN THE LOG FOLDER"
+msgstr "📂  לפתוח את תיקיית היומן"
+
+#: scripts/release.gd:88
+msgid "OK"
+msgstr "אישור"
+
+#. map name (back-door)
+#: maps/back-door.json
+msgid "Sneaky Back Door"
+msgstr "הדלת האחורית"
+
+#. map description (back-door)
+#: maps/back-door.json
+msgid "A secret tunnel runs under the big hall from base to base, with a treasure stash on the way."
+msgstr "מנהרה סודית עוברת מתחת לאולם הגדול מבסיס לבסיס, עם מחבוא אוצר בדרך."
+
+#. map name (beanstalk-tower)
+#: maps/beanstalk-tower.json
+msgid "Beanstalk Tower"
+msgstr "מגדל שעועית הפלא"
+
+#. map description (beanstalk-tower)
+#: maps/beanstalk-tower.json
+msgid "Climb the giant tower ledge by ledge and grab fuel on the way up."
+msgstr "טפסו במגדל הענק מדף אחרי מדף, ותפסו דלק בדרך."
+
+#. map name (castle-clash)
+#: maps/castle-clash.json
+msgid "Castle Clash"
+msgstr "קרב הטירות"
+
+#. map description (castle-clash)
+#: maps/castle-clash.json
+msgid "Two castles face each other across a valley. Guard your castle and raid theirs!"
+msgstr "שתי טירות עומדות זו מול זו מעל עמק. תשמרו על שלכם ותפשטו על שלהם!"
+
+#. map name (cheese-cave)
+#: maps/cheese-cave.json
+msgid "Cheese Cave"
+msgstr "מערת הגבינה"
+
+#. map description (cheese-cave)
+#: maps/cheese-cave.json
+msgid "A cave full of holes and floating rocks to dodge round and hide behind."
+msgstr "מערה מלאה חורים וסלעים מרחפים להתחמק ולהתחבא."
+
+#. map name (chimney-race)
+#: maps/chimney-race.json
+msgid "Chimney Race"
+msgstr "מרוץ הארובות"
+
+#. map description (chimney-race)
+#: maps/chimney-race.json
+msgid "Everyone starts at the bottom. Race up the twin chimneys to the shield and missiles at the top!"
+msgstr "כולם מתחילים למטה. תדהרו במעלה הארובות התאומות אל המגן והטילים למעלה!"
+
+#. map name (crossroads)
+#: maps/crossroads.json
+msgid "Crossroads"
+msgstr "צומת דרכים"
+
+#. map description (crossroads)
+#: maps/crossroads.json
+msgid "Four corners, one central hall full of rocks. Built for four."
+msgstr "ארבע פינות, אולם אחד באמצע מלא סלעים. בנוי לארבעה."
+
+#. map name (crystal-racetrack)
+#: maps/crystal-racetrack.json
+msgid "Crystal Racetrack"
+msgstr "מסלול הקריסטל"
+
+#. map description (crystal-racetrack)
+#: maps/crystal-racetrack.json
+msgid "Race round the glowing loop and ambush your friends from the middle shortcut."
+msgstr "תדהרו מסביב ללולאה הזוהרת ותפתיעו את החברים מקיצור הדרך באמצע."
+
+#. map name (figure-eight)
+#: maps/figure-eight.json
+msgid "Figure-Eight Rally"
+msgstr "ראלי שמונה"
+
+#. map description (figure-eight)
+#: maps/figure-eight.json
+msgid "Two racing loops cross in the middle, and the only fuel is right at the crazy crossing!"
+msgstr "שתי לולאות מרוץ נפגשות באמצע, והדלק היחיד נמצא בדיוק בצומת המטורף!"
+
+#. map name (flooded-grotto)
+#: maps/flooded-grotto.json
+msgid "Flooded Grotto"
+msgstr "המערה המוצפת"
+
+#. map description (flooded-grotto)
+#: maps/flooded-grotto.json
+msgid "Half the cave is flooded: dive in to sneak around, but the current pushes you along."
+msgstr "חצי מהמערה מתחת למים: צללו כדי להתגנב, אבל הזרם סוחף אתכם."
+
+#. map name (fuel-desert)
+#: maps/fuel-desert.json
+msgid "Thirsty Desert"
+msgstr "המדבר הצמא"
+
+#. map description (fuel-desert)
+#: maps/fuel-desert.json
+msgid "A long, long desert with one oasis in the middle: the only fuel stop, and the missiles too."
+msgstr "מדבר ארוך ארוך עם נווה מדבר אחד באמצע: המקום היחיד לתדלק, וגם הטילים שם."
+
+#. map name (heavy-mine)
+#: maps/heavy-mine.json
+msgid "Heavy Metal Mine"
+msgstr "מכרה המתכת הכבדה"
+
+#. map description (heavy-mine)
+#: maps/heavy-mine.json
+msgid "Super heavy gravity! Hop floor to floor, fuel up often, and grab a parachute for the big drop."
+msgstr "כוח משיכה סופר כבד! קפצו מרצפה לרצפה, תדלקו הרבה ותפסו מצנח לנפילה הגדולה."
+
+#. map name (keyhole-duel)
+#: maps/keyhole-duel.json
+msgid "Keyhole Showdown"
+msgstr "דו־קרב חור המנעול"
+
+#. map description (keyhole-duel)
+#: maps/keyhole-duel.json
+msgid "A two-pilot duel where the quick way through is a tiny keyhole in the wall."
+msgstr "דו־קרב לשני טייסים, שבו הדרך המהירה עוברת דרך חור מנעול קטנטן בקיר."
+
+#. map name (king-hill)
+#: maps/king-hill.json
+msgid "King of the Hill"
+msgstr "מלך הגבעה"
+
+#. map description (king-hill)
+#: maps/king-hill.json
+msgid "The only missile depot is on top of the hill. Grab the shield and hold the peak!"
+msgstr "מחסן הטילים היחיד נמצא על ראש הגבעה. תפסו את המגן ותחזיקו את הפסגה!"
+
+#. map name (lava-lake)
+#: maps/lava-lake.json
+msgid "Lava Lake"
+msgstr "אגם הלבה"
+
+#. map description (lava-lake)
+#: maps/lava-lake.json
+msgid "A glowing lava lake fills the middle: hop across on the rocks, and never touch the lava!"
+msgstr "אגם לבה זוהר ממלא את האמצע: קפצו מסלע לסלע ואף פעם אל תיגעו בלבה!"
+
+#. map name (low-g-arena)
+#: maps/low-g-arena.json
+msgid "Low-G Arena"
+msgstr "זירת הירח"
+
+#. map description (low-g-arena)
+#: maps/low-g-arena.json
+msgid "A wide moon cavern. Floaty flight, long ballistic arcs."
+msgstr "מערת ירח רחבה. טיסה מרחפת, יריות בקשת ארוכה."
+
+#. map name (moon-park)
+#: maps/moon-park.json
+msgid "Bouncy Moon Park"
+msgstr "פארק הירח הקופצני"
+
+#. map description (moon-park)
+#: maps/moon-park.json
+msgid "Float between tall moon pillars where everything drifts slowly."
+msgstr "רחפו בין עמודי ירח גבוהים, שם הכול נסחף לאט."
+
+#. map name (paper-folds)
+#: maps/paper-folds.json
+msgid "Paper Folds"
+msgstr "קפלי נייר"
+
+#. map description (paper-folds)
+#: maps/paper-folds.json
+msgid "Two long folds joined by three chutes. Ammo up top, missiles down in the basin."
+msgstr "שני קפלים ארוכים מחוברים בשלוש מגלשות. תחמושת למעלה, טילים בבריכה למטה."
+
+#. map name (pinball-palace)
+#: maps/pinball-palace.json
+msgid "Pinball Palace"
+msgstr "ארמון הפינבול"
+
+#. map description (pinball-palace)
+#: maps/pinball-palace.json
+msgid "Weave through a field of round bumpers on slippery air. The prizes sit on top of the bumpers!"
+msgstr "השתחלו בין פטריות פינבול עגולות באוויר חלקלק. הפרסים על הפטריות!"
+
+#. map name (reactor)
+#: maps/reactor.json
+msgid "Reactor"
+msgstr "הכור"
+
+#. map description (reactor)
+#: maps/reactor.json
+msgid "A ring around a sealed core. The missile depot sits in the core; get in and out alive."
+msgstr "טבעת מסביב לליבה סגורה. מחסן הטילים בתוך הליבה: היכנסו וצאו בשלום!"
+
+#. map name (shadow-maze)
+#: maps/shadow-maze.json
+msgid "Shadow Twins Maze"
+msgstr "מבוך תאומי הצל"
+
+#. map description (shadow-maze)
+#: maps/shadow-maze.json
+msgid "Two spooky mazes side by side; find the two secret ways across."
+msgstr "שני מבוכים מפחידים זה ליד זה: מצאו את שני המעברים הסודיים ביניהם."
+
+#. map name (sky-islands)
+#: maps/sky-islands.json
+msgid "Floating Islands"
+msgstr "איים מרחפים"
+
+#. map description (sky-islands)
+#: maps/sky-islands.json
+msgid "Every pad is its own floating island. Hop from island to island over the deep drop!"
+msgstr "כל מנחת הוא אי מרחף משלו. קפצו מאי לאי מעל התהום העמוקה!"
+
+#. map name (sky-plunge)
+#: maps/sky-plunge.json
+msgid "Parachute Plunge"
+msgstr "צניחה במצנח"
+
+#. map description (sky-plunge)
+#: maps/sky-plunge.json
+msgid "Grab a parachute and jump into the giant pit. Heavy gravity makes the climb back a real fight!"
+msgstr "תפסו מצנח וקפצו לתוך הבור הענק. עם כוח משיכה כבד, הדרך חזרה למעלה היא קרב אמיתי!"
+
+#. map name (slalom)
+#: maps/slalom.json
+msgid "Stalactite Slalom"
+msgstr "סלאלום הנטיפים"
+
+#. map description (slalom)
+#: maps/slalom.json
+msgid "Weave up-down-up between rock spikes down the twistiest race lane in the caves."
+msgstr "השתחלו למעלה ולמטה בין קוצי סלע במסלול הכי מפותל במערות."
+
+#. map name (snail-shell)
+#: maps/snail-shell.json
+msgid "Snail Shell"
+msgstr "קונכיית השבלול"
+
+#. map description (snail-shell)
+#: maps/snail-shell.json
+msgid "Spiral all the way into the snail's middle for the missiles, or find the two secret shortcuts."
+msgstr "הסתובבו בספירלה עד אמצע השבלול בשביל הטילים, או מצאו את שני קיצורי הדרך הסודיים."
+
+#. map name (sniper-alley)
+#: maps/sniper-alley.json
+msgid "Sniper Alley"
+msgstr "סמטת הצלפים"
+
+#. map description (sniper-alley)
+#: maps/sniper-alley.json
+msgid "One dead-straight alley for long-range shots, and a winding cave below for sneaking round."
+msgstr "סמטה ישרה לגמרי ליריות רחוקות, ומתחתיה מערה מפותלת להתגנב בה."
+
+#. map name (space-station)
+#: maps/space-station.json
+msgid "Space Station Zero"
+msgstr "תחנת חלל אפס"
+
+#. map description (space-station)
+#: maps/space-station.json
+msgid "Almost no gravity! Drift through the boxy rooms and corridors of a quiet space station."
+msgstr "כמעט אין כוח משיכה! רחפו בחדרים ובמסדרונות המרובעים של תחנת חלל שקטה."
+
+#. map name (spider-hub)
+#: maps/spider-hub.json
+msgid "Spider Hub"
+msgstr "רשת העכביש"
+
+#. map description (spider-hub)
+#: maps/spider-hub.json
+msgid "Four tunnels meet in a giant hub, with an outer ring for sneaky flanking."
+msgstr "ארבע מנהרות נפגשות בצומת ענק, עם טבעת חיצונית לעקוף."
+
+#. map name (star-hourglass)
+#: maps/star-hourglass.json
+msgid "Starry Hourglass"
+msgstr "שעון החול המכוכב"
+
+#. map description (star-hourglass)
+#: maps/star-hourglass.json
+msgid "Two big glowing caves joined by a skinny middle and two secret side paths."
+msgstr "שתי מערות זוהרות גדולות מחוברות באמצע צר ובשני מעברים סודיים בצדדים."
+
+#. map name (the-shaft)
+#: maps/the-shaft.json
+msgid "The Shaft"
+msgstr "הפיר"
+
+#. map description (the-shaft)
+#: maps/the-shaft.json
+msgid "A deep vertical mine. Fuel is tight, gravity is not your friend."
+msgstr "מכרה עמוק ואנכי. הדלק מעט, וכוח המשיכה הוא לא חבר שלכם."
+
+#. map name (treasure-hunt)
+#: maps/treasure-hunt.json
+msgid "Treasure Hunt"
+msgstr "ציד אוצר"
+
+#. map description (treasure-hunt)
+#: maps/treasure-hunt.json
+msgid "The missile depot holds just one. The rest are hidden in treasure crates in secret nooks!"
+msgstr "במחסן הטילים יש רק אחד. השאר מוחבאים בארגזי אוצר בפינות סודיות!"
+
+#. map name (treasure-vault)
+#: maps/treasure-vault.json
+msgid "Treasure Vault"
+msgstr "חדר האוצר"
+
+#. map description (treasure-vault)
+#: maps/treasure-vault.json
+msgid "All the goodies are locked in the vault behind one skinny door. Get in, grab them, get out!"
+msgstr "כל הטוב נעול בחדר מאחורי דלת צרה. נכנסים, תופסים, יוצאים!"
+
+#. map name (turret-fortress)
+#: maps/turret-fortress.json
+msgid "Turret Fortress"
+msgstr "מבצר הצריחים"
+
+#. map description (turret-fortress)
+#: maps/turret-fortress.json
+msgid "A fortress of guard turrets: shoot the switch to open the gate and grab the missiles inside."
+msgstr "מבצר מלא צריחי שמירה: ירו על המתג כדי לפתוח את השער, ותפסו את הטילים בפנים."
+
+#. map name (twin-caverns)
+#: maps/twin-caverns.json
+msgid "Twin Caverns"
+msgstr "מערות תאומות"
+
+#. map description (twin-caverns)
+#: maps/twin-caverns.json
+msgid "Two home caves joined by a winding gallery. The classic duel."
+msgstr "שתי מערות בית מחוברות במסדרון מתפתל. הדו־קרב הקלאסי."
+
+#. map name (wind-tunnel)
+#: maps/wind-tunnel.json
+msgid "Wind Tunnel"
+msgstr "מנהרת הרוח"
+
+#. map description (wind-tunnel)
+#: maps/wind-tunnel.json
+msgid "Giant fans blow through the long tunnels: ride the wind one way, fight it the other."
+msgstr "מאווררים ענקיים נושבים במנהרות הארוכות: תנו לרוח לשאת אתכם לכיוון אחד, ותילחמו בה בכיוון השני."
+
+#. map name (worm-burrow)
+#: maps/worm-burrow.json
+msgid "Wiggly Worm Burrow"
+msgstr "מחילת התולעת המתפתלת"
+
+#. map description (worm-burrow)
+#: maps/worm-burrow.json
+msgid "Zoom along two long wiggly burrows and loop round to surprise your friends."
+msgstr "תדהרו בשתי מחילות ארוכות ומתפתלות, ותעשו סיבוב כדי להפתיע את החברים."
+
+#. map name (zigzag-slide)
+#: maps/zigzag-slide.json
+msgid "Zig-Zag Slide"
+msgstr "מגלשת זיגזג"
+
+#. map description (zigzag-slide)
+#: maps/zigzag-slide.json
+msgid "Swoop down the zig-zag slide and zip back up the shortcut shaft."
+msgstr "תגלשו במורד מגלשת הזיגזג ותטוסו חזרה למעלה דרך פיר קיצור הדרך."
+
+#. mission name (flight-school)
+#: missions/00-flight-school.json
+msgid "Flight School"
+msgstr "בית הספר לטיסה"
+
+#. mission brief (flight-school)
+#: missions/00-flight-school.json
+msgid "Learn to fly, step by step: turn, thrust, land, shoot and grab a crate."
+msgstr "לומדים לטוס צעד אחרי צעד: לפנות, לדחוף, לנחות, לירות ולתפוס ארגז."
+
+#. mission name (treasure-run)
+#: missions/01-treasure-run.json
+msgid "Treasure Run"
+msgstr "מרוץ האוצר"
+
+#. mission brief (treasure-run)
+#: missions/01-treasure-run.json
+msgid "Seven surprise boxes are hidden in the cave. Grab every one of them!"
+msgstr "שבעה ארגזי הפתעה מוחבאים במערה. תפסו את כולם!"
+
+#. mission name (ring-run)
+#: missions/02-ring-run.json
+msgid "Ring Run"
+msgstr "מרוץ הטבעות"
+
+#. mission brief (ring-run)
+#: missions/02-ring-run.json
+msgid "Fly through all the glowing rings, in order, as fast as you can."
+msgstr "טוסו דרך כל הטבעות הזוהרות, לפי הסדר, הכי מהר שאפשר."
+
+#. mission name (special-delivery)
+#: missions/03-special-delivery.json
+msgid "Special Delivery"
+msgstr "משלוח מיוחד"
+
+#. mission brief (special-delivery)
+#: missions/03-special-delivery.json
+msgid "Grab the glowing pod and carry it home. Bring back two pods!"
+msgstr "תפסו את הקפסולה הזוהרת וקחו אותה הביתה. תביאו שתי קפסולות!"
+
+#. mission name (turret-trouble)
+#: missions/04-turret-trouble.json
+msgid "Turret Trouble"
+msgstr "צרות עם צריחים"
+
+#. mission brief (turret-trouble)
+#: missions/04-turret-trouble.json
+msgid "Four guard turrets watch this fortress. Shoot all of them!"
+msgstr "ארבעה צריחי שמירה שומרים על המבצר. תפילו את כולם!"
+
+#. mission name (robot-rumble)
+#: missions/05-robot-rumble.json
+msgid "Robot Rumble"
+msgstr "מכות רובוטים"
+
+#. mission brief (robot-rumble)
+#: missions/05-robot-rumble.json
+msgid "Two sleepy robot pilots want a fight. Knock them out three times!"
+msgstr "שני טייסים רובוטים ישנוניים רוצים קרב. תפגעו בהם שלוש פעמים!"
+
+#. mission name (chimney-climb)
+#: missions/06-chimney-climb.json
+msgid "Chimney Climb"
+msgstr "טיפוס בארובות"
+
+#. mission brief (chimney-climb)
+#: missions/06-chimney-climb.json
+msgid "Race two laps up the windy chimneys. Watch out for the gusts!"
+msgstr "שתי הקפות במעלה הארובות עם הרוח. היזהרו ממשבים!"
+
+#. mission name (hold-the-vault)
+#: missions/07-hold-the-vault.json
+msgid "Hold the Vault"
+msgstr "תשמרו על חדר האוצר"
+
+#. mission brief (hold-the-vault)
+#: missions/07-hold-the-vault.json
+msgid "Robots and turrets everywhere! Stay alive for one whole minute."
+msgstr "רובוטים וצריחים בכל מקום! תשרדו דקה שלמה."
+
+#. mission name (heavy-haul)
+#: missions/08-heavy-haul.json
+msgid "Heavy Haul"
+msgstr "משא כבד"
+
+#. mission brief (heavy-haul)
+#: missions/08-heavy-haul.json
+msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
+msgstr "כוח משיכה סופר כבד ולבה חמה. תביאו שלוש קפסולות הביתה בלי להימס!"

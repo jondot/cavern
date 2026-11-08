@@ -1,0 +1,21 @@
+{
+ "format": "cavern-mission/1",
+ "id": "chimney-climb",
+ "order": 6,
+ "name": "Chimney Climb",
+ "map": "chimney-race",
+ "brief": "Race two laps up the windy chimneys. Watch out for the gusts!",
+ "objective": {
+  "type": "race",
+  "laps": 2
+ },
+ "time_limit": 360,
+ "stars": [
+  {
+   "time": 150
+  },
+  {
+   "damage": 40
+  }
+ ]
+}

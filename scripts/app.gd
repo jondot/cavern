@@ -3,12 +3,16 @@ extends Node
 
 signal style_changed
 
+const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
+const MAX_BOTS := 6                 # computer pilots per match (the menu offers 0-3)
+var _session_only := {}             # --bots / --bot_level: key -> saved value (cmdline must not leak into later runs)
 
 var styles: Array[Dictionary] = []
-var style_index := 0
+var style_index := 0                # the style currently on screen
+var map_style := ""                  # style id the current map asks for ("" = none / unknown)
 var maps: Array[Dictionary] = []   # {id, name, path, source, players, description}
 
 var settings := {
@@ -18,25 +22,67 @@ var settings := {
 	"port": 7777,
 	"maps_url": "http://127.0.0.1:8000/index.json",
 	"name": "pilot",
+	"quality": "high",    # high | low  (low: no volumetric fog / SSAO / DOF / spot shadows)
+	"style_pick": "level",   # "level" = each map's own style, or a style id to force everywhere
+	"score_limit": 5,     # kills to win a match; 0 = no limit
+	"fullscreen": false,
+	"vsync": true,
+	"shake": true,        # camera shake on explosions
+	"breakable": true,    # blasts carve the rock (maps can opt out with "destructible": false)
+	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
+	"vol_music": 0.6,
+	"vol_sfx": 0.9,
+	"bots": 0,            # computer pilots added to local / hosted matches (bot.gd)
+	"bot_level": "normal",   # easy | normal | hard
+	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
+	"hulls": ["classic", "classic", "classic", "classic"],   # ship type per local pilot (see arsenal.gd HULLS)
+	# game modes and match rules (scripts/modes.gd reads these on the host)
+	"game_mode": "dogfight",   # dogfight | teams | race | cargo
+	"race_laps": 3,
+	"rule_gravity": 1,     # 0 low, 1 normal, 2 high
+	"rule_drag": 1,        # 0 thin, 1 normal, 2 thick air
+	"rule_cannon": true,
+	"rule_missiles": true,
+	"rule_crates": true,
+	"friendly_fire": false, # teams
+	"race_guns": false,    # race: weapons allowed
+	# accessibility + helpers (scripts/access.gd)
+	"pilot_colors": "normal",   # normal | safe (Okabe-Ito colours colour-blind players can tell apart)
+	"text_size": 0,        # 0 normal, 1 big, 2 huge (menus + HUD)
+	"calm_fx": false,      # gentle flashing: soft explosion flashes, HUD warnings don't blink
+	"game_speed": 1.0,     # 1.0 | 0.75 | 0.5, local matches only
+	"help_level": [false, false, false, false],   # per local pilot: ship rights itself
+	"help_soft": [false, false, false, false],    # softer crashes and landings
+	"help_fuel": [false, false, false, false],    # endless fuel
+	"help_aim": [false, false, false, false],     # dotted cannon trajectory
+	"help_tap": [false, false, false, false],     # tap thrust on / off instead of holding
+	"mission_pilots": 1,   # missions: 1 solo or 2 co-op (scripts/missions.gd)
+	"language": "auto",    # auto (the computer's language) | en | es | de | fr | he  (scripts/l10n.gd)
 }
 
 var mode := "local"          # local | host | client
 var pending_map_text := ""    # map JSON text, used when the host streams a map to us
+var test_map := ""            # level editor "Test fly": the map JSON being made (editor.gd); "" = none
+var mission := {}             # the mission being played (scripts/missions.gd); {} = a normal match
+var team_colors := false      # set by modes.gd in a Teams match: ship_color() answers with team colours
 
 
 func _ready() -> void:
+	Release.begin_session()   # [release] crash note: see scripts/release.gd
 	_load_styles()
 	refresh_maps()
 	_load_settings()
 	setup_input()
 	_parse_cmdline()
+	L10n.apply()   # language (l10n.gd)
+	apply_display()
 
 
 # ---------------------------------------------------------------- styles
 
 func _load_styles() -> void:
 	styles.clear()
-	var ids := ["amiga93", "vector", "phosphor", "synthwave", "ink"]
+	var ids := ["umbra", "voxel-storm", "luminara", "papercraft", "steel-abyss"]
 	for id in ids:
 		var d = _read_json("res://styles/%s.json" % id)
 		if d is Dictionary:
@@ -49,9 +95,48 @@ func style() -> Dictionary:
 	return styles[style_index]
 
 
+func style_id_index(id: String) -> int:
+	for i in styles.size():
+		if styles[i]["id"] == id:
+			return i
+	return -1
+
+
 func set_style(i: int) -> void:
-	style_index = wrapi(i, 0, styles.size())
+	## Show style i right now (F1-F5 / Tab, screenshots). Doesn't change the menu's pick.
+	i = wrapi(i, 0, styles.size())
+	if i == style_index:
+		return
+	style_index = i
+	Look.refresh()          # shared 3D materials update in place
+	style_changed.emit()
+
+
+func set_style_pick(pick: String) -> void:
+	## Menu choice: "level" follows each map's `style`, a style id forces that style.
+	settings["style_pick"] = pick
 	_save_settings()
+	_apply_pick()
+
+
+func use_map(d: Dictionary) -> void:
+	## Called whenever a map is shown (match or menu preview).
+	var id := str(d.get("style", ""))
+	map_style = id if style_id_index(id) >= 0 else ""
+	_apply_pick()
+
+
+func _apply_pick() -> void:
+	var pick := str(settings["style_pick"])
+	var i := style_id_index(map_style if pick == "level" else pick)
+	if i >= 0:
+		set_style(i)
+
+
+func set_quality(q: String) -> void:
+	settings["quality"] = q
+	_save_settings()
+	Look.refresh()
 	style_changed.emit()
 
 
@@ -79,6 +164,12 @@ func num(path: String, fallback := 0.0) -> float:
 
 
 func ship_color(slot: int) -> Color:
+	var safe: Variant = Access.ship_color(slot, team_colors)   # "Pilot colours: easy to tell apart"
+	if safe != null:
+		return safe
+	if team_colors:   # red / blue by slot % 2; the second pilot of a team gets a lighter shade
+		var tc := col("teams.%d" % (slot % 2), [Color("#e8433a"), Color("#2f8fe8")][slot % 2])
+		return tc.lerp(Color.WHITE, 0.3 * ((slot >> 1) & 1))
 	var arr: Array = style().get("ships", ["#ffffff"])
 	return Color.from_string(str(arr[slot % arr.size()]), Color.WHITE)
 
@@ -100,26 +191,87 @@ func refresh_maps() -> void:
 
 
 func _register_map(path: String, source: String) -> void:
+	if not MapLimits.file_ok(path):   # [release] don't even read oversize files
+		push_warning("map file too big: " + path)
+		return
 	var d = _read_json(path)
 	if not validate_map(d):
 		push_warning("invalid map: " + path)
 		return
+	var ver := int(d.get("version", 1))
 	for i in maps.size():
 		if maps[i]["id"] == d["id"]:
-			maps.remove_at(i)   # downloaded maps override built-ins with same id
+			if ver <= int(maps[i]["version"]):
+				return          # only a newer version replaces a map we already have
+			maps.remove_at(i)   # e.g. a downloaded v3 overrides the built-in v2
 			break
 	maps.append({
-		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source,
+		# "made" = saved by the level editor (editor.gd / CaveDoc.AUTHOR)
+		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "version": ver,
+		"source": "made" if source == "downloaded" and d.get("author", "") == "cavern-editor" else source,
 		"players": d.get("players", [2, 4]), "description": d.get("description", ""),
 	})
 
 
 func validate_map(d: Variant) -> bool:
 	if not (d is Dictionary): return false
+	if MapLimits.check(d) != "": return false   # [release] counts, sizes, finite numbers: scripts/map_limits.gd
 	if d.get("format", "") != MAP_FORMAT: return false
+	if d.has("style") and not (d["style"] is String): return false   # optional style id
 	for k in ["id", "size", "solids", "pads"]:
 		if not d.has(k): return false
-	return d["pads"].size() > 0
+	if not (d["pads"] is Array) or d["pads"].is_empty() or not (d["solids"] is Array): return false
+	if not _num_pair(d["size"]): return false
+	for p in d["pads"]:
+		if not (p is Dictionary) or not _num_pair(p.get("pos")): return false
+		if p.has("width") and not (p["width"] is float or p["width"] is int): return false
+		if p.has("home") and not (p["home"] is float or p["home"] is int): return false
+		if p.has("kind") and not (str(p["kind"]) in ["home", "fuel", "ammo", "missiles"]): return false
+		if p.has("stock") and not (p["stock"] is float or p["stock"] is int): return false
+	for s in d["solids"]:
+		if not (s is Array) or s.size() < 6 or s.size() % 2: return false
+	if d.has("crates"):   # optional pick-ups lying in the cave
+		if not (d["crates"] is Array): return false
+		for c in d["crates"]:
+			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
+			if not (str(c.get("kind", "")) in CRATE_KINDS): return false
+			if c.has("respawn") and not (c["respawn"] is float or c["respawn"] is int): return false
+	if d.has("destructible") and not (d["destructible"] is bool): return false   # breakable walls
+	if d.has("unbreakable"):   # optional rock that blasts never carve: simple polygons like solids
+		if not (d["unbreakable"] is Array) or d["unbreakable"].size() > 256: return false
+		for s in d["unbreakable"]:
+			if not (s is Array) or s.size() < 6 or s.size() % 2 or s.size() > 2048: return false
+			for v in s:
+				if not (v is float or v is int): return false
+	if d.has("checkpoints"):   # optional race gates, in order: [{pos, radius}]
+		if not (d["checkpoints"] is Array) or d["checkpoints"].size() > 64: return false
+		for c in d["checkpoints"]:
+			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
+			if not (c.get("radius", 90) is float or c.get("radius", 90) is int) or float(c.get("radius", 90)) <= 0.0: return false
+	if d.has("pod") and not (d["pod"] is Dictionary and _num_pair(d["pod"].get("pos"))): return false   # cargo pod spot
+	if d.has("modes"):         # optional list of the game modes this map supports
+		if not (d["modes"] is Array): return false
+		for m in d["modes"]:
+			if not (m is String): return false
+	if not load("res://scripts/hazards.gd").validate(d): return false   # zones, turrets, gates
+	return true
+
+
+func _num_pair(v: Variant) -> bool:
+	return v is Array and v.size() == 2 and (v[0] is float or v[0] is int) and (v[1] is float or v[1] is int)
+
+
+func hull_for(li: int) -> String:
+	## the ship type local pilot li picked (validated: settings files can be stale or hand-edited)
+	var h: Variant = settings.get("hulls", [])
+	return str(h[li]) if h is Array and li < h.size() and str(h[li]) in ["dart", "classic", "tank"] else "classic"
+
+
+func set_hull(li: int, id: String) -> void:
+	var h := []
+	for i in MAX_LOCAL:
+		h.append(id if i == li else hull_for(i))
+	set_setting("hulls", h)
 
 
 func map_text(id: String) -> String:
@@ -130,6 +282,7 @@ func map_text(id: String) -> String:
 
 
 func save_downloaded_map(text: String) -> String:
+	if not MapLimits.text_ok(text): return ""   # [release] size gate before parsing
 	var d = JSON.parse_string(text)
 	if not validate_map(d):
 		return ""
@@ -143,16 +296,83 @@ func save_downloaded_map(text: String) -> String:
 # ---------------------------------------------------------------- input
 
 const KEYS := [
-	# left, right, thrust, fire, bomb
-	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G],
-	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD],
-	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE],
-	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD],
+	# left, right, thrust, fire, missile, power-up
+	[KEY_A, KEY_D, KEY_W, KEY_F, KEY_G, KEY_S],
+	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_SLASH, KEY_PERIOD, KEY_DOWN],
+	[KEY_J, KEY_L, KEY_I, KEY_SEMICOLON, KEY_APOSTROPHE, KEY_K],
+	[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_0, KEY_KP_PERIOD, KEY_KP_5],
 ]
-const ACTIONS := ["left", "right", "thrust", "fire", "bomb"]
+const ACTIONS := ["left", "right", "thrust", "fire", "missile", "power"]
+
+
+func key_for(p: int, a: int) -> int:
+	var ks: Variant = settings.get("keys", [])
+	# saved rows from before an action existed are shorter: take the default for the rest
+	if ks is Array and ks.size() == MAX_LOCAL and ks[p] is Array and a < ks[p].size():
+		return int(ks[p][a])
+	return KEYS[p][a]
+
+
+func key_name(p: int, a: int) -> String:
+	var k := key_for(p, a)
+	if k >= KEY_KP_MULTIPLY and k <= KEY_KP_9:
+		return OS.get_keycode_string(k)   # keypad: name the key, not what numlock makes of it
+	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(k)) if DisplayServer.get_name() != "headless" else OS.get_keycode_string(k)
+
+
+func rebind(p: int, a: int, physical: int) -> void:
+	## Bind pilot p's action a to a key; whoever had that key gets p's old key (a swap, never a clash).
+	var ks := []
+	for i in MAX_LOCAL:
+		var row := []
+		for j in ACTIONS.size():
+			row.append(key_for(i, j))
+		ks.append(row)
+	var old: int = ks[p][a]
+	for i in MAX_LOCAL:
+		for j in ACTIONS.size():
+			if ks[i][j] == physical:
+				ks[i][j] = old
+	ks[p][a] = physical
+	settings["keys"] = ks
+	_save_settings()
+	setup_input()
+
+
+func reset_keys() -> void:
+	settings["keys"] = []
+	_save_settings()
+	setup_input()
+
+
+func apply_display() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+
+
+func set_setting(k: String, v: Variant) -> void:
+	settings[k] = v
+	_session_only.erase(k)            # chosen in the menu: keep it
+	_save_settings()
+	if k in ["fullscreen", "vsync"]:
+		apply_display()
+	elif k.begins_with("vol_"):
+		Sound.apply_volumes()
+	elif k == "language":
+		L10n.apply()
 
 
 func setup_input() -> void:
+	# pause / in-game menu: Esc or Start on any pad (B is a weapon, so not ui_cancel)
+	if InputMap.has_action("pause"):
+		InputMap.erase_action("pause")
+	InputMap.add_action("pause")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("pause", esc)
+	_joy_btn("pause", -1, JOY_BUTTON_START)
 	for p in MAX_LOCAL:
 		for a in ACTIONS.size():
 			var act := "p%d_%s" % [p, ACTIONS[a]]
@@ -160,7 +380,7 @@ func setup_input() -> void:
 				InputMap.erase_action(act)
 			InputMap.add_action(act, 0.35)
 			var k := InputEventKey.new()
-			k.physical_keycode = KEYS[p][a]
+			k.physical_keycode = key_for(p, a) as Key
 			InputMap.action_add_event(act, k)
 			# gamepad p drives player p (works alongside the keyboard)
 			match ACTIONS[a]:
@@ -172,8 +392,10 @@ func setup_input() -> void:
 					_joy_btn(act, p, JOY_BUTTON_A); _joy_axis(act, p, JOY_AXIS_TRIGGER_RIGHT, 1.0)
 				"fire":
 					_joy_btn(act, p, JOY_BUTTON_X); _joy_btn(act, p, JOY_BUTTON_RIGHT_SHOULDER)
-				"bomb":
+				"missile":
 					_joy_btn(act, p, JOY_BUTTON_B); _joy_btn(act, p, JOY_BUTTON_LEFT_SHOULDER)
+				"power":
+					_joy_btn(act, p, JOY_BUTTON_Y); _joy_btn(act, p, JOY_BUTTON_DPAD_DOWN)
 
 
 func _joy_btn(act: String, dev: int, b: int) -> void:
@@ -193,7 +415,7 @@ func read_input_bits(local_index: int) -> int:
 	for a in ACTIONS.size():
 		if Input.is_action_pressed("p%d_%s" % [local_index, ACTIONS[a]]):
 			bits |= 1 << a
-	return bits
+	return Access.filter_input(local_index, bits)   # tap to thrust (access.gd)
 
 
 # ---------------------------------------------------------------- persistence
@@ -201,8 +423,7 @@ func read_input_bits(local_index: int) -> int:
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
-		cfg.set_value("settings", k, settings[k])
-	cfg.set_value("settings", "style_index", style_index)
+		cfg.set_value("settings", k, _session_only.get(k, settings[k]))
 	cfg.save("user://settings.cfg")
 
 
@@ -216,7 +437,9 @@ func _load_settings() -> void:
 		return
 	for k in settings:
 		settings[k] = cfg.get_value("settings", k, settings[k])
-	style_index = clampi(cfg.get_value("settings", "style_index", 0), 0, styles.size() - 1)
+	var forced := style_id_index(str(settings["style_pick"]))
+	if forced >= 0:
+		style_index = forced
 
 
 func _parse_cmdline() -> void:
@@ -225,9 +448,22 @@ func _parse_cmdline() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() != 2: continue
 		match kv[0]:
-			"style": style_index = clampi(int(kv[1]), 0, styles.size() - 1)
+			"style":   # --style=level | --style=<id> | --style=<index, 0-based>
+				var pick := kv[1]
+				if pick.is_valid_int():
+					pick = styles[clampi(int(pick), 0, styles.size() - 1)]["id"]
+				if pick == "level" or style_id_index(pick) >= 0:
+					settings["style_pick"] = pick
+					if pick != "level":
+						style_index = style_id_index(pick)
 			"map": settings["map_id"] = kv[1]
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
+			"quality": settings["quality"] = kv[1]
+			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
+			"hulls": settings["hulls"] = Array(kv[1].split(","))   # --hulls=dart,tank (validated by hull_for)
+			"bots", "bot_level":            # session only (not saved), unlike the flags above
+				_session_only[kv[0]] = _session_only.get(kv[0], settings[kv[0]])
+				settings[kv[0]] = clampi(int(kv[1]), 0, MAX_BOTS) if kv[0] == "bots" else kv[1]
 
 
 func _read_json(path: String) -> Variant:
