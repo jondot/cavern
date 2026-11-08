@@ -39,7 +39,7 @@ static func build(menu: Control, stack: Node) -> void:
 			b.button_pressed = Access.helper(li, key)
 			b.custom_minimum_size = Vector2(52, 44)
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.tooltip_text = "Pilot %d" % (li + 1)
+			b.tooltip_text = App.tr("Pilot %d") % (li + 1)
 			b.toggled.connect(func(on): Access.set_helper(li, key, on))
 			row.add_child(b)
 		v.add_child(row)

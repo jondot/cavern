@@ -31,10 +31,10 @@ class_name Access
 const SAFE_SHIPS := ["#E69F00", "#56B4E9", "#F0E442", "#CC79A7", "#009E73", "#D55E00", "#0072B2", "#FFFFFF"]
 const SAFE_TEAMS := ["#E69F00", "#56B4E9"]        # orange vs sky blue
 const TEXT_SCALES := [1.0, 1.2, 1.4]
-const TEXT_NAMES := ["Normal", "Big", "Huge"]
+const TEXT_NAMES := ["Normal", "Big", "Huge"]  # i18n
 const SPEEDS := [1.0, 0.75, 0.5]
 ## per-pilot helpers: settings key, menu words, hint. "fly" ones change the physics (local only).
-const HELPERS := [
+const HELPERS := [  # i18n
 	["help_level", "Stay level", "Your ship turns upright by itself", true],
 	["help_soft", "Soft landings", "Bumps and landings hurt much less", true],
 	["help_fuel", "Endless fuel", "The tank never runs dry", true],

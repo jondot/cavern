@@ -57,6 +57,7 @@ var settings := {
 	"help_aim": [false, false, false, false],     # dotted cannon trajectory
 	"help_tap": [false, false, false, false],     # tap thrust on / off instead of holding
 	"mission_pilots": 1,   # missions: 1 solo or 2 co-op (scripts/missions.gd)
+	"language": "auto",    # auto (the computer's language) | en | es | de | fr | he  (scripts/l10n.gd)
 }
 
 var mode := "local"          # local | host | client
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_load_settings()
 	setup_input()
 	_parse_cmdline()
+	L10n.apply()   # language (l10n.gd)
 	apply_display()
 
 
@@ -358,6 +360,8 @@ func set_setting(k: String, v: Variant) -> void:
 		apply_display()
 	elif k.begins_with("vol_"):
 		Sound.apply_volumes()
+	elif k == "language":
+		L10n.apply()
 
 
 func setup_input() -> void:

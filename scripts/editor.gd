@@ -55,11 +55,11 @@ void fragment() { COLOR = vec4(tint.rgb, texture(TEXTURE, UV).r * tint.a); }
 const BRUSHES := [24.0, 48.0, 80.0, 130.0]
 const BRUSH_NAMES := ["S", "M", "L", "XL"]
 const GRAVITY := [60.0, 110.0, 150.0, 200.0]
-const GRAVITY_NAMES := ["Moon", "Light", "Normal", "Heavy"]
+const GRAVITY_NAMES := ["Moon", "Light", "Normal", "Heavy"]  # i18n
 const DRAG := [0.04, 0.12, 0.3]
-const DRAG_NAMES := ["Slippy", "Normal", "Thick"]
+const DRAG_NAMES := ["Slippy", "Normal", "Thick"]  # i18n
 const SIZES := [Vector2(2000, 1400), Vector2(2800, 1800), Vector2(3600, 2400)]
-const SIZE_NAMES := ["Small", "Medium", "Big"]
+const SIZE_NAMES := ["Small", "Medium", "Big"]  # i18n
 const SNAP := 32.0
 const UNDO_MAX := 40
 
@@ -122,12 +122,12 @@ func _ready() -> void:
 	_fit()
 	get_viewport().size_changed.connect(_fit)
 	theme = Ui.theme()
-	tools = [{"id": "dig", "label": "◯  Dig"}, {"id": "fill", "label": "●  Fill"}]
+	tools = [{"id": "dig", "label": "◯  Dig"}, {"id": "fill", "label": "●  Fill"}]  # i18n
 	for t in CaveDoc.things():
 		tools.append({"id": t["id"], "label": t["label"], "thing": t})
 		tool_kind[t["id"]] = t["kinds"][0]
-	tools.append({"id": "move", "label": "✥  Move"})
-	tools.append({"id": "delete", "label": "✕  Delete"})
+	tools.append({"id": "move", "label": "✥  Move"})  # i18n
+	tools.append({"id": "delete", "label": "✕  Delete"})  # i18n
 	_build()
 	App.style_changed.connect(_restyle)
 	if start_copy != "":
@@ -422,7 +422,7 @@ func _push_undo() -> void:
 
 func undo() -> void:
 	if undo_stack.is_empty():
-		_say("Nothing to undo")
+		_say(tr("Nothing to undo"))
 		return
 	redo_stack.append(doc.snapshot())
 	doc.restore(undo_stack.pop_back())
@@ -431,7 +431,7 @@ func undo() -> void:
 
 func redo() -> void:
 	if redo_stack.is_empty():
-		_say("Nothing to redo")
+		_say(tr("Nothing to redo"))
 		return
 	undo_stack.append(doc.snapshot())
 	doc.restore(redo_stack.pop_back())
@@ -467,9 +467,9 @@ func _pick_tool(id: String, from_button: bool) -> void:
 		var b: Button = tool_buttons[td["id"]]
 		b.set_pressed_no_signal(td["id"] == tool)
 		if td.has("thing") and td["thing"]["kinds"].size() == 1:
-			b.text = "%s  %s" % [td["thing"].get("glyph", "•"), td["label"]]
+			b.text = "%s  %s" % [td["thing"].get("glyph", "•"), tr(td["label"])]
 		elif td.has("thing"):
-			b.text = "%s  %s: %s" % [td["thing"].get("glyph", "•"), td["label"], td["thing"]["names"][tool_kind[td["id"]]]]
+			b.text = "%s  %s: %s" % [td["thing"].get("glyph", "•"), tr(td["label"]), tr(td["thing"]["names"][tool_kind[td["id"]]])]
 		else:
 			b.text = td["label"]
 	_build_sel()
@@ -497,19 +497,19 @@ func _cycle_kind() -> void:
 func _update_hint() -> void:
 	var h := ""
 	match tool:
-		"dig": h = "Drag to dig out air. Right-click fills rock back in. [ ] = brush size"
-		"fill": h = "Click and drag to add rock. Right-click digs."
-		"move": h = "Drag anything to move it (gate ends, switches and area corners too). Drag empty space to look around."
-		"delete": h = "Click a thing to take it away."
-		"pod": h = "Click a floor to put the cargo pod there (only one). Pilots carry it home."
-		"checkpoint": h = "Click in the air to add the next race ring. 3 or more make a race! Right-click takes one away."
-		"zone": h = "Drag a box to fill it with %s (click the tool again to change). Drag its corner to resize." % str(tool_kind.get("zone", "water"))
-		"turret": h = "Click next to a wall: the turret sticks to it and looks out."
-		"gate": h = "Drag from wall to wall for the gate, then click where its switch goes. Shoot the switch to open it!"
-		_: h = "Click to put down a %s (click the tool again to change it). Right-click takes it away." % str(CaveDoc.thing(tool)["names"].get(tool_kind.get(tool, ""), "")).to_lower()
+		"dig": h = tr("Drag to dig out air. Right-click fills rock back in. [ ] = brush size")
+		"fill": h = tr("Click and drag to add rock. Right-click digs.")
+		"move": h = tr("Drag anything to move it (gate ends, switches and area corners too). Drag empty space to look around.")
+		"delete": h = tr("Click a thing to take it away.")
+		"pod": h = tr("Click a floor to put the cargo pod there (only one). Pilots carry it home.")
+		"checkpoint": h = tr("Click in the air to add the next race ring. 3 or more make a race! Right-click takes one away.")
+		"zone": h = tr("Drag a box to fill it with %s (click the tool again to change). Drag its corner to resize.") % L10n.lower(tr(str(CaveDoc.thing("zone")["names"].get(tool_kind.get("zone", "water"), "Water"))))
+		"turret": h = tr("Click next to a wall: the turret sticks to it and looks out.")
+		"gate": h = tr("Drag from wall to wall for the gate, then click where its switch goes. Shoot the switch to open it!")
+		_: h = tr("Click to put down a %s (click the tool again to change it). Right-click takes it away.") % L10n.lower(tr(str(CaveDoc.thing(tool)["names"].get(tool_kind.get(tool, ""), ""))))
 	if _switch_for >= 0:
-		h = "Now click where the gate's switch goes (a ship must be able to shoot it)."
-	hint.text = h + "   •   Wheel: zoom   •   Middle drag: look around"
+		h = tr("Now click where the gate's switch goes (a ship must be able to shoot it).")
+	hint.text = h + tr("   •   Wheel: zoom   •   Middle drag: look around")
 	if not Input.get_connected_joypads().is_empty():
 		hint.text = "Stick: move   A: use   B: opposite   LB/RB: tool   Y: change   X: undo   Triggers: zoom   Start: menus"
 	hint.tooltip_text = "Keys: 1-6 tools, Ctrl+Z undo, Ctrl+Y redo, G grid, Ctrl+S save. Gamepad: left stick = cursor, A = use, B = opposite, LB/RB = tool, Y = change kind, X = undo, right stick = look, triggers = zoom, Start = menus"
@@ -718,7 +718,7 @@ func _reorder(k: int, step: int) -> void:
 	_changed()
 
 
-const NOTES := {
+const NOTES := {  # i18n
 	"pod": "Pilots pick it up and fly it to their home pad.",
 	"turret": "It sticks to the nearest wall and shoots at everyone it sees.",
 	"gate": "Drag its ends into the rock, and the round switch to where a ship can shoot it.",
@@ -740,7 +740,7 @@ func _build_sel() -> void:
 		if t["kinds"].size() < 2:
 			sel_box.add_child(Ui.label(NOTES.get(t["id"], "Click in the cave to put one down."), 15, 0.75, true))
 			return
-		sel_box.add_child(Ui.heading("New %ss will be:" % t["label"].to_lower(), 18))
+		sel_box.add_child(Ui.heading(tr("Next %s will be:") % L10n.lower(tr(t["label"])), 18))
 		var names := []
 		for kd in t["kinds"]:
 			names.append(t["names"][kd])
@@ -750,7 +750,7 @@ func _build_sel() -> void:
 	var it := doc.items[selected]
 	var th := CaveDoc.thing(it["thing"])
 	var k := selected
-	sel_box.add_child(Ui.heading("This %s" % (th["label"].to_lower() if th["kinds"].size() > 1 else doc.describe(k)), 18))
+	sel_box.add_child(Ui.heading(tr("This %s") % (L10n.lower(tr(th["label"])) if th["kinds"].size() > 1 else doc.describe(k)), 18))
 	if th["kinds"].size() > 1:
 		var names := []
 		for kd in th["kinds"]:
@@ -769,7 +769,7 @@ func _build_sel() -> void:
 		var key: String = pr["key"]
 		sel_box.add_child(Ui.pills(pr["names"], cur, func(i): _set_prop(k, key, vals[i]), 44.0, true))
 	if it["thing"] == "checkpoint":   # ring order: numbered arrows on the map, changed here
-		sel_box.add_child(Ui.label("Ring %d of %d in the race" % [doc.order_of(k), doc.count_of("checkpoint")], 15, 0.7))
+		sel_box.add_child(Ui.label(tr("Ring %d of %d in the race") % [doc.order_of(k), doc.count_of("checkpoint")], 15, 0.7))
 		var row := HBoxContainer.new()
 		row.add_child(Ui.button("◀  Sooner", func(): _reorder(k, -1)))
 		row.add_child(Ui.button("Later  ▶", func(): _reorder(k, 1)))
@@ -929,7 +929,7 @@ func _run_check(show: bool) -> Dictionary:
 	_check_at = 0.0
 	_apply_check(r)
 	if show:
-		_say("Looks great! Ready to fly." if r["problems"].is_empty() else ("Can be played, with some tips." if r["ok"] else "Something needs fixing first."))
+		_say(tr("Looks great! Ready to fly.") if r["problems"].is_empty() else (tr("Can be played, with some tips.") if r["ok"] else tr("Something needs fixing first.")))
 	return r
 
 
@@ -1110,7 +1110,7 @@ func _draw_zone(it: Dictionary, sel: bool, px: float, s: float, f: Font, accent:
 	ring.append(poly[0])
 	overlay.draw_polyline(ring, Color(c, 0.9) if not sel else accent, (3.0 if sel else 2.0) * px)
 	var bb := CaveDoc._bbox(poly)
-	var name: String = CaveDoc.thing("zone")["names"].get(it["kind"], it["kind"])
+	var name: String = tr(CaveDoc.thing("zone")["names"].get(it["kind"], it["kind"]))
 	overlay.draw_string(f, bb.position + Vector2(10, 10 + 22 * s), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * s), Color(c.lightened(0.4), 0.9))
 	var fl := CaveDoc.zone_flow(it)
 	if fl.length() > 1.0:              # which way it pushes: a row of arrows across the box
@@ -1220,30 +1220,30 @@ func save_level(anyway: bool) -> bool:
 		for p in r["problems"]:
 			if p["level"] == "stop" and lines.size() < 3:
 				lines.append("• " + str(p["text"]))
-		_dialog("Wait a moment!", "Pilots might get stuck in this level:\n" + "\n".join(lines),
+		_dialog(tr("Wait a moment!"), tr("Pilots might get stuck in this level:") + "\n" + "\n".join(lines),
 			[["✔  FIX IT FIRST", func(): _goto_problem(r["problems"].filter(func(p): return p["level"] == "stop")[0])],
-			 ["⬇  SAVE ANYWAY", func(): save_level(true)]])
+			 ["⬇  SAVE ANYWAY", func(): save_level(true)]])  # i18n
 		return false
 	if doc.meta["id"] == "":
 		doc.meta["id"] = "my-%s-%s" % [doc.slug(), String.num_int64(int(Time.get_unix_time_from_system()), 36)]
 	doc.meta["version"] = int(doc.meta["version"]) + 1
 	var m := doc.to_map()
 	if not App.validate_map(m):
-		_say("Oops, that level could not be saved")
+		_say(tr("Oops, that level could not be saved"))
 		push_error("editor: exported map failed validate_map")
 		return false
 	DirAccess.make_dir_recursive_absolute(App.USER_MAPS)
 	saved_path = "%s/%s.json" % [App.USER_MAPS, m["id"]]
 	var fa := FileAccess.open(saved_path, FileAccess.WRITE)
 	if fa == null:
-		_say("Oops, could not write the file")
+		_say(tr("Oops, could not write the file"))
 		return false
 	fa.store_string(JSON.stringify(m, "\t"))
 	fa.close()
 	App.refresh_maps()             # shows up in the level picker straight away
 	App.set_setting("map_id", m["id"])
 	dirty = false
-	_say("Saved! \"%s\" is now in the level list." % m["name"])
+	_say(tr("Saved! \"%s\" is now in the level list.") % m["name"])
 	return true
 
 
@@ -1251,13 +1251,13 @@ func share() -> void:
 	if (saved_path == "" or dirty) and not save_level(false):
 		return
 	DisplayServer.clipboard_set(doc.to_json())
-	_dialog("Share your level", "Your level is saved here:\n%s\n\nWe copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server)." % ProjectSettings.globalize_path(saved_path),
-		[["✔  OK", func(): pass]])
+	_dialog(tr("Share your level"), tr("Your level is saved here:\n%s\n\nWe copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server).") % ProjectSettings.globalize_path(saved_path),
+		[["✔  OK", func(): pass]])  # i18n
 
 
 func _can_export() -> bool:
 	if not doc.items.any(func(it): return it["thing"] == "pad"):
-		_dialog("No pads yet", "Use the Pad tool to put down a home pad, so your ship has somewhere to start.", [["✔  OK", func(): _pick_tool("pad", false)]])
+		_dialog(tr("No pads yet"), tr("Use the Pad tool to put down a home pad, so your ship has somewhere to start."), [["✔  OK", func(): _pick_tool("pad", false)]])
 		return false
 	return true
 
@@ -1268,7 +1268,7 @@ func test_fly() -> void:
 		return
 	var m := doc.to_map()
 	if not App.validate_map(m):
-		_say("Oops, that level can't be flown")
+		_say(tr("Oops, that level can't be flown"))
 		return
 	session = doc
 	App.test_map = JSON.stringify(m)
@@ -1277,10 +1277,10 @@ func test_fly() -> void:
 
 func _on_back() -> void:
 	if dirty and not doc.items.is_empty():
-		_dialog("Leave the editor?", "Your level isn't saved yet. (It stays here until you quit the game.)",
+		_dialog(tr("Leave the editor?"), tr("Your level isn't saved yet. (It stays here until you quit the game.)"),
 			[["⬇  SAVE", _save_and_leave],
 			 ["‹  LEAVE", func(): back_requested.emit()],
-			 ["✎  KEEP MAKING", func(): pass]])
+			 ["✎  KEEP MAKING", func(): pass]])  # i18n
 	else:
 		back_requested.emit()
 
@@ -1354,7 +1354,7 @@ func _show_start() -> void:
 		var col2 := VBoxContainer.new()
 		col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(col2)
-		col2.add_child(Ui.big_button("✎  KEEP GOING", "Back to \"%s\"" % session.meta["name"], _keep_going))
+		col2.add_child(Ui.big_button("✎  KEEP GOING", tr("Back to \"%s\"") % session.meta["name"], _keep_going))
 		col2.add_child(Ui.big_button("‹  BACK", "To the main menu", func(): back_requested.emit()))
 	else:
 		var col2 := VBoxContainer.new()
@@ -1387,7 +1387,7 @@ func _show_start() -> void:
 		th.offset_left = 6; th.offset_top = 6; th.offset_right = -6; th.offset_bottom = -28
 		th.setup(d)
 		b.add_child(th)
-		var l := Ui.label(("✎ " if m["source"] == "made" else "") + str(m["name"]), 14)
+		var l := Ui.label(("✎ " if m["source"] == "made" else "") + tr(str(m["name"])), 14)
 		l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		l.offset_top = -26; l.offset_left = 8; l.offset_right = -8
 		l.clip_text = true
@@ -1409,13 +1409,13 @@ func _start_new(d: CaveDoc) -> void:
 	if start_panel:
 		start_panel.visible = false
 	_set_doc(d, true)
-	_say("Dig with the left mouse button. Have fun!")
+	_say(tr("Dig with the left mouse button. Have fun!"))
 
 
 func _start_from_map(id: String) -> void:
 	var m = JSON.parse_string(App.map_text(id))
 	if not App.validate_map(m):
-		_say("That level couldn't be opened")
+		_say(tr("That level couldn't be opened"))
 		return
 	var d := CaveDoc.from_map(m)
 	var mine := str(m.get("author", "")) == CaveDoc.AUTHOR and App.map_text(id) != "" and _is_user_map(id)
@@ -1423,13 +1423,13 @@ func _start_from_map(id: String) -> void:
 		d.meta["id"] = str(m["id"])            # editing your own level: same id, next version
 		d.meta["version"] = int(m.get("version", 1))
 	else:
-		d.meta["name"] = "My " + str(m.get("name", "cave"))
+		d.meta["name"] = tr("My %s") % tr(str(m.get("name", "cave")))
 	if start_panel:
 		start_panel.visible = false
 	_set_doc(d, true)
 	if mine:
 		saved_path = "%s/%s.json" % [App.USER_MAPS, id]
-	_say(("Changing \"%s\"" if mine else "Copied \"%s\". Make it your own!") % str(m.get("name", id)))
+	_say((tr("Changing \"%s\"") if mine else tr("Copied \"%s\". Make it your own!")) % tr(str(m.get("name", id))))
 
 
 func _is_user_map(id: String) -> bool:

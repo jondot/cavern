@@ -133,7 +133,7 @@ func _ready() -> void:
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")   # [release] web builds have no ENet class
 			var err: int = peer.create_server(int(App.settings["port"]), MAX_PEERS) if peer else ERR_UNAVAILABLE
 			if err != OK:
-				_fail("Could not host on port %s (%s)" % [App.settings["port"], error_string(err)])
+				_fail(tr("Could not host on port %s (%s)") % [App.settings["port"], error_string(err)])
 				return
 			multiplayer.multiplayer_peer = peer
 			multiplayer.peer_connected.connect(_on_peer_connected)
@@ -144,21 +144,21 @@ func _ready() -> void:
 			_add_bots()
 			_begin_round()
 			add_child(LanScript.new().advertise(self))   # friends on the same network see this game listed
-			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
+			_set_message(tr("HOSTING :%s — waiting for pilots") % App.settings["port"], 3.0)
 		"client":
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
 			var err: int = peer.create_client(str(App.settings["address"]), int(App.settings["port"])) if peer else ERR_UNAVAILABLE
 			if err != OK:
-				_fail("Could not connect (%s)" % error_string(err))
+				_fail(tr("Could not connect (%s)") % error_string(err))
 				return
 			multiplayer.multiplayer_peer = peer
 			multiplayer.connected_to_server.connect(_on_connected)
-			multiplayer.connection_failed.connect(func(): _fail("Connection failed"))
+			multiplayer.connection_failed.connect(func(): _fail(tr("Connection failed")))
 			multiplayer.server_disconnected.connect(func():
-				_fail("Host left")
+				_fail(tr("Host left"))
 				set_process(false)            # the peer is closed: stop polling it
 				set_physics_process(false))
-			_set_message("CONNECTING to %s:%s" % [App.settings["address"], App.settings["port"]], 0.0)
+			_set_message(tr("CONNECTING to %s:%s") % [App.settings["address"], App.settings["port"]], 0.0)
 
 
 # ------------------------------------------------------------------ views
@@ -351,7 +351,7 @@ func _set_message(t: String, secs: float) -> void:
 
 func _fail(t: String) -> void:
 	push_warning(t)
-	_set_message(t + "  —  ESC for menu", 0.0)
+	_set_message(tr("%s  —  ESC for menu") % t, 0.0)
 
 
 func _restyle() -> void:
@@ -368,7 +368,7 @@ func _restyle() -> void:
 func _load_map_text(text: String) -> void:
 	var d = JSON.parse_string(text)
 	if not App.validate_map(d):
-		_fail("Map failed validation")
+		_fail(tr("Map failed validation"))
 		return
 	App.use_map(d)   # the level's own style, unless the player forced one in the menu
 	if level:
@@ -770,7 +770,7 @@ func _rq_join(count: int, pilot: String, hulls: Array) -> void:
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1], ArsenalScript.hull_id(hulls[li] if li < hulls.size() else ""))
-	_set_message("%s joined" % pilot, 2.0)
+	_set_message(tr("%s joined") % pilot, 2.0)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -785,14 +785,14 @@ func _net_input(ship: String, bits: int, seq: int) -> void:
 # ------------------------------------------------------------------ net: client side
 
 func _on_connected() -> void:
-	_set_message("CONNECTED — receiving map", 0.0)
+	_set_message(tr("CONNECTED — receiving map"), 0.0)
 	_rq_join.rpc_id(1, local_count, str(App.settings["name"]), [App.hull_for(0), App.hull_for(1)])
 
 
 @rpc("authority", "call_remote", "reliable")
 func _net_map(text: String) -> void:
 	if not MapLimits.text_ok(text):   # [release] a host can't make us parse a huge blob
-		_fail("The host's map is too big")
+		_fail(tr("The host's map is too big"))
 		return
 	App.save_downloaded_map(text)   # maps travel with the host; cache them
 	App.refresh_maps()
@@ -931,7 +931,7 @@ func _show_state() -> void:
 func banner() -> String:
 	## big centre-screen text for every HUD cell
 	match match_state:
-		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"
+		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"  # i18n
 		"play": return "GO!" if state_t < 0.8 else ""
 	return ""
 
@@ -1005,7 +1005,7 @@ func _overlay_panel(root: Control) -> PanelContainer:
 
 
 func _fill_results() -> void:
-	_results_title.text = winner if winner != "" else "MATCH OVER"
+	_results_title.text = L10n.shown(winner) if winner != "" else "MATCH OVER"   # the host's words, in ours
 	_results_title.add_theme_color_override("font_color", App.col("ui.accent", Color.WHITE))
 	for c in _results_list.get_children():
 		c.queue_free()
@@ -1015,7 +1015,7 @@ func _fill_results() -> void:
 	var g := GridContainer.new()
 	g.columns = heads.size() + 2
 	g.add_theme_constant_override("h_separation", 24)
-	for h in ["", "PILOT"] + heads:
+	for h in ["", "PILOT"] + heads:  # i18n
 		g.add_child(Ui.label(h, 12, 0.6))
 	for i in ships.size():
 		var s: Node = ships[i]

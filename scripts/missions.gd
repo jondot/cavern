@@ -359,7 +359,7 @@ func _finish(won: bool) -> void:
 			stars += 1 if ok else 0
 	improved = Records.submit_mission(str(m["id"]), stars, run_time) and won
 	best = Records.mission_best(str(m["id"]))
-	game._set_state("over", "MISSION COMPLETE!" if won else "MISSION FAILED")
+	game._set_state("over", "MISSION COMPLETE!" if won else "MISSION FAILED")  # i18n: L10n.shown()
 
 
 # ------------------------------------------------------------------ tutorial
@@ -449,29 +449,29 @@ func _prompt(ship: Node) -> Array:
 	var k := func(a: String) -> String: return App.key_name(li, App.ACTIONS.find(a))
 	var step := step_of(ship.name)
 	match STEPS[step] if step < STEPS.size() else "done":
-		"turn": return ["Turn your ship around", "Press %s and %s   ·   gamepad: stick left / right" % [k.call("left"), k.call("right")]]
-		"thrust": return ["Fly up high!", "Hold %s to thrust   ·   gamepad: A" % k.call("thrust")]
-		"hover": return ["Now float in one spot", "Tap %s gently so you don't go up or down" % k.call("thrust")]
-		"land": return ["Land on your pad", "Come down slowly with the nose up"]
-		"refuel": return ["Fill up your fuel", "Sit still on the pad until FUEL is full"]
-		"shoot": return ["Shoot the target!", "Press %s to fire at the turret   ·   gamepad: X" % k.call("fire")]
-		"missile": return ["Fire a homing missile!", "Press %s   ·   gamepad: B" % k.call("missile")]
-		"crate": return ["Grab the crate!", "Fly into the shield box near your pad"]
-		"power": return ["Use your power-up!", "Press %s to switch the shield on   ·   gamepad: Y" % k.call("power")]
-	return ["You can fly!", "Wait for your friend to finish" if _progress() < goal else "Well done, pilot!"]
+		"turn": return [tr("Turn your ship around"), tr("Press %s and %s   ·   gamepad: stick left / right") % [k.call("left"), k.call("right")]]
+		"thrust": return [tr("Fly up high!"), tr("Hold %s to thrust   ·   gamepad: A") % k.call("thrust")]
+		"hover": return [tr("Now float in one spot"), tr("Tap %s gently so you don't go up or down") % k.call("thrust")]
+		"land": return [tr("Land on your pad"), tr("Come down slowly with the nose up")]
+		"refuel": return [tr("Fill up your fuel"), tr("Sit still on the pad until FUEL is full")]
+		"shoot": return [tr("Shoot the target!"), tr("Press %s to fire at the turret   ·   gamepad: X") % k.call("fire")]
+		"missile": return [tr("Fire a homing missile!"), tr("Press %s   ·   gamepad: B") % k.call("missile")]
+		"crate": return [tr("Grab the crate!"), tr("Fly into the shield box near your pad")]
+		"power": return [tr("Use your power-up!"), tr("Press %s to switch the shield on   ·   gamepad: Y") % k.call("power")]
+	return [tr("You can fly!"), tr("Wait for your friend to finish") if _progress() < goal else tr("Well done, pilot!")]
 
 
 # ------------------------------------------------------------------ HUD + results
 
 func objective_text() -> String:
 	match kind:
-		"turrets": return "TURRETS DOWN  %d / %d" % [done, goal]
-		"crates": return "BOXES FOUND  %d / %d" % [done, goal]
-		"cargo": return "PODS HOME  %d / %d" % [done, goal]
-		"race": return "FLY THROUGH THE RINGS"
-		"bots": return "ROBOTS BEATEN  %d / %d" % [done, goal]
-		"survive": return "STAY ALIVE  %d s" % maxi(0, goal - done)
-	return "LESSONS DONE  %d / %d" % [mini(done, goal), goal]
+		"turrets": return tr("TURRETS DOWN  %d / %d") % [done, goal]
+		"crates": return tr("BOXES FOUND  %d / %d") % [done, goal]
+		"cargo": return tr("PODS HOME  %d / %d") % [done, goal]
+		"race": return tr("FLY THROUGH THE RINGS")
+		"bots": return tr("ROBOTS BEATEN  %d / %d") % [done, goal]
+		"survive": return tr("STAY ALIVE  %d s") % maxi(0, goal - done)
+	return tr("LESSONS DONE  %d / %d") % [mini(done, goal), goal]
 
 
 func draw_hud(hud: Control, ship: Node) -> void:
@@ -484,13 +484,13 @@ func draw_hud(hud: Control, ship: Node) -> void:
 	var f := Ui.font(650)
 	var w := 300.0
 	var x := hud.size.x / 2.0 - w / 2.0
-	var lines := [str(m["name"]).to_upper(), objective_text()]
+	var lines := [tr(str(m["name"])).to_upper(), objective_text()]
 	var t: float = run_time if state in ["won", "lost"] else (game.state_t if game.match_state == "play" else 0.0)
-	var info := "TIME %s" % Records.time_text(t)
+	var info := tr("TIME %s") % Records.time_text(t)
 	if float(m.get("time_limit", 0)) > 0.0:
 		info += " / %s" % Records.time_text(float(m["time_limit"]))
 	if int(m.get("lives", 0)) > 0:
-		info += "    LIVES %d" % maxi(0, int(m["lives"]) - deaths())
+		info += tr("    LIVES %d") % maxi(0, int(m["lives"]) - deaths())
 	lines.append(info)
 	hud.draw_rect(Rect2(x, 8, w, 62), bg)
 	hud.draw_rect(Rect2(x, 8, w, 4), acc)
@@ -512,12 +512,12 @@ func draw_hud(hud: Control, ship: Node) -> void:
 	hud.draw_rect(Rect2(bx, by, bw, bh), bg)
 	hud.draw_rect(Rect2(bx, by, 6, bh), acc)
 	var step := step_of(ship.name)
-	hud.draw_string(f, Vector2(bx, by + 18), "STEP %d OF %d" % [mini(step + 1, STEPS.size()), STEPS.size()] if step < STEPS.size() else "ALL DONE",
+	hud.draw_string(f, Vector2(bx, by + 18), tr("STEP %d OF %d") % [mini(step + 1, STEPS.size()), STEPS.size()] if step < STEPS.size() else tr("ALL DONE"),
 		HORIZONTAL_ALIGNMENT_CENTER, bw, 11, acc)
 	hud.draw_string(f, Vector2(bx, by + 18 + big), p[0], HORIZONTAL_ALIGNMENT_CENTER, bw, int(big), hc)
 	hud.draw_string(Ui.font(), Vector2(bx, by + 28 + big + small), p[1], HORIZONTAL_ALIGNMENT_CENTER, bw, int(small), hc)
 	if Time.get_ticks_msec() < int(tut.get(ship.name, {}).get("flash", 0)):
-		hud._center_at("Great!", int(big * 1.3), acc, hud.size.y * 0.3)
+		hud._center_at(tr("Great!"), int(big * 1.3), acc, hud.size.y * 0.3)
 
 
 func results_extra(list: VBoxContainer) -> void:
@@ -528,18 +528,18 @@ func results_extra(list: VBoxContainer) -> void:
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sl.add_theme_color_override("font_color", acc)
 		list.add_child(sl)
-		list.add_child(Ui.label("✓  Finish the mission", 16))
+		list.add_child(Ui.label("✓  " + tr("Finish the mission"), 16))
 		var conds: Array = m.get("stars", [])
 		for i in conds.size():
 			list.add_child(Ui.label(("✓  " if star_ok[i] else "✗  ") + star_text(conds[i]), 16, 1.0 if star_ok[i] else 0.6))
-		list.add_child(Ui.label("Time %s   ·   best %s" % [Records.time_text(run_time), Records.time_text(float(best.get("time", -1.0)))], 13, 0.75))
+		list.add_child(Ui.label(tr("Time %s   ·   best %s") % [Records.time_text(run_time), Records.time_text(float(best.get("time", -1.0)))], 13, 0.75))
 		if improved:
 			var nl := Ui.label("★ NEW BEST!", 18)
 			nl.add_theme_color_override("font_color", acc)
 			list.add_child(nl)
 		var nxt := next_of(str(m["id"]))
 		if not nxt.is_empty():
-			list.add_child(Ui.button("▶  NEXT MISSION: %s" % str(nxt["name"]).to_upper(), func(): _play(nxt)))
+			list.add_child(Ui.button(tr("▶  NEXT MISSION: %s") % tr(str(nxt["name"])).to_upper(), func(): _play(nxt)))
 	elif state == "lost":
 		list.add_child(Ui.label("So close! Have another go.", 18))
 
@@ -547,9 +547,9 @@ func results_extra(list: VBoxContainer) -> void:
 static func star_text(c: Dictionary) -> String:
 	var k := str(c.keys()[0])
 	match k:
-		"time": return "Finish in %s" % Records.time_text(float(c[k])).trim_suffix(".00")
-		"damage": return "Lose less than %d hull" % int(c[k]) if int(c[k]) > 0 else "Don't get hit at all"
-		"deaths": return "Don't crash at all" if int(c[k]) == 0 else "Crash no more than %d time%s" % [int(c[k]), "" if int(c[k]) == 1 else "s"]
+		"time": return App.tr("Finish in %s") % Records.time_text(float(c[k])).trim_suffix(".00")
+		"damage": return App.tr("Lose less than %d hull") % int(c[k]) if int(c[k]) > 0 else App.tr("Don't get hit at all")
+		"deaths": return App.tr("Don't crash at all") if int(c[k]) == 0 else App.tr_n("Crash no more than %d time", "Crash no more than %d times", int(c[k])) % int(c[k])
 	return k
 
 

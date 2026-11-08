@@ -35,6 +35,11 @@ window/stretch/aspect="expand"
 
 pointing/emulate_touch_from_mouse=false
 
+[internationalization]
+
+; gettext catalogues (scripts/l10n.gd); the template is locale/cavern.pot, made by tools/gen_pot.py
+locale/translations=PackedStringArray("res://locale/de.po", "res://locale/es.po", "res://locale/fr.po", "res://locale/he.po")
+
 [physics]
 
 common/physics_ticks_per_second=60

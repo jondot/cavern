@@ -92,7 +92,7 @@ static func _tile(menu: Control, d: Dictionary, open: bool, group: ButtonGroup) 
 		lock.offset_bottom = -14
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		th.add_child(lock)
-	var l := Ui.label(str(d["name"]), 16)
+	var l := Ui.label(str(d["name"]), 16)   # translates itself (l10n.gd)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -118,9 +118,9 @@ static func _pick(menu: Control, id: String) -> void:
 				b.set_pressed_no_signal(b.get_meta("mission_id") == id)
 	for l in menu.get_tree().get_nodes_in_group("mission_brief"):
 		var best: Dictionary = Records.mission_best(id)
-		var t: String = "" if d.is_empty() else "%s: %s" % [d["name"], d.get("brief", "")]
+		var t: String = "" if d.is_empty() else "%s: %s" % [App.tr(d["name"]), App.tr(d.get("brief", ""))]
 		if best["time"] > 0.0:
-			t += "   Best time %s." % Records.time_text(best["time"])
+			t += "   " + App.tr("Best time %s.") % Records.time_text(best["time"])
 		l.text = t
 	if not d.is_empty():
 		menu._preview_map(str(d["map"]))

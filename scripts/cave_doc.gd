@@ -41,7 +41,7 @@ const HZ := preload("res://scripts/hazards.gd")   # gate / switch / turret sizes
 ##   infer        optional: derive the kind of an entry loaded from a map that has none
 ## To add a new map object, append a row here (and teach App.validate_map / level.gd about it).
 static func things() -> Array:
-	return [
+	return [  # i18n: labels and names are shown in the editor (auto-translated by its buttons)
 		{"id": "pad", "label": "Pad", "list": "pads", "glyph": "▬",
 			"kinds": ["home", "fuel", "ammo", "missiles"],
 			"names": {"home": "Home", "fuel": "Fuel & fix", "ammo": "Bullets", "missiles": "Missiles"},
@@ -120,7 +120,7 @@ var gw := 0
 var gh := 0
 var rock: BitMap                       # true = rock
 var items: Array[Dictionary] = []      # {thing, kind, pos: Vector2, <prop keys>}
-var meta := {"id": "", "name": "My cave", "description": "", "style": "", "gravity": 150.0, "linear_damp": 0.12, "version": 0,
+var meta := {"id": "", "name": App.tr("My cave"), "description": "", "style": "", "gravity": 150.0, "linear_damp": 0.12, "version": 0,
 	"destructible": true, "unbreakable": []}   # destructible = the Breakable toggle
 
 
@@ -642,15 +642,15 @@ func describe(k: int) -> String:
 	## a friendly name for item k, for the checklist ("home pad 2", "race ring 3", "lava area")
 	var it := items[k]
 	var t := thing(it["thing"])
-	var nm: String = str(t["names"].get(it["kind"], it["kind"])).to_lower()
+	var nm: String = L10n.lower(App.tr(str(t["names"].get(it["kind"], it["kind"]))))
 	match it["thing"]:
-		"pad": return "home pad %d" % (int(it["home"]) + 1) if it["kind"] == "home" else nm + " pad"
-		"crate": return nm + " crate"
-		"pod": return "cargo pod"
-		"checkpoint": return "race ring %d" % order_of(k)
-		"zone": return nm + " area"
-		"turret": return "turret %d" % order_of(k)
-		"gate": return "gate %d" % order_of(k)
+		"pad": return App.tr("home pad %d") % (int(it["home"]) + 1) if it["kind"] == "home" else App.tr("%s pad") % nm
+		"crate": return App.tr("%s crate") % nm
+		"pod": return App.tr("cargo pod")
+		"checkpoint": return App.tr("race ring %d") % order_of(k)
+		"zone": return App.tr("%s area") % nm
+		"turret": return App.tr("turret %d") % order_of(k)
+		"gate": return App.tr("gate %d") % order_of(k)
 	return nm
 
 
@@ -946,62 +946,63 @@ func check() -> Dictionary:
 	var homes := home_slots()
 	var n_pads := count_of("pad")
 	if homes.is_empty():
-		problems.append({"level": "stop", "text": "Put down a home pad for Player 1" if n_pads else "Put down a home pad for Player 1 (use the Pad tool)"})
+		problems.append({"level": "stop", "text": App.tr("Put down a home pad for Player 1") if n_pads else App.tr("Put down a home pad for Player 1 (use the Pad tool)")})
 	else:
 		for s in range(homes.max() + 1):
 			if not s in homes:
-				problems.append({"level": "stop", "text": "Player %d has no home pad" % (s + 1)})
+				problems.append({"level": "stop", "text": App.tr("Player %d has no home pad") % (s + 1)})
 		if homes.size() == 1:
-			problems.append({"level": "tip", "text": "Only Player 1 has a home. Add one for Player 2 so a friend can play!"})
+			problems.append({"level": "tip", "text": App.tr("Only Player 1 has a home. Add one for Player 2 so a friend can play!")})
 
 	for k in items.size():
 		var it := items[k]
 		var p: Vector2 = it["pos"]
-		var what := "This " + describe(k)
+		# TRANSLATORS: the start of a checklist line, %s = "shield crate", "home pad 2"...
+		var what := App.tr("This %s") % describe(k)
 		var pl := place_of(it["thing"])
 		if pl == "floor":
 			if seeds[k] == 0:
-				problems.append({"level": "stop", "text": "%s is squashed in: no room to fly away" % what, "pos": p, "item": k})
+				problems.append({"level": "stop", "text": App.tr("%s is squashed in: no room to fly away") % what, "pos": p, "item": k})
 			elif seeds[k] != main:
-				problems.append({"level": "stop", "text": "%s can't be reached" % what, "pos": p, "item": k})
+				problems.append({"level": "stop", "text": App.tr("%s can't be reached") % what, "pos": p, "item": k})
 			if it["thing"] == "pad":
 				if not is_rock(p + Vector2(0, 4)):
-					problems.append({"level": "stop", "text": "%s has no ground under it" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s has no ground under it") % what, "pos": p, "item": k})
 			else:
 				if not (is_rock(p + Vector2(-25, 4)) and is_rock(p + Vector2(0, 4)) and is_rock(p + Vector2(25, 4))):
-					problems.append({"level": "stop", "text": "%s needs flat ground under it" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s needs flat ground under it") % what, "pos": p, "item": k})
 				if _any_rock(Rect2(p.x - 15, p.y - 60, 30, 58)):
-					problems.append({"level": "stop", "text": "%s is stuck in the rock" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s is stuck in the rock") % what, "pos": p, "item": k})
 			var lift := 30.0 if it["thing"] == "pad" else 15.0
 			for lp in lava:
 				if _dist_to_poly(p - Vector2(0, lift), lp) < CLEARANCE:
-					problems.append({"level": "stop", "text": "%s is too close to the lava" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s is too close to the lava") % what, "pos": p, "item": k})
 					break
 		match pl:
 			"air":
 				if is_rock(p):
-					problems.append({"level": "stop", "text": "%s is inside the rock" % what.replace("This r", "R"), "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s is inside the rock") % L10n.cap(describe(k)), "pos": p, "item": k})
 				elif seeds[k] == 0 or seeds[k] != main:
-					problems.append({"level": "stop", "text": "%s is where no ship can fly" % what.replace("This r", "R"), "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s is where no ship can fly") % L10n.cap(describe(k)), "pos": p, "item": k})
 			"wall":
 				var nv := turret_normal(it)
 				if not is_rock(p - nv * 22.0):
-					problems.append({"level": "stop", "text": "%s needs rock behind it" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s needs rock behind it") % what, "pos": p, "item": k})
 				elif _any_rock(Rect2(p + nv * 30.0 - Vector2(12, 12), Vector2(24, 24))):
-					problems.append({"level": "stop", "text": "%s is looking into the rock" % what, "pos": p, "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s is looking into the rock") % what, "pos": p, "item": k})
 			"link":
-				var nm := describe(k).capitalize()
+				var nm := L10n.cap(describe(k))
 				for e in ["a", "b"]:
 					if not _rockish(it[e]):
-						problems.append({"level": "stop", "text": "%s has a gap at its end: push the end into the rock" % nm, "pos": it[e], "item": k})
+						problems.append({"level": "stop", "text": App.tr("%s has a gap at its end: push the end into the rock") % nm, "pos": it[e], "item": k})
 						break
 				if is_rock(it["switch"]):
-					problems.append({"level": "stop", "text": "%s's switch is inside the rock" % nm, "pos": it["switch"], "item": k})
+					problems.append({"level": "stop", "text": App.tr("%s's switch is inside the rock") % nm, "pos": it["switch"], "item": k})
 				elif k in closed:
-					problems.append({"level": "stop", "text": "Nobody can shoot %s's switch: put it where ships can see it" % describe(k), "pos": it["switch"], "item": k})
+					problems.append({"level": "stop", "text": App.tr("Nobody can shoot %s's switch: put it where ships can see it") % describe(k), "pos": it["switch"], "item": k})
 	var rings := count_of("checkpoint")
 	if rings > 0 and rings < 3:
-		problems.append({"level": "tip", "text": "A race needs 3 or more race rings. Add %d more!" % (3 - rings)})
+		problems.append({"level": "tip", "text": App.tr_n("A race needs 3 or more race rings. Add %d more!", "A race needs 3 or more race rings. Add %d more!", 3 - rings) % (3 - rings)})
 
 	# air nobody can sweep into, and loops in the reachable space
 	var pockets := PackedByteArray()
@@ -1046,9 +1047,9 @@ func check() -> Dictionary:
 						pockets[cc] = 0
 		if pocket_area > 0.0:
 			spots.sort_custom(func(a, b): return a[0] > b[0])
-			problems.append({"level": "tip", "text": "No ship can get into the orange air. Tap Fix to fill it with rock.", "pos": spots[0][1], "fix": "seal"})
+			problems.append({"level": "tip", "text": App.tr("No ship can get into the orange air. Tap Fix to fill it with rock."), "pos": spots[0][1], "fix": "seal"})
 		if loops < 1:
-			problems.append({"level": "tip", "text": "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"})
+			problems.append({"level": "tip", "text": App.tr("Tip: dig a loop (a tunnel round a rock) so pilots can chase each other")})
 	return {"problems": problems, "pockets": pockets, "pocket_area": pocket_area, "loops": loops,
 		"ok": not problems.any(func(p): return p["level"] == "stop")}
 
