@@ -31,10 +31,15 @@ var owner_peer := 1
 var local_index := 0
 var pilot := ""
 var input_bits := 0
+var input_seq := 0               # netplay: which input input_bits is (the client tick that read it)
+var predicted := false           # netplay: a client's own ship, simulated here ahead of the host
 
 # replicated state
 var net_pos := Vector2.ZERO
 var net_rot := 0.0
+var net_vel := Vector2.ZERO      # netplay: velocity, host tick and last applied input with net_pos
+var net_tick := 0
+var net_seq := 0
 var health := 100.0
 var fuel := 100.0
 var ammo := AMMO_MAX
@@ -86,6 +91,10 @@ var _reload_acc := 0
 var _chute_t := 0.0
 var _power_was := false
 var _shield_vis: MeshInstance3D
+var _prev_seq := 0               # netplay: the input the last physics step ran with
+var _hist := Netplay.History.new()   # predicted: our states by input, reconciled to the host's
+var _interp := Netplay.Interp.new()  # remote: snapshot buffer, drawn a little in the past
+var _snap := false
 var _chute_vis: Node3D
 # helpers (access.gd): from the spawn data, so every peer agrees; empty online
 var assist := {}                 # {"level", "soft", "fuel"} -> true
@@ -138,17 +147,18 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 		collision_mask = 1 | (1 << (LAYER_SHIP - 1))
 		body_entered.connect(_on_body_entered)
 	else:
-		freeze = true
+		predicted = g.multiplayer.get_unique_id() == owner_peer   # netplay: our own ship flies here at once
+		freeze = not predicted
 		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
-		collision_layer = 0
-		collision_mask = 0
+		collision_layer = (1 << (LAYER_SHIP - 1)) if predicted else 0   # predicted: water / wind zones act on it
+		collision_mask = 1 if predicted else 0                          # rock only; the host decides bumps
 
 	_build_visual()
 
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in ["net_pos", "net_rot", "thrusting", "shield_t", "curse_t"]:
+	for p in ["net_pos", "net_rot", "net_vel", "net_tick", "net_seq", "thrusting", "shield_t", "curse_t"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
@@ -158,6 +168,8 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = cfg
 	add_child(sync)
+	if not authority:
+		sync.synchronized.connect(_on_net_state)   # netplay: every host snapshot
 
 
 func place(p: Vector2) -> void:
@@ -167,7 +179,10 @@ func place(p: Vector2) -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
-	if not authority:
+	if predicted:
+		_hist.step(state, _snap)   # netplay: work off the error against the host
+		_snap = false
+	elif not authority:
 		return
 	if _teleport != Vector2.INF:
 		state.transform = Transform2D(0.0, _teleport)
@@ -196,8 +211,13 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if predicted:
+		_predict_tick()
 	if not authority:
 		return
+	net_seq = _prev_seq              # netplay: the state below is what input _prev_seq produced
+	_prev_seq = input_seq
+	net_tick = Engine.get_physics_frames()
 	if not alive:
 		_respawn_t -= delta
 		if _respawn_t <= 0.0 and game.match_state != "over":
@@ -264,18 +284,18 @@ func _physics_process(delta: float) -> void:
 
 	net_pos = position
 	net_rot = rotation
+	net_vel = linear_velocity
 	_prev_vel = linear_velocity
 
 
 func _process(delta: float) -> void:
-	if not authority:
-		if position.distance_to(net_pos) > 250.0:
-			position = net_pos
-		else:
-			position = position.lerp(net_pos, 1.0 - exp(-22.0 * delta))
-		rotation = lerp_angle(rotation, net_rot, 1.0 - exp(-22.0 * delta))
+	if not authority and not predicted:
+		var at := _interp.sample(delta)   # netplay: remote ships are drawn ~100 ms in the past, smoothly
+		if not at.is_empty():
+			position = at[0]
+			rotation = at[1]
 	if _seen_prev != Vector2.INF and delta > 0.0:   # aim line: velocity as this peer sees it
-		seen_vel = linear_velocity if authority else seen_vel.lerp((position - _seen_prev) / delta, 1.0 - exp(-10.0 * delta))
+		seen_vel = linear_velocity if authority or predicted else seen_vel.lerp((position - _seen_prev) / delta, 1.0 - exp(-10.0 * delta))
 	_seen_prev = position
 	_update_visual(delta)
 	_update_sound(delta)
@@ -316,6 +336,36 @@ func _update_sound(delta: float) -> void:
 		if missiles > _snd_prev["missiles"]:
 			Sound.play("missile_load", position, self)
 	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute, "curse": curse}
+
+
+# ------------------------------------------------------------------ netplay (client side, see netplay.gd)
+
+func _on_net_state() -> void:
+	## a host snapshot arrived (MultiplayerSynchronizer.synchronized)
+	if not predicted:
+		_interp.push(net_tick, net_pos, net_vel, net_rot)
+	elif alive and not freeze and _hist.reconcile(net_seq, net_pos, net_vel, net_rot, _prev_seq):
+		_snap = true
+
+
+func _predict_tick() -> void:
+	## our own ship on a client: same physics as the host, its own replicated rules applied here
+	var hold: bool = not alive or game.match_state == "over"   # the host froze it: follow its word
+	if hold != freeze:
+		freeze = hold
+		_hist.clear()
+		if not hold:                 # respawned / rematch: start again from the host's state
+			place(net_pos)
+			rotation = net_rot
+	if hold:
+		position = net_pos
+		rotation = net_rot
+		return
+	gravity_scale = ArsenalScript.CURSE_GRAVITY.get(curse, 1.0)
+	linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE if chute else RigidBody2D.DAMP_MODE_COMBINE
+	linear_damp = CHUTE_DAMP if chute else 0.0
+	_hist.record(_prev_seq, position, linear_velocity, rotation)
+	_prev_seq = input_seq
 
 
 func use_power() -> void:

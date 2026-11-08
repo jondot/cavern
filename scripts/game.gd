@@ -17,6 +17,7 @@ const StageScript := preload("res://scripts/stage.gd")
 const ArsenalScript := preload("res://scripts/arsenal.gd")   # special weapons, mystery crates, hulls
 const ModesScript := preload("res://scripts/modes.gd")
 const BotScript := preload("res://scripts/bot.gd")
+const LanScript := preload("res://scripts/lan.gd")      # LAN lobby: hosts answer "any games here?"
 
 const BULLET_SPEED := 640.0
 const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
@@ -54,6 +55,7 @@ var local_count := 1
 var arsenal: Node              # Game/Arsenal: special weapons (same path on every peer for its RPCs)
 
 var _inputs := {}        # host: ship name -> input bits
+var _in_queues := {}     # host: remote ship name -> Netplay.InputQueue (one input per tick, jitter absorbed)
 var bots := {}           # host: ship name -> bot brain (bot.gd) of each computer pilot
 var _demo_brains := {}   # --demo: brains flying our own ships (any peer)
 const BOT_LI := 8        # computer pilots are host ships Ship_1_<8+i>: no screen, no keyboard
@@ -141,6 +143,7 @@ func _ready() -> void:
 				_host_add_player(1, i, "H%d" % (i + 1))
 			_add_bots()
 			_begin_round()
+			add_child(LanScript.new().advertise(self))   # friends on the same network see this game listed
 			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
 		"client":
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
@@ -276,7 +279,7 @@ func _process(delta: float) -> void:
 			# same framing as the old 2D zoom: ~480-640 px of cave tall, scaled by cell height
 			view_h = vs.y / clampf(vs.y / 640.0, 0.75, 1.6) * App.num("camera.zoom", 1.0)
 			if s:
-				var lead: Vector2 = s.linear_velocity * 0.25 if s.authority else Vector2.ZERO
+				var lead: Vector2 = s.linear_velocity * 0.25 if s.authority or s.predicted else Vector2.ZERO
 				var want: Vector2 = s.position + lead
 				target = want if target.x < 0.0 else target.lerp(want, 1.0 - exp(-7.0 * delta))
 			if level:
@@ -449,8 +452,16 @@ func _physics_process(_d: float) -> void:
 		if multiplayer.is_server():
 			_inputs[n] = bits
 		elif connected:
-			_net_input.rpc_id(1, n, bits)
+			_net_input.rpc_id(1, n, bits, Engine.get_physics_frames())
+			var own := get_ship(n)       # netplay: our own ship flies here at once (ship.gd predicted)
+			if own:
+				own.input_bits = bits if match_state == "play" else 0
+				own.input_seq = Engine.get_physics_frames()
 	if multiplayer.is_server():
+		for n in _in_queues:             # netplay: remote pilots' inputs, one per tick, numbered
+			_inputs[n] = _in_queues[n].pop()
+			if get_ship(n):
+				get_ship(n).input_seq = _in_queues[n].seq
 		for n in bots:                   # computer pilots press the same input bits a human would
 			_inputs[n] = bots[n].tick(_d)
 		if match_state == "countdown" and state_t <= 0.0:
@@ -736,6 +747,7 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	for s in all_ships():
 		if s.owner_peer == id:
+			_in_queues.erase(s.name)
 			s.queue_free()
 
 
@@ -762,12 +774,12 @@ func _rq_join(count: int, pilot: String, hulls: Array) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _net_input(ship: String, bits: int) -> void:
+func _net_input(ship: String, bits: int, seq: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if ship.begins_with("Ship_%d_" % id):   # peers may only steer their own ships
-		_inputs[ship] = bits & 63
+		_in_queues.get_or_add(ship, Netplay.InputQueue.new()).push(seq, bits & 63)
 
 
 # ------------------------------------------------------------------ net: client side
@@ -790,6 +802,9 @@ func _net_map(text: String) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _net_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int, tname: String) -> void:
+	for s in all_ships():   # netplay: our own shots leave our predicted ship's nose, not where the host saw it
+		if kind == "bullet" and s.slot == slot and s.predicted:
+			pos += s.position - s.net_pos
 	var p := _spawn_projectile(bid, kind, pos, vel, slot, false)
 	p.target_name = tname
 
