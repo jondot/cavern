@@ -14,7 +14,7 @@ const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile", 
 
 var pages := {}                 # name -> VBoxContainer
 var page := ""
-var _back := {"local": "title", "online": "title", "host": "online", "settings": "title", "controls": "settings"}
+var _back := {"local": "title", "online": "title", "host": "online", "settings": "title", "controls": "settings", "credits": "title"}
 var tile_grids: Array[GridContainer] = []
 var map_descs: Array[Label] = []
 var score_pills: Array[Container] = []
@@ -71,16 +71,19 @@ func _ready() -> void:
 	_page_play(stack, "host")
 	_page_settings(stack)
 	_page_controls(stack)
+	Credits.build(_new_page(stack, "credits"), func(): show_page("title"))   # [release] scripts/credits.gd
 
 	style_note = Ui.label("", 14, 0.7)
 	colm.add_child(style_note)
 
 	http = HTTPRequest.new()
+	http.body_size_limit = MapLimits.MAX_BYTES   # [release] untrusted servers: cap downloads
 	add_child(http)
 	_fill_maps()
 	App.style_changed.connect(_restyle)
 	_restyle()
 	show_page("title")
+	Release.crash_note(self)   # [release] "closed by surprise last time" note, only after a crash
 
 
 func _fit() -> void:
@@ -117,9 +120,26 @@ func show_page(n: String) -> void:
 func _page_title(stack: Node) -> void:
 	var p := _new_page(stack, "title")
 	p.add_child(Ui.big_button("▶  PLAY", "Up to 4 pilots on one screen", func(): show_page("local")))
-	p.add_child(Ui.big_button("◆  PLAY ONLINE", "Fly with friends on other computers", func(): show_page("online")))
+	# [release] browsers can't do ENet (UDP): online stays visible but greyed, with a friendly why
+	var online := Release.online_available()
+	var b_online := Ui.big_button("◆  PLAY ONLINE", "Fly with friends on other computers" if online
+		else "Download Cavern to fly online (not in the browser)", func(): show_page("online"))
+	b_online.disabled = not online
+	p.add_child(b_online)
 	p.add_child(Ui.big_button("⚙  OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
-	p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
+	if not OS.has_feature("web"):   # a browser tab can't quit itself
+		p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
+	var foot := HBoxContainer.new()   # [release] credits link + version
+	var b_credits := Ui.button("★  Thank you!", func(): show_page("credits"))
+	b_credits.add_theme_font_size_override("font_size", 15)
+	b_credits.tooltip_text = "Who made Cavern, and the music, sounds and engine"
+	foot.add_child(b_credits)
+	var ver := Ui.label("version " + Release.version(), 13, 0.6)
+	ver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(ver)
+	p.add_child(foot)
 	p.add_child(HSeparator.new())
 	p.add_child(Ui.heading("How to fly", 20))
 	p.add_child(Ui.label("Turn left and right, hold thrust to fly up. Gravity pulls you down!\nLand softly on a pad to fill up your fuel and fix your ship.\nShoot the other pilots! Some pads give you more bullets or homing missiles.\nFly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!", 16, 0.85, true))
@@ -484,12 +504,14 @@ func _download_maps() -> void:
 		status.text = "Couldn't get the cave list (result %d, HTTP %d)" % [res[0], res[1]]
 		return
 	var idx = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
-	if not (idx is Dictionary) or not idx.has("maps"):
+	if not (idx is Dictionary) or not (idx.get("maps") is Array):
 		status.text = "That address doesn't have any caves"
 		return
 	var base := url.get_base_dir()
 	var got := 0
-	for m in idx["maps"]:
+	for m in idx["maps"].slice(0, MapLimits.MAX_INDEX_MAPS):   # [release] bounded, malformed entries skipped
+		if not (m is Dictionary) or not (m.get("file") is String):
+			continue
 		var murl := str(m["file"])
 		if not murl.begins_with("http"):
 			murl = base + "/" + murl

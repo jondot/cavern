@@ -125,6 +125,7 @@ func quit(code := 0) -> void:
 	if _quitting:
 		return
 	_quitting = true
+	Release.end_session()   # [release] a clean exit: no "closed by surprise" note next time
 	get_tree().paused = true
 	_music.stop()
 	for p in _ui:
