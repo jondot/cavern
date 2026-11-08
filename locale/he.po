@@ -507,27 +507,27 @@ msgstr ""
 "נוצר על ידי jondot.\n"
 "תודה שטסתם!"
 
-#: scripts/credits.gd:63
+#: scripts/credits.gd:66
 msgid "Letters"
 msgstr "אותיות"
 
-#: scripts/credits.gd:64
+#: scripts/credits.gd:67
 msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
 msgstr "הגופן Fredoka, מאת Fredoka Project Authors. חופשי לשיתוף לפי SIL Open Font License 1.1."
 
-#: scripts/credits.gd:67
+#: scripts/credits.gd:70
 msgid "Game engine"
 msgstr "מנוע המשחק"
 
-#: scripts/credits.gd:68
+#: scripts/credits.gd:71
 msgid "Made with the Godot Engine (godotengine.org)."
 msgstr "נבנה עם Godot Engine (godotengine.org)."
 
-#: scripts/credits.gd:71
+#: scripts/credits.gd:74
 msgid "Parts inside the engine"
 msgstr "החלקים שבתוך המנוע"
 
-#: scripts/credits.gd:72
+#: scripts/credits.gd:75
 msgid "Godot is built from many free pieces. Here is who made them and their licences."
 msgstr "Godot בנוי מהרבה חלקים חופשיים. הנה מי שבנה אותם, והרישיונות שלהם."
 
@@ -1245,7 +1245,7 @@ msgstr "טייסים"
 msgid "Pilots here"
 msgstr "טייסים כאן"
 
-#: scripts/menu.gd:236
+#: scripts/credits.gd:63 scripts/menu.gd:236
 msgid "Ships"
 msgstr "חלליות"
 
@@ -2480,3 +2480,7 @@ msgstr "משא כבד"
 #: missions/08-heavy-haul.json
 msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
 msgstr "כוח משיכה סופר כבד ולבה חמה. תביאו שלוש קפסולות הביתה בלי להימס!"
+
+#: scripts/credits.gd:64
+msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
+msgstr "דגמי החלליות מאת Quaternius (quaternius.com). חופשיים לכולם (CC0)."

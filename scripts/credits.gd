@@ -60,6 +60,9 @@ static func fill(t: RichTextLabel) -> void:
 		for line in sec["lines"]:
 			t.add_text(line + "\n")
 
+	h.call(App.tr("Ships"))
+	t.add_text(App.tr("Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0).") + "\n")
+
 	h.call(App.tr("Letters"))
 	t.add_text(App.tr("The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1.") + "\n")
 	small.call(FileAccess.get_file_as_string(FONT_LICENSE))

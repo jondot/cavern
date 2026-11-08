@@ -502,27 +502,35 @@ msgid ""
 "Thanks for flying!"
 msgstr ""
 
-#: scripts/credits.gd:63
-msgid "Letters"
+#: scripts/credits.gd:63 scripts/menu.gd:236
+msgid "Ships"
 msgstr ""
 
 #: scripts/credits.gd:64
-msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
+msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
+msgstr ""
+
+#: scripts/credits.gd:66
+msgid "Letters"
 msgstr ""
 
 #: scripts/credits.gd:67
+msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
+msgstr ""
+
+#: scripts/credits.gd:70
 msgid "Game engine"
 msgstr ""
 
-#: scripts/credits.gd:68
+#: scripts/credits.gd:71
 msgid "Made with the Godot Engine (godotengine.org)."
 msgstr ""
 
-#: scripts/credits.gd:71
+#: scripts/credits.gd:74
 msgid "Parts inside the engine"
 msgstr ""
 
-#: scripts/credits.gd:72
+#: scripts/credits.gd:75
 msgid "Godot is built from many free pieces. Here is who made them and their licences."
 msgstr ""
 
@@ -1230,10 +1238,6 @@ msgstr ""
 
 #: scripts/menu.gd:235
 msgid "Pilots here"
-msgstr ""
-
-#: scripts/menu.gd:236
-msgid "Ships"
 msgstr ""
 
 #: scripts/menu.gd:237
