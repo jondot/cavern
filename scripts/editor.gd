@@ -16,6 +16,17 @@ extends Control
 ##  - Godot docs, BitMap / Geometry2D (https://docs.godotengine.org/en/stable/classes/class_bitmap.html,
 ##    https://docs.godotengine.org/en/stable/classes/class_geometry2d.html): opaque_to_polygons, grow_mask,
 ##    intersect/clip_polygons; holes come back clockwise. tools/gen_maps.py: tiles + hole splitting + check.
+##  - Tiled's object layers (https://doc.mapeditor.org/en/stable/manual/objects/): Rectangle, Point and
+##    Insert Tile tools each make one kind of object; rectangles are dragged out corner to corner and
+##    resized by a corner handle; object-reference properties are drawn as arrows from one object to the
+##    other. -> Area = drag a box (corner handle resizes), Race ring = a point with a size, the ring order
+##    drawn as numbered arrows (dashed back to ring 1), a gate drawn wired to its switch.
+##  - LittleBigPlanet's switches and wires (https://littlebigplanet.fandom.com/wiki/Switches): a switch is
+##    placed separately and a visible wire shows what it opens. -> Gate tool: drag the bar wall to wall,
+##    then click where its switch goes; a dashed wire joins them.
+##  - Gravity Force 2 / Luola (water, turrets, doors) via scripts/hazards.gd's notes; Celeste-style
+##    community editors (Ahorn / Lönn) keep entity handles small and draggable on top of the tiles.
+##    -> every gate end, switch and area corner is its own handle under the Move tool and in place.
 ## Everything is engine UI (Ui helpers), drawn with CanvasItem draw calls + one shader for smooth rock.
 
 signal back_requested
@@ -75,6 +86,10 @@ var _check_at := 0.0
 var _paint := 0                # 0 none, 1 primary (left / A), 2 secondary (right / B)
 var _last_w := Vector2.ZERO
 var _drag := -1
+var _handle := "pos"           # which part of _drag is being dragged (CaveDoc.handle_at), or "new" for a fresh area / gate
+var _grab := Vector2.ZERO      # cursor - item pos at the start of a whole-item drag (big areas don't jump)
+var _anchor := Vector2.ZERO    # where a new area / gate drag started
+var _switch_for := -1          # a gate waiting for its switch to be clicked in
 var _pan_drag := false
 var cursor := Vector2.ZERO     # canvas-local, mouse or gamepad
 var _t := 0.0
@@ -94,6 +109,7 @@ var desc_edit: LineEdit
 var style_pills: Container
 var grav_pills: Container
 var drag_pills: Container
+var break_pills: Container
 var sel_box: VBoxContainer
 var check_box: VBoxContainer
 var hint: Label
@@ -175,21 +191,26 @@ func _build() -> void:
 
 	# tools
 	var left := _panel(8)
-	left.custom_minimum_size.x = 196
+	left.custom_minimum_size.x = 206
 	mid.add_child(left)
+	var lsc := ScrollContainer.new()     # 11 tools + brush + undo don't fit a 720 px window otherwise
+	lsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lsc.follow_focus = true
+	left.add_child(lsc)
 	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 6)
-	left.add_child(lv)
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 4)
+	lsc.add_child(lv)
 	lv.add_child(Ui.label("Tools", 15, 0.7))
 	var g := ButtonGroup.new()
 	for td in tools:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = g
-		b.custom_minimum_size.y = 42
+		b.custom_minimum_size.y = 36
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 15)
 		var id: String = td["id"]
 		b.pressed.connect(func(): _pick_tool(id, true))
 		tool_buttons[id] = b
@@ -283,6 +304,9 @@ func _build() -> void:
 	rv.add_child(Ui.label("Air", 15, 0.7))
 	drag_pills = Ui.pills(DRAG_NAMES, 1, func(i): _set_meta("linear_damp", DRAG[i]), 60.0, true)
 	rv.add_child(drag_pills)
+	rv.add_child(Ui.label("Can blasts break the rock?", 15, 0.7))
+	break_pills = Ui.pills(["Yes", "No"], 0, func(i): _set_meta("destructible", i == 0), 60.0, true)
+	rv.add_child(break_pills)
 	rv.add_child(Ui.label("What's special about it?", 15, 0.7))
 	desc_edit = LineEdit.new()
 	desc_edit.max_length = 120
@@ -345,6 +369,7 @@ func _sync_ui() -> void:
 		App.set_style(si)
 	Ui.set_pill(grav_pills, _nearest(GRAVITY, float(doc.meta["gravity"])))
 	Ui.set_pill(drag_pills, _nearest(DRAG, float(doc.meta["linear_damp"])))
+	Ui.set_pill(break_pills, 0 if bool(doc.meta.get("destructible", true)) else 1)
 	_build_sel()
 
 
@@ -435,11 +460,15 @@ func _pick_tool(id: String, from_button: bool) -> void:
 		# pressing a thing tool again cycles what it puts down
 		var ks: Array = t["kinds"]
 		tool_kind[id] = ks[(ks.find(tool_kind[id]) + 1) % ks.size()]
+	if id != tool:
+		_switch_for = -1
 	tool = id
 	for td in tools:
 		var b: Button = tool_buttons[td["id"]]
 		b.set_pressed_no_signal(td["id"] == tool)
-		if td.has("thing"):
+		if td.has("thing") and td["thing"]["kinds"].size() == 1:
+			b.text = "%s  %s" % [td["thing"].get("glyph", "•"), td["label"]]
+		elif td.has("thing"):
 			b.text = "%s  %s: %s" % [td["thing"].get("glyph", "•"), td["label"], td["thing"]["names"][tool_kind[td["id"]]]]
 		else:
 			b.text = td["label"]
@@ -470,9 +499,16 @@ func _update_hint() -> void:
 	match tool:
 		"dig": h = "Drag to dig out air. Right-click fills rock back in. [ ] = brush size"
 		"fill": h = "Click and drag to add rock. Right-click digs."
-		"move": h = "Drag a pad or crate to move it. Drag empty space to look around."
-		"delete": h = "Click a pad or crate to take it away."
+		"move": h = "Drag anything to move it (gate ends, switches and area corners too). Drag empty space to look around."
+		"delete": h = "Click a thing to take it away."
+		"pod": h = "Click a floor to put the cargo pod there (only one). Pilots carry it home."
+		"checkpoint": h = "Click in the air to add the next race ring. 3 or more make a race! Right-click takes one away."
+		"zone": h = "Drag a box to fill it with %s (click the tool again to change). Drag its corner to resize." % str(tool_kind.get("zone", "water"))
+		"turret": h = "Click next to a wall: the turret sticks to it and looks out."
+		"gate": h = "Drag from wall to wall for the gate, then click where its switch goes. Shoot the switch to open it!"
 		_: h = "Click to put down a %s (click the tool again to change it). Right-click takes it away." % str(CaveDoc.thing(tool)["names"].get(tool_kind.get(tool, ""), "")).to_lower()
+	if _switch_for >= 0:
+		h = "Now click where the gate's switch goes (a ship must be able to shoot it)."
 	hint.text = h + "   •   Wheel: zoom   •   Middle drag: look around"
 	if not Input.get_connected_joypads().is_empty():
 		hint.text = "Stick: move   A: use   B: opposite   LB/RB: tool   Y: change   X: undo   Triggers: zoom   Start: menus"
@@ -525,7 +561,20 @@ func _press(button: int) -> void:
 	if dialog or (start_panel and start_panel.visible):
 		return
 	var w := _snapped_world(cursor)
-	var hit := doc.item_at(_world(cursor))
+	var hh := doc.handle_at(_world(cursor), 12.0 / zoom * 0.5 + 6.0)
+	var hit := int(hh.get("item", -1))
+	if _switch_for >= 0 and button == 1 and _switch_for < doc.items.size():
+		# second step of the Gate tool: this click places the switch
+		_push_undo()
+		doc.move_handle(_switch_for, "switch", w)
+		doc.seat(doc.items[_switch_for])
+		_select(_switch_for)
+		_switch_for = -1
+		_update_hint()
+		_changed()
+		Sound.play("dock")
+		return
+	_switch_for = -1
 	match tool:
 		"dig", "fill":
 			_push_undo()
@@ -535,9 +584,7 @@ func _press(button: int) -> void:
 			_changed()
 		"move":
 			if hit >= 0 and button == 1:
-				_push_undo()
-				_select(hit)
-				_drag = hit
+				_start_drag(hit, str(hh["handle"]))
 			else:
 				_pan_drag = true
 		"delete":
@@ -547,21 +594,50 @@ func _press(button: int) -> void:
 			if button == 2:
 				if hit >= 0:
 					_remove(hit)
-			elif hit >= 0:
-				_push_undo()
-				_select(hit)
-				_drag = hit
+			elif hit >= 0 and doc.items[hit]["thing"] == tool:
+				_start_drag(hit, str(hh["handle"]))
 			else:
 				_push_undo()
-				doc.add_item(tool, tool_kind[tool], w)
+				var pl := CaveDoc.place_of(tool)
+				if pl == "area" or pl == "link":
+					# drag out a box / a gate bar; the press point is one corner / end
+					var it := doc.add_item(tool, tool_kind[tool], w, false)
+					if pl == "area":
+						it["poly"] = CaveDoc._rect_poly(Rect2(w, Vector2.ZERO))
+					else:
+						it["a"] = w
+						it["b"] = w
+					_anchor = w
+					_drag = doc.items.size() - 1
+					_handle = "new"
+				else:
+					doc.add_item(tool, tool_kind[tool], w)
+					Sound.play("dock")
 				_select(doc.items.size() - 1)
 				_changed()
-				Sound.play("dock")
+
+
+func _start_drag(k: int, handle: String) -> void:
+	_push_undo()
+	_select(k)
+	_drag = k
+	_handle = handle
+	_grab = _world(cursor) - doc.items[k]["pos"]
 
 
 func _drag_or_paint() -> void:
 	if _drag >= 0 and _drag < doc.items.size():
-		doc.items[_drag]["pos"] = _snapped_world(cursor)
+		var w := _snapped_world(cursor)
+		var it := doc.items[_drag]
+		if _handle == "new" and it.has("poly"):
+			it["poly"] = CaveDoc._rect_poly(Rect2(_anchor, w - _anchor).abs())
+			it["pos"] = CaveDoc._bbox(it["poly"]).get_center()
+		elif _handle == "new":
+			doc.move_handle(_drag, "b", w)
+		elif _handle == "pos":
+			doc.move_handle(_drag, "pos", w - _grab)
+		else:
+			doc.move_handle(_drag, _handle, w)
 		overlay.queue_redraw()
 	elif _paint > 0:
 		var w := _snapped_world(cursor)
@@ -573,9 +649,26 @@ func _drag_or_paint() -> void:
 
 func _release() -> void:
 	if _drag >= 0 and _drag < doc.items.size():
-		doc.seat(doc.items[_drag])
+		var it := doc.items[_drag]
+		if _handle == "new":
+			var small: bool = (CaveDoc._bbox(it["poly"]).size.length() < 40.0) if it.has("poly") else (it["a"].distance_to(it["b"]) < 30.0)
+			if small:            # just a click: a ready-made one round the spot
+				if it.has("poly"):
+					it["poly"] = CaveDoc._rect_poly(Rect2(_anchor - Vector2(160, 100), Vector2(320, 200)))
+				else:
+					it["a"] = _anchor - Vector2(100, 0)
+					it["b"] = _anchor + Vector2(100, 0)
+			if it["thing"] == "gate":
+				var mid: Vector2 = (it["a"] + it["b"]) / 2.0
+				it["switch"] = mid + (it["b"] - it["a"]).normalized().orthogonal() * 140.0
+				_switch_for = _drag
+				_update_hint()
+			Sound.play("dock")
+		doc.seat(it)
 		_changed()
+		_build_sel()
 	_drag = -1
+	_handle = "pos"
 	_paint = 0
 	_pan_drag = false
 
@@ -584,6 +677,7 @@ func _remove(k: int) -> void:
 	_push_undo()
 	doc.items.remove_at(k)
 	selected = -1
+	_switch_for = -1
 	_build_sel()
 	_changed()
 
@@ -610,10 +704,26 @@ func _set_kind(k: int, kind: String) -> void:
 func _set_prop(k: int, key: String, v: Variant) -> void:
 	_push_undo()
 	doc.items[k][key] = v
-	if key == "width":
+	if key == "width" or key == "radius":
 		doc.seat(doc.items[k])
 	_build_sel()
 	_changed()
+
+
+func _reorder(k: int, step: int) -> void:
+	## race rings: fly this one sooner / later
+	_push_undo()
+	selected = doc.reorder(k, step)
+	_build_sel()
+	_changed()
+
+
+const NOTES := {
+	"pod": "Pilots pick it up and fly it to their home pad.",
+	"turret": "It sticks to the nearest wall and shoots at everyone it sees.",
+	"gate": "Drag its ends into the rock, and the round switch to where a ship can shoot it.",
+	"zone": "Drag the box to move it, its bottom-right corner to resize it.",
+}
 
 
 func _build_sel() -> void:
@@ -625,7 +735,10 @@ func _build_sel() -> void:
 	if selected < 0 or selected >= doc.items.size():
 		var t := CaveDoc.thing(tool)
 		if t.is_empty():
-			sel_box.add_child(Ui.label("Tap a pad or crate to change it.", 15, 0.75))
+			sel_box.add_child(Ui.label("Tap a thing to change it.", 15, 0.75))
+			return
+		if t["kinds"].size() < 2:
+			sel_box.add_child(Ui.label(NOTES.get(t["id"], "Click in the cave to put one down."), 15, 0.75, true))
 			return
 		sel_box.add_child(Ui.heading("New %ss will be:" % t["label"].to_lower(), 18))
 		var names := []
@@ -636,22 +749,31 @@ func _build_sel() -> void:
 		return
 	var it := doc.items[selected]
 	var th := CaveDoc.thing(it["thing"])
-	sel_box.add_child(Ui.heading("This %s" % th["label"].to_lower(), 18))
-	var names := []
-	for kd in th["kinds"]:
-		names.append(th["names"][kd])
 	var k := selected
-	sel_box.add_child(Ui.pills(names, th["kinds"].find(it["kind"]), func(i): _set_kind(k, th["kinds"][i]), 60.0, true))
+	sel_box.add_child(Ui.heading("This %s" % (th["label"].to_lower() if th["kinds"].size() > 1 else doc.describe(k)), 18))
+	if th["kinds"].size() > 1:
+		var names := []
+		for kd in th["kinds"]:
+			names.append(th["names"][kd])
+		sel_box.add_child(Ui.pills(names, th["kinds"].find(it["kind"]), func(i): _set_kind(k, th["kinds"][i]), 60.0, true))
+	if NOTES.has(it["thing"]):
+		sel_box.add_child(Ui.label(NOTES[it["thing"]], 14, 0.7, true))
 	for pr in th["props"]:
 		if not CaveDoc.prop_applies(pr, it["kind"]):
 			continue
 		sel_box.add_child(Ui.label(pr["label"], 15, 0.7))
 		var vals: Array = pr["values"]
 		var cur := vals.find(it.get(pr["key"], th["defaults"].get(pr["key"])))
-		if cur < 0:
+		if cur < 0 and vals[0] is float:
 			cur = _nearest(vals, float(it.get(pr["key"], 0)))
 		var key: String = pr["key"]
 		sel_box.add_child(Ui.pills(pr["names"], cur, func(i): _set_prop(k, key, vals[i]), 44.0, true))
+	if it["thing"] == "checkpoint":   # ring order: numbered arrows on the map, changed here
+		sel_box.add_child(Ui.label("Ring %d of %d in the race" % [doc.order_of(k), doc.count_of("checkpoint")], 15, 0.7))
+		var row := HBoxContainer.new()
+		row.add_child(Ui.button("◀  Sooner", func(): _reorder(k, -1)))
+		row.add_child(Ui.button("Later  ▶", func(): _reorder(k, 1)))
+		sel_box.add_child(row)
 	sel_box.add_child(Ui.button("✕  Take it away", func(): _remove(k)))
 
 
@@ -887,32 +1009,46 @@ func _draw_overlay() -> void:
 	overlay.draw_rect(Rect2(Vector2.ZERO, doc.size), Color(fg, 0.25), false, 2.0 * px)
 	var f := Ui.font(650)
 	var s := maxf(1.0, 0.5 / zoom)   # icons stay readable when zoomed far out
+	# areas first (water / wind / lava sit under everything else)
+	for k in doc.items.size():
+		if doc.items[k]["thing"] == "zone":
+			_draw_zone(doc.items[k], k == selected, px, s, f, accent)
+	_draw_race(px, s, f)
 	for k in doc.items.size():
 		var it := doc.items[k]
 		var p: Vector2 = it["pos"]
 		var col := Look.kind_color(it["kind"], int(it.get("home", -1)))
 		var w := doc.item_width(it)
-		if it["thing"] == "pad":
-			overlay.draw_rect(Rect2(p.x - w / 2.0, p.y - 8.0, w, 8.0), col)
-			overlay.draw_rect(Rect2(p.x - w / 2.0, p.y - 8.0, w, 8.0), Color(1, 1, 1, 0.6), false, px)
-			var ic := Look.icon(CaveDoc.thing("pad")["icon"].get(it["kind"], ""))
-			if ic:
-				overlay.draw_texture_rect(ic, Rect2(p.x - 18.0 * s, p.y - 12.0 - 36.0 * s, 36.0 * s, 36.0 * s), false, col)
-			var tag := ""
-			if it["kind"] == "home":
-				tag = str(int(it["home"]) + 1)
-			elif it["kind"] == "missiles":
-				tag = "×%d" % int(it.get("stock", 3))
-			if tag != "":
-				overlay.draw_string(f, Vector2(p.x + 20.0 * s, p.y - 16.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s), col)
-		else:
-			var r := Rect2(p.x - w * s / 2.0, p.y - w * s, w * s, w * s)
-			overlay.draw_rect(r, col.darkened(0.55))
-			overlay.draw_rect(r, col, false, maxf(2.0, px))
-			var ic := Look.icon(CaveDoc.thing(it["thing"])["icon"].get(it["kind"], ""))
-			if ic:
-				overlay.draw_texture_rect(ic, r.grow(-4.0), false, col)
-		if k == selected:
+		match it["thing"]:
+			"zone", "checkpoint":
+				pass                  # drawn above
+			"turret":
+				_draw_turret(it, k == selected, px, s, accent)
+			"gate":
+				_draw_gate(it, k == selected or k == _switch_for, px, s, accent)
+			"pad":
+				overlay.draw_rect(Rect2(p.x - w / 2.0, p.y - 8.0, w, 8.0), col)
+				overlay.draw_rect(Rect2(p.x - w / 2.0, p.y - 8.0, w, 8.0), Color(1, 1, 1, 0.6), false, px)
+				var ic := Look.icon(CaveDoc.thing("pad")["icon"].get(it["kind"], ""))
+				if ic:
+					overlay.draw_texture_rect(ic, Rect2(p.x - 18.0 * s, p.y - 12.0 - 36.0 * s, 36.0 * s, 36.0 * s), false, col)
+				var tag := ""
+				if it["kind"] == "home":
+					tag = str(int(it["home"]) + 1)
+				elif it["kind"] == "missiles":
+					tag = "×%d" % int(it.get("stock", 3))
+				if tag != "":
+					overlay.draw_string(f, Vector2(p.x + 20.0 * s, p.y - 16.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s), col)
+			_:
+				if it["thing"] == "pod":
+					col = App.col("pod", App.col("pad.neutral", Color(0.9, 0.8, 0.5)))
+				var r := Rect2(p.x - w * s / 2.0, p.y - w * s, w * s, w * s)
+				overlay.draw_rect(r, col.darkened(0.55))
+				overlay.draw_rect(r, col, false, maxf(2.0, px))
+				var ic := Look.icon(CaveDoc.thing(it["thing"])["icon"].get(it["kind"], ""))
+				if ic:
+					overlay.draw_texture_rect(ic, r.grow(-4.0), false, col)
+		if k == selected and CaveDoc.place_of(it["thing"]) == "floor":
 			overlay.draw_rect(Rect2(p.x - w / 2.0, p.y - maxf(w, 50.0), w, maxf(w, 50.0) + 4.0).grow(10.0), accent, false, 3.0 * px)
 	# problems: pulsing rings, red = must fix, yellow = tip
 	if not check_res.is_empty():
@@ -924,12 +1060,29 @@ func _draw_overlay() -> void:
 	# the cursor: brush circle or a ghost of what will be put down
 	if canvas.get_global_rect().has_point(canvas.get_global_transform() * cursor) or not Input.get_connected_joypads().is_empty():
 		var w := _snapped_world(cursor)
+		if _switch_for >= 0 and _switch_for < doc.items.size():
+			var g: Dictionary = doc.items[_switch_for]
+			overlay.draw_dashed_line(w, (g["a"] + g["b"]) / 2.0, Color(App.col("gate.switch_off", Color.RED), 0.8), 3.0 * px, 14.0 * px)
+			overlay.draw_circle(w, CaveDoc.HZ.SWITCH_RADIUS, Color(App.col("gate.switch_off", Color.RED), 0.7))
+			return
 		match tool:
 			"dig", "fill":
 				overlay.draw_arc(w, BRUSHES[brush], 0.0, TAU, 48, Color(fg, 0.9), 2.0 * px)
 				overlay.draw_arc(w, BRUSHES[brush] + 2.0 * px, 0.0, TAU, 48, Color(0, 0, 0, 0.5), px)
 			"move", "delete":
 				overlay.draw_circle(w, 6.0 * px, Color(fg, 0.9))
+			"checkpoint":
+				overlay.draw_arc(w, float(CaveDoc.thing("checkpoint")["defaults"]["radius"]), 0.0, TAU, 48, Color(_ring_col(), 0.5), 4.0 * px)
+				overlay.draw_circle(w, 4.0 * px, Color(fg, 0.9))
+			"zone":
+				var zc := _zone_col(str(tool_kind["zone"]))
+				overlay.draw_rect(Rect2(w, Vector2(60, 40) * s), Color(zc, 0.6), false, 2.0 * px)
+				overlay.draw_circle(w, 4.0 * px, Color(fg, 0.9))
+			"turret":
+				overlay.draw_circle(w, CaveDoc.HZ.TURRET_RADIUS, Color(App.col("turret.eye", Color.RED), 0.5))
+			"gate":
+				overlay.draw_line(w - Vector2(40, 0) * s, w + Vector2(40, 0) * s, Color(App.col("gate.bar", Color(0.9, 0.8, 0.3)), 0.6), 8.0 * px)
+				overlay.draw_circle(w, 4.0 * px, Color(fg, 0.9))
 			_:
 				var t := CaveDoc.thing(tool)
 				var kind: String = tool_kind[tool]
@@ -937,6 +1090,114 @@ func _draw_overlay() -> void:
 				if ic:
 					overlay.draw_texture_rect(ic, Rect2(w - Vector2(18, 36), Vector2(36, 36)), false, Color(Look.kind_color(kind, doc.free_home_slot()), 0.6))
 				overlay.draw_circle(w, 4.0 * px, Color(fg, 0.9))
+
+
+func _ring_col() -> Color:
+	return App.col("checkpoint.ring", App.col("pad.neutral", Color(0.95, 0.9, 0.75)))
+
+
+func _zone_col(kind: String) -> Color:
+	var c := CaveDoc.HZ.zone_color(kind, App.col)
+	return Color(c, 1.0)
+
+
+func _draw_zone(it: Dictionary, sel: bool, px: float, s: float, f: Font, accent: Color) -> void:
+	var poly: PackedVector2Array = it["poly"]
+	var c := _zone_col(it["kind"])
+	if not Geometry2D.triangulate_polygon(poly).is_empty():
+		overlay.draw_colored_polygon(poly, Color(c, 0.35))
+	var ring := poly.duplicate()
+	ring.append(poly[0])
+	overlay.draw_polyline(ring, Color(c, 0.9) if not sel else accent, (3.0 if sel else 2.0) * px)
+	var bb := CaveDoc._bbox(poly)
+	var name: String = CaveDoc.thing("zone")["names"].get(it["kind"], it["kind"])
+	overlay.draw_string(f, bb.position + Vector2(10, 10 + 22 * s), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * s), Color(c.lightened(0.4), 0.9))
+	var fl := CaveDoc.zone_flow(it)
+	if fl.length() > 1.0:              # which way it pushes: a row of arrows across the box
+		var d := fl.normalized()
+		var n := clampi(int(bb.size.length() / 260.0), 1, 6)
+		var alen := clampf(fl.length() * 0.5, 30.0, 110.0) * s
+		for i in n:
+			var m := bb.position + bb.size * Vector2((i + 0.5) / n, 0.5 + (0.18 if i % 2 else -0.18))
+			_arrow(m - d * alen / 2.0, m + d * alen / 2.0, Color(c.lightened(0.5), 0.85), 4.0 * px, 14.0 * s)
+	if sel:
+		overlay.draw_rect(Rect2(bb.end - Vector2(9, 9) * s, Vector2(18, 18) * s), accent)
+
+
+func _draw_race(px: float, s: float, f: Font) -> void:
+	## race rings in order: each one numbered, an arrow to the next, a dashed one back to the start
+	var rings := []
+	for k in doc.items.size():
+		if doc.items[k]["thing"] == "checkpoint":
+			rings.append(k)
+	var ring := _ring_col()
+	var nxt := App.col("checkpoint.next", App.col("ui.accent", Color(1.0, 0.8, 0.2)))
+	for i in rings.size():
+		var it := doc.items[rings[i]]
+		var p: Vector2 = it["pos"]
+		var r := float(it.get("radius", 90.0))
+		var c := nxt if i == 0 else ring
+		overlay.draw_arc(p, r, 0.0, TAU, 56, Color(c, 0.9), (6.0 if rings[i] == selected else 3.5) * maxf(px, 1.0))
+		if rings[i] == selected:
+			overlay.draw_arc(p, r + 8.0 * px, 0.0, TAU, 56, App.col("ui.accent", Color.WHITE), 2.0 * px)
+		var label := str(i + 1)
+		var fs := int(34 * s)
+		var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		overlay.draw_string(f, p + Vector2(-tw.x / 2.0, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+		if rings.size() < 2:
+			continue
+		var q: Vector2 = doc.items[rings[(i + 1) % rings.size()]]["pos"]
+		var rq := float(doc.items[rings[(i + 1) % rings.size()]].get("radius", 90.0))
+		if p.distance_to(q) <= r + rq + 10.0:
+			continue
+		var d := (q - p).normalized()
+		var a := p + d * (r + 6.0)
+		var b := q - d * (rq + 6.0)
+		if i == rings.size() - 1:     # last -> first: the lap goes round again
+			overlay.draw_dashed_line(a, b, Color(ring, 0.5), 3.0 * px, 18.0 * px)
+			_arrow(b - d * 1.0, b, Color(ring, 0.5), 3.0 * px, 16.0 * s)
+		else:
+			_arrow(a, b, Color(ring, 0.8), 3.0 * px, 18.0 * s)
+
+
+func _draw_turret(it: Dictionary, sel: bool, px: float, s: float, accent: Color) -> void:
+	var p: Vector2 = it["pos"]
+	var n := CaveDoc.turret_normal(it)
+	var eye := App.col("turret.eye", Color(1, 0.2, 0.2))
+	var body := App.col("turret.body", Color(0.35, 0.37, 0.4))
+	var rr := CaveDoc.HZ.TURRET_RADIUS * maxf(s * 0.8, 1.0)
+	if sel:                            # what it can see
+		overlay.draw_arc(p, float(it.get("range", 650.0)), n.angle() - CaveDoc.HZ.TURRET_ARC, n.angle() + CaveDoc.HZ.TURRET_ARC, 48, Color(eye, 0.35), 2.0 * px)
+	overlay.draw_line(p, p + n * (CaveDoc.HZ.TURRET_MUZZLE + 6.0) * maxf(s * 0.8, 1.0), body.lightened(0.3), 7.0 * maxf(s * 0.8, 1.0))
+	overlay.draw_circle(p, rr, body)
+	overlay.draw_circle(p + n * rr * 0.3, rr * 0.45, eye)
+	overlay.draw_arc(p, rr, 0.0, TAU, 24, accent if sel else Color(1, 1, 1, 0.6), (3.0 if sel else 1.5) * px)
+
+
+func _draw_gate(it: Dictionary, sel: bool, px: float, s: float, accent: Color) -> void:
+	var a: Vector2 = it["a"]
+	var b: Vector2 = it["b"]
+	var sw: Vector2 = it["switch"]
+	var bar := App.col("gate.bar", Color(0.9, 0.8, 0.3))
+	var swc := App.col("gate.switch_off", Color(1, 0.3, 0.2))
+	overlay.draw_dashed_line(sw, (a + b) / 2.0, Color(swc, 0.75), 3.0 * px, 14.0 * px)   # the wire
+	overlay.draw_line(a, b, bar.darkened(0.3), CaveDoc.HZ.GATE_THICK)
+	overlay.draw_line(a, b, bar, CaveDoc.HZ.GATE_THICK * 0.3)
+	for e in [a, b]:
+		overlay.draw_circle(e, 9.0 * maxf(s * 0.6, 1.0), accent if sel else Color(1, 1, 1, 0.8))
+	overlay.draw_circle(sw, CaveDoc.HZ.SWITCH_RADIUS * maxf(s * 0.8, 1.0), bar)
+	overlay.draw_circle(sw, CaveDoc.HZ.SWITCH_RADIUS * 0.6 * maxf(s * 0.8, 1.0), swc)
+	if sel:
+		overlay.draw_arc(sw, CaveDoc.HZ.SWITCH_RADIUS * maxf(s * 0.8, 1.0) + 6.0 * px, 0.0, TAU, 24, accent, 2.0 * px)
+
+
+func _arrow(a: Vector2, b: Vector2, c: Color, width: float, head: float) -> void:
+	overlay.draw_line(a, b, c, width)
+	var d := (b - a).normalized()
+	if d == Vector2.ZERO:
+		return
+	var o := d.orthogonal()
+	overlay.draw_colored_polygon(PackedVector2Array([b + d * head * 0.3, b - d * head + o * head * 0.6, b - d * head - o * head * 0.6]), c)
 
 
 # ------------------------------------------------------------------ save / share / test fly
