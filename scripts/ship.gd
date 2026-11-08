@@ -19,6 +19,9 @@ const CHUTE_MAX := 14.0          # s before a canopy that never touched down is 
 const CRATE_AMMO := 30           # rounds in an ammo crate
 const BIT_POWER := 32            # input bit: use the held power-up
 
+const ArsenalScript := preload("res://scripts/arsenal.gd")   # hulls, special weapons, mystery crates
+const SPECIAL_CD := 0.35         # s between special-weapon shots
+
 const HULL := [Vector2(0, -15), Vector2(11, 11), Vector2(4, 7), Vector2(-4, 7), Vector2(-11, 11)]
 
 var game: Node
@@ -44,6 +47,21 @@ var landed := false
 var power := ""                  # held power-up ("parachute" | "shield" | ""), one at a time
 var shield_t := 0.0              # seconds of shield left
 var chute := false               # parachute open
+# hull + specials + mystery (arsenal.gd)
+var hull := "classic"            # from the spawn data, so it is the same on every peer
+var hull_scale := 1.0
+var thrust_acc := THRUST
+var turn_speed := ROT_SPEED
+var fuel_burn := FUEL_BURN
+var ammo_max := AMMO_MAX
+var missiles_max := MISSILES_MAX
+var armour := 1.0                # damage is divided by this
+var power_uses := 0              # shots left of a special weapon held in `power`
+var curse := ""                  # silly mystery effect running ("reverse" | "heavy" | "floaty" | "sputter")
+var curse_t := 0.0               # seconds of it left
+var _cd_special := 0.0
+var _rng := RandomNumberGenerator.new()
+var _curse_vis: Node3D
 
 var _cd_fire := 0.0
 var _cd_missile := 0.0
@@ -79,8 +97,19 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 	pilot = d.get("pilot", "P%d" % (slot + 1))
 	game = g
 	authority = is_authority
+	hull = ArsenalScript.hull_id(d.get("hull", "classic"))
+	var hd := ArsenalScript.hull(hull)
+	hull_scale = hd["scale"]
+	thrust_acc = hd["thrust"]
+	turn_speed = hd["turn"]
+	fuel_burn = FUEL_BURN * 100.0 / float(hd["tank"])
+	ammo_max = hd["ammo"]
+	missiles_max = hd["missiles"]
+	armour = hd["armour"]
+	ammo = ammo_max
+	missiles = missiles_max
 
-	mass = 1.0
+	mass = hd["mass"]
 	can_sleep = false
 	continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	contact_monitor = true
@@ -91,7 +120,7 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 	angular_damp = 4.0
 
 	var cp := CollisionPolygon2D.new()
-	cp.polygon = PackedVector2Array([Vector2(0, -15), Vector2(11, 11), Vector2(-11, 11)])
+	cp.polygon = PackedVector2Array(hd["collide"].map(func(v): return v * hull_scale))
 	add_child(cp)
 
 	if authority:
@@ -109,11 +138,11 @@ func setup(d: Dictionary, g: Node, is_authority: bool) -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in ["net_pos", "net_rot", "thrusting", "shield_t"]:
+	for p in ["net_pos", "net_rot", "thrusting", "shield_t", "curse_t"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for p in ["health", "fuel", "ammo", "missiles", "alive", "kills", "deaths", "landed", "power", "chute"]:
+	for p in ["health", "fuel", "ammo", "missiles", "alive", "kills", "deaths", "landed", "power", "chute", "power_uses", "curse"]:
 		var np := NodePath(".:" + p)
 		cfg.add_property(np)
 		cfg.property_set_replication_mode(np, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
@@ -139,11 +168,15 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if not alive:
 		return
 	var turn := float(input_bits >> 1 & 1) - float(input_bits & 1)
+	if curse == "reverse":
+		turn = -turn                 # mystery crate: left is right
 	if turn != 0.0:
-		state.angular_velocity = turn * ROT_SPEED
+		state.angular_velocity = turn * turn_speed
 	thrusting = (input_bits & 4) != 0 and fuel > 0.0
+	if thrusting and curse == "sputter":
+		thrusting = sin(curse_t * 19.0) + sin(curse_t * 31.0) > -0.2   # the engine hiccups on and off
 	if thrusting:
-		state.apply_central_force(Vector2.UP.rotated(state.transform.get_rotation()) * THRUST * mass)
+		state.apply_central_force(Vector2.UP.rotated(state.transform.get_rotation()) * thrust_acc * mass)
 	if chute and turn == 0.0:
 		# hanging under the canopy rights the ship, so it touches down feet first
 		state.angular_velocity = -wrapf(state.transform.get_rotation(), -PI, PI) * 3.0
@@ -160,6 +193,11 @@ func _physics_process(delta: float) -> void:
 
 	_cd_fire -= delta
 	_cd_missile -= delta
+	_cd_special -= delta
+	if curse != "":
+		curse_t = maxf(0.0, curse_t - delta)
+		if curse_t <= 0.0:
+			_set_curse("")
 	var pw := (input_bits & BIT_POWER) != 0
 	if pw and not _power_was:
 		use_power()
@@ -171,7 +209,7 @@ func _physics_process(delta: float) -> void:
 		if (_chute_t > 0.5 and (landed or resting)) or _chute_t > CHUTE_MAX:
 			_set_chute(false)
 	if thrusting:
-		fuel = maxf(0.0, fuel - FUEL_BURN * delta)
+		fuel = maxf(0.0, fuel - fuel_burn * delta)
 	if input_bits & 8 and _cd_fire <= 0.0 and ammo > 0:
 		_cd_fire = FIRE_CD
 		ammo -= 1
@@ -190,11 +228,11 @@ func _physics_process(delta: float) -> void:
 			fuel = minf(100.0, fuel + 28.0 * delta)
 		if "repair" in svc:
 			health = minf(100.0, health + 12.0 * delta)
-		if "ammo" in svc and ammo < AMMO_MAX:
+		if "ammo" in svc and ammo < ammo_max:
 			_ammo_acc += delta
-			while _ammo_acc >= AMMO_RATE and ammo < AMMO_MAX:
+			while _ammo_acc >= AMMO_RATE and ammo < ammo_max:
 				ammo += 1; _ammo_acc -= AMMO_RATE
-		if "missiles" in svc and missiles < MISSILES_MAX:
+		if "missiles" in svc and missiles < missiles_max:
 			_missile_acc += delta
 			if _missile_acc >= MISSILE_RATE:
 				_missile_acc = 0.0
@@ -236,7 +274,7 @@ func _update_sound(delta: float) -> void:
 	elif _engine.volume_db <= -59.0 and _engine.playing:
 		_engine.stop()
 	if _snd_prev.is_empty():
-		_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute}
+		_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute, "curse": curse}
 		return
 	if alive and shield_t > 0.0 and not _snd_prev["shield"]:
 		Sound.play("shield_on", position, self)
@@ -244,6 +282,8 @@ func _update_sound(delta: float) -> void:
 		Sound.play("shield_off", position, self)
 	if alive and chute and not _snd_prev["chute"]:
 		Sound.play("chute_open", position, self)
+	if alive and curse != "" and _snd_prev.get("curse", "") == "":
+		Sound.play("mystery_bad", position, self)
 	if alive and not _snd_prev["alive"]:
 		Sound.play("respawn", position, self)
 	elif alive and health < _snd_prev["health"] - 4.0:
@@ -253,12 +293,12 @@ func _update_sound(delta: float) -> void:
 	if alive and _snd_prev["alive"] and landed:
 		if ammo > _snd_prev["ammo"]:
 			_reload_acc += ammo - _snd_prev["ammo"]
-			if _reload_acc >= 10 or ammo >= AMMO_MAX:
+			if _reload_acc >= 10 or ammo >= ammo_max:
 				_reload_acc = 0
 				Sound.play("reload", position, self)
 		if missiles > _snd_prev["missiles"]:
 			Sound.play("missile_load", position, self)
-	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute}
+	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute, "curse": curse}
 
 
 func use_power() -> void:
@@ -268,9 +308,35 @@ func use_power() -> void:
 			shield_t = SHIELD_TIME
 		"parachute":
 			_set_chute(true)
+		"mines", "spread", "laser", "bomb":
+			if _cd_special > 0.0 or not game.arsenal.fire(self, power):
+				return
+			_cd_special = SPECIAL_CD
+			power_uses -= 1
+			if power_uses > 0:
+				return               # keep the weapon until its last shot
 		_:
 			return
 	power = ""
+	power_uses = 0
+
+
+func apply_mystery(result: String) -> void:
+	## host: what a "?" crate turned out to be (ArsenalScript.roll_mystery)
+	if result.begins_with("curse:"):
+		_set_curse(result.trim_prefix("curse:"))
+	elif power == "":
+		power = result
+		power_uses = ArsenalScript.SPECIALS.get(result, 1)
+	else:
+		ammo = ammo_max              # already holding something: a full reload instead
+		missiles = missiles_max
+
+
+func _set_curse(kind: String) -> void:
+	curse = kind
+	curse_t = ArsenalScript.CURSE_TIME if kind != "" else 0.0
+	gravity_scale = ArsenalScript.CURSE_GRAVITY.get(kind, 1.0)
 
 
 func _set_chute(on: bool) -> void:
@@ -284,14 +350,17 @@ func take_crate(kind: String) -> bool:
 	## host: a crate touched us; true if we could use it (else it stays for someone else)
 	match kind:
 		"ammo":
-			if ammo >= AMMO_MAX: return false
-			ammo = mini(AMMO_MAX, ammo + CRATE_AMMO)
+			if ammo >= ammo_max: return false
+			ammo = mini(ammo_max, ammo + CRATE_AMMO)
 		"missiles":
-			if missiles >= MISSILES_MAX: return false
+			if missiles >= missiles_max: return false
 			missiles += 1
-		"parachute", "shield":
+		"parachute", "shield", "mines", "spread", "laser", "bomb":
 			if power != "": return false
 			power = kind
+			power_uses = ArsenalScript.SPECIALS.get(kind, 1)
+		"mystery":
+			apply_mystery(ArsenalScript.roll_mystery(_rng))
 		_:
 			return false
 	return true
@@ -321,7 +390,7 @@ func damage(amount: float, from_slot: int) -> void:
 	if from_slot >= 0 and from_slot != slot:
 		_last_hitter = from_slot
 		_last_hit_t = Time.get_ticks_msec() / 1000.0
-	health -= amount
+	health -= amount if amount >= 999.0 else amount / armour
 	if health <= 0.0:
 		_die()
 
@@ -332,7 +401,9 @@ func _die() -> void:
 	health = 0.0
 	deaths += 1
 	power = ""
+	power_uses = 0
 	shield_t = 0.0
+	_set_curse.call_deferred("")
 	_set_chute.call_deferred(false)
 	_respawn_t = 2.5
 	set_deferred("collision_layer", 0)
@@ -349,10 +420,12 @@ func respawn() -> void:
 	net_rot = 0.0
 	health = 100.0
 	fuel = 100.0
-	ammo = AMMO_MAX
-	missiles = MISSILES_MAX
+	ammo = ammo_max
+	missiles = missiles_max
 	power = ""
+	power_uses = 0
 	shield_t = 0.0
+	_set_curse("")
 	_set_chute(false)
 	_last_hitter = -1
 	_prev_vel = Vector2.ZERO
@@ -371,15 +444,18 @@ func _build_visual() -> void:
 	_bank = Node3D.new()
 	_vis.add_child(_bank)
 
-	var hull := CSGPolygon3D.new()   # the collision hull outline, extruded
+	var hd := ArsenalScript.hull(hull)
+	_bank.scale = Vector3.ONE * hull_scale
+	var body := CSGPolygon3D.new()   # the hull's outline (arsenal.gd HULLS), extruded
 	var pts := PackedVector2Array()
-	for v in HULL:
+	for v in hd["outline"]:
 		pts.append(Look.plane(v))
-	hull.polygon = pts
-	hull.depth = 0.08
-	hull.position.z = 0.04
-	hull.material = Look.material("ship%d" % (slot % 4))
-	_bank.add_child(hull)
+	body.polygon = pts
+	body.depth = 0.08 if hull != "tank" else 0.11
+	body.position.z = body.depth / 2.0
+	body.material = Look.material("ship%d" % (slot % 4))
+	_bank.add_child(body)
+	_hull_extras()
 
 	var ridge := MeshInstance3D.new()   # dorsal spine facing the camera
 	var pm := PrismMesh.new()
@@ -417,6 +493,8 @@ func _build_visual() -> void:
 	_head.position = Vector3(0, 0.12, 0.05)
 	_head.rotation.x = deg_to_rad(80.0)   # -Z (spot axis) -> along the nose, angled into the rock
 	_vis.add_child(_head)
+
+	_build_curse_visual()
 
 	_flame = CPUParticles3D.new()
 	_flame.position = Vector3(0, -0.11, 0)
@@ -477,6 +555,81 @@ func _build_visual() -> void:
 	_style_visual()
 
 
+func _hull_extras() -> void:
+	## what makes each hull read at a glance: the Dart's swept canards, the Tank's armour pods
+	match hull:
+		"dart":
+			for sx in [-1.0, 1.0]:
+				var fin := MeshInstance3D.new()
+				var pm := PrismMesh.new()
+				pm.size = Vector3(0.07, 0.1, 0.012)
+				fin.mesh = pm
+				fin.position = Vector3(sx * 0.06, 0.02, 0.0)
+				fin.rotation.z = -sx * 0.9
+				fin.material_override = Look.material("trim_dark")
+				_bank.add_child(fin)
+		"tank":
+			for sx in [-1.0, 1.0]:
+				var pod := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.05, 0.16, 0.07)
+				pod.mesh = bm
+				pod.position = Vector3(sx * 0.115, -0.04, 0.05)
+				pod.material_override = Look.material("trim_dark")
+				_bank.add_child(pod)
+			var plate := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.05; cm.bottom_radius = 0.06; cm.height = 0.03; cm.radial_segments = 6; cm.rings = 1
+			plate.mesh = cm
+			plate.rotation.x = PI / 2
+			plate.position = Vector3(0, -0.01, 0.12)
+			plate.material_override = Look.material("ship%d" % (slot % 4))
+			_bank.add_child(plate)
+
+
+func _build_curse_visual() -> void:
+	## a mystery-crate effect shows on the ship: its icon bobbing above it and a fizz of coloured sparkles
+	_curse_vis = Node3D.new()
+	_curse_vis.visible = false
+	add_child(_curse_vis)
+	var fizz := CPUParticles3D.new()
+	fizz.name = "Fizz"
+	fizz.amount = 24
+	fizz.lifetime = 0.8
+	fizz.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fizz.emission_sphere_radius = 0.18
+	fizz.direction = Vector3.UP
+	fizz.spread = 60.0
+	fizz.initial_velocity_min = 0.1
+	fizz.initial_velocity_max = 0.35
+	fizz.gravity = Vector3.ZERO
+	fizz.scale_amount_min = 0.5
+	fizz.scale_amount_max = 1.0
+	fizz.mesh = Look.particle_mesh("spark", 0.05)
+	fizz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_curse_vis.add_child(fizz)
+	var ic := Look.icon_sprite("mystery", 0.2, true)
+	ic.name = "Icon"
+	ic.position.y = 0.36
+	_curse_vis.add_child(ic)
+
+
+func _update_curse_visual() -> void:
+	_curse_vis.visible = alive and curse != ""
+	if not _curse_vis.visible:
+		_curse_vis.set_meta("kind", "")
+		return
+	_curse_vis.position = Look.to3(position)
+	var ic: Sprite3D = _curse_vis.get_node("Icon")
+	ic.position.y = 0.36 + sin(Time.get_ticks_msec() / 200.0) * 0.03
+	if _curse_vis.get_meta("kind", "") != curse:
+		_curse_vis.set_meta("kind", curse)
+		var c := Look.kind_color(curse)
+		ic.texture = Look.icon(curse)
+		ic.modulate = c
+		(_curse_vis.get_node("Fizz") as CPUParticles3D).color = c
+
+
 func _style_visual() -> void:
 	var c := App.ship_color(slot)
 	_glow.light_color = c
@@ -507,6 +660,7 @@ func _update_visual(delta: float) -> void:
 		_chute_vis.scale = Vector3.ONE * 0.2
 	# the bubble flickers in its last second so you know it's about to go
 	_shield_vis.visible = alive and shield_t > 0.0 and (shield_t > 1.2 or int(shield_t * 10.0) % 2 == 0)
+	_update_curse_visual()
 	if not alive:
 		_flame.emitting = false
 		return

@@ -27,7 +27,7 @@ var _bobbers: Array = []             # [node, base_y, phase]: pad badges
 var _beacons: Array = []             # pulsing beacon bulbs
 
 ## Pickups lying in the cave: fly through one to take it (the host decides, see Game).
-const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles"]
+const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]   # = App.CRATE_KINDS
 const CRATE_SIZE := 30.0             # px
 var crates: Array[Dictionary] = []   # {idx, pos (bottom centre), kind, respawn, present, t}
 var _crate_nodes := {}               # idx -> Node3D

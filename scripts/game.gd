@@ -14,6 +14,7 @@ const ProjectileScript := preload("res://scripts/projectile.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const MinimapScript := preload("res://scripts/minimap.gd")
 const StageScript := preload("res://scripts/stage.gd")
+const ArsenalScript := preload("res://scripts/arsenal.gd")   # special weapons, mystery crates, hulls
 
 const BULLET_SPEED := 640.0
 const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
@@ -45,6 +46,7 @@ var _overview_dist := 20.0
 var huds: Array = []
 var posts: Array[ColorRect] = []
 var local_count := 1
+var arsenal: Node              # Game/Arsenal: special weapons (same path on every peer for its RPCs)
 
 var _inputs := {}        # host: ship name -> input bits
 var _next_slot := 0
@@ -72,6 +74,10 @@ func _ready() -> void:
 	if App.mode == "client":
 		local_count = clampi(local_count, 1, 2)
 	_build_views()
+	arsenal = ArsenalScript.new()
+	arsenal.name = "Arsenal"
+	arsenal.game = self
+	add_child(arsenal)
 
 	spawner = MultiplayerSpawner.new()
 	spawner.name = "Spawner"
@@ -341,8 +347,11 @@ static func _ship_name(peer: int, li: int) -> String:
 	return "Ship_%d_%d" % [peer, li]
 
 
-func _host_add_player(peer: int, li: int, pilot: String) -> void:
-	var d := {"name": _ship_name(peer, li), "peer": peer, "li": li, "slot": _next_slot, "pilot": pilot}
+func _host_add_player(peer: int, li: int, pilot: String, hull := "") -> void:
+	if hull == "" and peer == multiplayer.get_unique_id():   # our own pilots: the hull picked in the menu
+		hull = str(App.hull_for(li))
+	var d := {"name": _ship_name(peer, li), "peer": peer, "li": li, "slot": _next_slot, "pilot": pilot,
+		"hull": ArsenalScript.hull_id(hull)}   # replicated with the spawn, so every peer builds the same hull
 	_next_slot += 1
 	spawner.spawn(d)
 
@@ -519,7 +528,7 @@ func _spawn_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot:
 	p.setup(kind, bid, pos, vel, slot, auth, self)
 	proj_root.add_child(p)
 	_projectiles[bid] = p
-	Sound.play("cannon" if kind == "bullet" else "missile_launch", pos, fx_root)
+	Sound.play({"bullet": "cannon", "missile": "missile_launch", "mine": "mine_drop", "bomb": "bomb_launch"}.get(kind, "cannon"), pos, fx_root)
 	return p
 
 
@@ -541,12 +550,13 @@ func server_projectile_end(p: RigidBody2D, explode: bool) -> void:
 		return
 	var pos := p.position
 	if explode:
-		_explode(pos, p.shooter_slot)
+		_explode(pos, p.shooter_slot, p.blast_radius, p.blast_damage, p.kind == "bomb")
 	_end_projectile_local(p.bid, pos, explode)
 	_net_projectile_end.rpc(p.bid, pos, explode)
 
 
-func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_DAMAGE) -> void:
+func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_DAMAGE, carve_rock := false) -> void:
+	if carve_rock and has_method("carve"): call("carve", pos, radius * 0.6)   # DESTRUCTIBLE TERRAIN hook: bombs bite the rock
 	# physics-engine query for everything in the blast radius
 	var q := PhysicsShapeQueryParameters2D.new()
 	var c := CircleShape2D.new()
@@ -621,7 +631,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rq_join(count: int, pilot: String) -> void:
+func _rq_join(count: int, pilot: String, hulls: Array) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -634,7 +644,7 @@ func _rq_join(count: int, pilot: String) -> void:
 			_net_crate.rpc_id(id, c["idx"], false)
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
-		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
+		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1], ArsenalScript.hull_id(hulls[li] if li < hulls.size() else ""))
 	_set_message("%s joined" % pilot, 2.0)
 
 
@@ -651,7 +661,7 @@ func _net_input(ship: String, bits: int) -> void:
 
 func _on_connected() -> void:
 	_set_message("CONNECTED — receiving map", 0.0)
-	_rq_join.rpc_id(1, local_count, str(App.settings["name"]))
+	_rq_join.rpc_id(1, local_count, str(App.settings["name"]), [App.hull_for(0), App.hull_for(1)])
 
 
 @rpc("authority", "call_remote", "reliable")

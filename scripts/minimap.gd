@@ -109,6 +109,9 @@ func _draw_blips() -> void:
 			_blips.draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), Look.kind_color(c["kind"]))
 	for m in game.missiles():
 		_blips.draw_circle(_to_radar(m.position, me), 2.5, Color(1.0, 0.25, 0.2))
+	if game.arsenal:   # mines and bouncy bombs in their pickup colour
+		for b in game.arsenal.bodies(["mine", "bomb"]):
+			_blips.draw_circle(_to_radar(b.position, me), 2.5, Look.kind_color("mines" if b.kind == "mine" else "bomb"))
 
 
 func _draw_overlay() -> void:

@@ -11,7 +11,7 @@
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; map limits)
+#   ./run.sh test                 headless gameplay tests (every tests/*_test.gd)
 #   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
@@ -107,6 +107,7 @@ case "$cmd" in
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
+    ui weapons game_weapons 4.95 --autostart --players=2 --map=low-g-arena --hulls=dart,tank
     echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"
@@ -128,7 +129,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test audio_test powerup_test validate_test; do
+    for f in tests/*_test.gd; do t="$(basename "$f" .gd)"
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
