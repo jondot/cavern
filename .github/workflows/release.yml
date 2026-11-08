@@ -6,6 +6,15 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Or run it by hand (Actions -> Release -> Run workflow) with a version: it tags the commit itself.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to create, e.g. v0.9.0"
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write   # create the release and upload its assets
@@ -35,7 +44,7 @@ jobs:
         run: |
           mkdir -p dist
           for p in linux windows macos web; do
-            (cd "build/$p" && zip -qr "../../dist/Cavern-${GITHUB_REF_NAME}-$p.zip" .)
+            (cd "build/$p" && zip -qr "../../dist/Cavern-${TAG}-$p.zip" .)
           done
           ls -la dist
 
@@ -44,19 +53,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # A tag with a dash (v0.9.0-test1) makes a pre-release, for trying the pipeline out.
         run: |
-          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          pre=""; case "$TAG" in *-*) pre="--prerelease" ;; esac
           # Made from the GitHub website (Releases -> Draft a new release), the release already exists: add the zips to it.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Cavern $GITHUB_REF_NAME" --generate-notes $pre
+            gh release create "$TAG" dist/*.zip --title "Cavern $TAG" --generate-notes --target "$GITHUB_SHA" $pre
           fi
 
       - name: itch.io (optional)
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
           ITCH_GAME: ${{ vars.ITCH_GAME }}
-        if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != '' && !contains(github.ref_name, '-')
+        if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != '' && !contains(env.TAG, '-')
         run: |
           curl -fL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip -d butler && chmod +x butler/butler
