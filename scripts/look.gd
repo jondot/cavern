@@ -210,6 +210,16 @@ static func _rock_params(m: ShaderMaterial, d: Dictionary) -> void:
 	m.set_shader_parameter("emission", float(d.get("emission", 0.0)))
 	m.set_shader_parameter("depth_fade", float(d.get("depth_fade", 0.0)))
 	m.set_shader_parameter("fade_color", c.call("fade_color", "#000000"))
+	m.set_shader_parameter("veins", float(d.get("veins", 0.0)))
+	m.set_shader_parameter("vein_color", c.call("vein_color", "#66ffe6"))
+	m.set_shader_parameter("vein_scale", float(d.get("vein_scale", 1.5)))
+	m.set_shader_parameter("vein_width", float(d.get("vein_width", 0.06)))
+	m.set_shader_parameter("vein_emission", float(d.get("vein_emission", 1.0)))
+	m.set_shader_parameter("moss", float(d.get("moss", 0.0)))
+	m.set_shader_parameter("moss_color", c.call("moss_color", "#336655"))
+	m.set_shader_parameter("moss_emission", float(d.get("moss_emission", 0.0)))
+	m.set_shader_parameter("under", float(d.get("under", 0.0)))
+	m.set_shader_parameter("under_color", c.call("under_color", "#000000"))
 
 
 static func _std(m: StandardMaterial3D, c: Color, metallic: float, roughness: float) -> void:

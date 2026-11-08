@@ -23,6 +23,18 @@ uniform vec4 rim_color : source_color = vec4(1.0);
 uniform float emission = 0.0;
 uniform float depth_fade = 0.0;
 uniform vec4 fade_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+// optional extras (0 = off, so styles opt in): glowing veins on the faces toward the camera,
+// moss on upward-facing tunnel floors, a tint on downward-facing ceilings
+uniform float veins = 0.0;
+uniform vec4 vein_color : source_color = vec4(0.4, 1.0, 0.9, 1.0);
+uniform float vein_scale = 1.5;
+uniform float vein_width = 0.06;
+uniform float vein_emission = 1.0;
+uniform float moss = 0.0;
+uniform vec4 moss_color : source_color = vec4(0.2, 0.5, 0.35, 1.0);
+uniform float moss_emission = 0.0;
+uniform float under = 0.0;
+uniform vec4 under_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 
 varying vec3 wp;
 varying vec3 wn;
@@ -71,6 +83,28 @@ void fragment() {
 	vec3 wall_c = mix(wall_b.rgb, wall.rgb, n);
 	vec3 col = mix(wall_c, cap_c, capness);
 
+	// moss on floors (walls facing up), shade under ceilings
+	float mossy = 0.0;
+	if (moss > 0.0) {
+		float up = smoothstep(0.15, 0.7, wn.y) * (1.0 - capness);
+		mossy = up * smoothstep(0.3, 0.55, noise(wp * noise_scale * 2.7 + vec3(3.1)) * 0.6 + n * 0.5) * moss;
+		col = mix(col, moss_color.rgb * (0.8 + 0.4 * n), mossy);
+	}
+	if (under > 0.0) {
+		float dn = smoothstep(0.15, 0.7, -wn.y) * (1.0 - capness);
+		col = mix(col, under_color.rgb, dn * under);
+	}
+	float vein = 0.0;
+	if (veins > 0.0) {
+		vec3 vp = wp * vein_scale;
+		float r = 1.0 - abs(2.0 * fbm(vp) - 1.0);
+		float aa = fwidth(r) * 1.2 + 0.001;
+		vein = smoothstep(1.0 - vein_width - aa, 1.0 - vein_width * 0.3, r);
+		vein *= smoothstep(0.42, 0.62, noise(vp * 0.45 + vec3(7.3, 1.1, 4.2)));   // broken, not a net
+		vein *= veins * (0.75 + 0.25 * sin(TIME * 0.7 + wp.x * 1.3 + wp.y * 0.9));
+		col = mix(col, vein_color.rgb, vein * 0.6);
+	}
+
 	// seam grid, triplanar so caps and tunnel walls share one lattice
 	float seam = 0.0;
 	if (grid > 0.0) {
@@ -99,7 +133,8 @@ void fragment() {
 	ALBEDO = mix(col, fade_color.rgb, fade);
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	vec3 em = grid_color.rgb * seam * grid_emission + col * emission;
+	vec3 em = grid_color.rgb * seam * grid_emission + col * emission
+		+ vein_color.rgb * vein * vein_emission + moss_color.rgb * mossy * moss_emission;
 	if (rim > 0.0) {
 		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		em += rim_color.rgb * fr * rim;
