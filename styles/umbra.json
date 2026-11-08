@@ -158,7 +158,9 @@
   "emission": 3.0,
   "light": 0.6,
   "ammo": "#d8d0b8",
-  "missiles": "#e0392b", "parachute": "#9cc4e4", "shield": "#7ef0ff"
+  "missiles": "#e0392b", "parachute": "#9cc4e4", "shield": "#7ef0ff",
+  "mines": "#ff8a3d", "spread": "#f0e070", "laser": "#ff5ad0", "bomb": "#9ef06a", "mystery": "#b48cff",
+  "reverse": "#ff9a2e", "heavy": "#8a8f9e", "floaty": "#a8d8ff", "sputter": "#d8c48a"
  },
  "explosion": [
   "#ffffff",

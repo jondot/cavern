@@ -147,6 +147,21 @@ static func _configure(key: String, m: Material) -> void:
 		m.cull_mode = BaseMaterial3D.CULL_BACK
 		m.disable_receive_shadows = true
 		m.albedo_color = Color(c.lightened(0.3), 0.22)
+	elif key.begins_with("laser"):
+		# laser beam + charge glow (arsenal.gd): additive, over-bright in the shooter's colour
+		var c := App.ship_color(int(key.trim_prefix("laser")))
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_receive_shadows = true
+		var e := App.num("fx.laser_emission", 4.0)
+		var w := c.lightened(0.5)
+		m.albedo_color = Color(w.r * e, w.g * e, w.b * e, 0.9)
+	elif key == "mine" or key == "bomb":
+		_std(m, App.col("fx." + key, kind_color(key + ("s" if key == "mine" else ""))), 0.5, 0.4)
+		m.emission_enabled = true
+		m.emission = App.col("fx." + key, kind_color(key + ("s" if key == "mine" else "")))
+		m.emission_energy_multiplier = 0.25
 	elif key == "chute":
 		_std(m, kind_color("parachute"), 0.0, 0.8)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -246,6 +261,11 @@ static func _soft_dot() -> Texture2D:
 const KIND_DEFAULTS := {
 	"fuel": Color(1.0, 0.8, 0.1), "ammo": Color(1.0, 0.8, 0.3), "missiles": Color(1.0, 0.3, 0.3),
 	"parachute": Color(0.45, 0.7, 1.0), "shield": Color(0.4, 1.0, 0.9),
+	# special weapons + mystery crate and its silly effects (arsenal.gd); styles override via pad.<kind>
+	"mines": Color(1.0, 0.45, 0.2), "spread": Color(1.0, 0.9, 0.35), "laser": Color(1.0, 0.35, 0.85),
+	"bomb": Color(0.55, 1.0, 0.35), "mystery": Color(0.75, 0.5, 1.0),
+	"reverse": Color(1.0, 0.55, 0.15), "heavy": Color(0.6, 0.6, 0.7), "floaty": Color(0.6, 0.85, 1.0),
+	"sputter": Color(0.85, 0.75, 0.45),
 }
 
 
@@ -345,6 +365,15 @@ static func mesh(key: String) -> Mesh:
 			"beacon":
 				m = SphereMesh.new()
 				m.radius = 0.035; m.height = 0.07; m.radial_segments = 10; m.rings = 5
+			"mine":
+				m = SphereMesh.new()
+				m.radius = 0.05; m.height = 0.1; m.radial_segments = 12; m.rings = 6
+			"mine_spike":
+				m = CylinderMesh.new()
+				m.top_radius = 0.0; m.bottom_radius = 0.012; m.height = 0.035; m.radial_segments = 6; m.rings = 1
+			"bomb":
+				m = SphereMesh.new()
+				m.radius = 0.06; m.height = 0.12; m.radial_segments = 14; m.rings = 7
 			"crate":   # unit cube, scaled per use
 				m = BoxMesh.new()
 				m.size = Vector3.ONE
@@ -359,6 +388,8 @@ static func _configure_mesh(key: String, m: Mesh) -> void:
 	match key:
 		"bullet": m.material = material("bullet")
 		"missile", "missile_fin": m.material = material("missile")
+		"mine", "mine_spike": m.material = material("mine")
+		"bomb": m.material = material("bomb")
 
 
 static func particle_mesh(key: String, size: float) -> QuadMesh:
