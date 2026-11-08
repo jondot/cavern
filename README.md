@@ -227,7 +227,17 @@ characters are borrowed). Screenshots are from a live 4-pilot match on `crossroa
 A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
 camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
 ambient dust, ship/flame/bullet/missile/pad materials, explosion and debris, menu (`ui.*`) colours,
-a light post pass, and sound (`audio`: reverb, low-pass, and which music set plays).
+a light post pass, and sound (`audio`: reverb, low-pass, and which music set plays). Optional extras a style can opt into:
+glowing rock veins, moss on cave floors and shade under ceilings (`rock.veins`, `rock.moss`, `rock.under`),
+and a `props` block that dresses the cave edges with swaying, glowing flora (grass, moss, mushrooms,
+light-stalks, crystals, hanging vines and drip strands) plus soft light shafts. Props are cosmetic only,
+placed the same way on every machine, kept off pads, crates, turrets, gates and water/lava/wind, and
+blown away with the rock when a wall breaks. Luminara uses them all:
+
+| | |
+|---|---|
+| ![Luminara, twin-caverns](docs/caves_luminara_twin-caverns.png) | ![Luminara, spider-hub](docs/caves_luminara_spider-hub.png) |
+
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 **Each level has its own style.** A map names one with `"style"` (every style is used by at least three

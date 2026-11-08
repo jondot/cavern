@@ -355,6 +355,7 @@ func _after_carve(pos: Vector2, radius: float, cbox: Rect2, removed: Array[Packe
 			if b is RigidBody2D and b.sleeping and cbox.grow(60.0).has_point(b.position):
 				b.sleeping = false
 	_rubble(pos, radius, removed, area)
+	level.props_carved(pos, radius)
 	if chunked:
 		_rebuild_chunks(_chunk_keys(cbox.grow(_trim_width() + 2.0)))
 	else:
