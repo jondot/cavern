@@ -11,7 +11,8 @@
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups)
+#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; map limits)
+#   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -127,7 +128,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test audio_test powerup_test; do
+    for t in missile_test match_test audio_test powerup_test validate_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
@@ -135,5 +136,49 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$t.log || exit 1
     done ;;
-  *) sed -n '2,17p' "$0"; exit 1 ;;
+  export)
+    # Export templates are pinned to the engine version and fetched once (~1.3 GB .tpz; only the
+    # release templates we use are kept, ~330 MB). Godot looks for them in
+    # <editor data dir>/export_templates/<version>.stable: on Linux we point the editor data dir
+    # (XDG_DATA_HOME) into .tools so nothing lands in ~/.local; on macOS we link them into
+    # ~/Library/Application Support/Godot, where Godot always looks.
+    TPL="$TOOLS/templates"
+    if [ ! -f "$TPL/version.txt" ]; then
+      echo "Downloading export templates ${GODOT_VERSION} (once, ~1.3 GB) ..." >&2
+      mkdir -p "$TPL"
+      curl -fL --progress-bar "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o "$TOOLS/templates.tpz"
+      unzip -q -j -o "$TOOLS/templates.tpz" templates/version.txt templates/linux_release.x86_64 \
+        templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe \
+        templates/macos.zip templates/web_nothreads_release.zip -d "$TPL"
+      rm "$TOOLS/templates.tpz"
+    fi
+    TVER="$(cat "$TPL/version.txt")"   # e.g. 4.7.2.stable
+    if [ "$(uname -s)" = Darwin ]; then
+      TDIR="$HOME/Library/Application Support/Godot/export_templates"
+    else
+      export XDG_DATA_HOME="$PWD/.tools/editor-data"
+      TDIR="$XDG_DATA_HOME/godot/export_templates"
+    fi
+    mkdir -p "$TDIR"
+    [ -e "$TDIR/$TVER" ] || ln -s "$PWD/$TPL" "$TDIR/$TVER"
+    mkdir -p build && touch build/.gdignore          # keep Godot from importing its own builds
+    plats="${1:-all}"; [ "$plats" = all ] && plats="linux windows macos web"
+    for plat in $plats; do
+      case "$plat" in
+        linux)   preset=Linux;   file=Cavern.x86_64 ;;
+        windows) preset=Windows; file=Cavern.exe ;;
+        macos)   preset=macOS;   file=Cavern.zip ;;
+        web)     preset=Web;     file=index.html ;;
+        *) echo "unknown platform '$plat' (linux windows macos web all)" >&2; exit 1 ;;
+      esac
+      rm -rf "build/$plat"; mkdir -p "build/$plat"
+      echo "== export $plat -> build/$plat/$file"
+      "$G" --headless --path . --export-release "$preset" "$PWD/build/$plat/$file" >"$LOGS/export-$plat.log" 2>&1 || true
+      if [ ! -s "build/$plat/$file" ] || grep -q "SCRIPT ERROR" "$LOGS/export-$plat.log"; then
+        echo "export $plat failed:"; grep -E "ERROR|error" "$LOGS/export-$plat.log" | head -20; exit 1
+      fi
+      cp README.md "build/$plat/" 2>/dev/null || true
+    done
+    ls -la build/* ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
 esac

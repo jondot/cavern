@@ -92,8 +92,8 @@ func _ready() -> void:
 				_host_add_player(1, i, "P%d" % (i + 1))
 			_begin_round()
 		"host":
-			var peer := ENetMultiplayerPeer.new()
-			var err := peer.create_server(int(App.settings["port"]), MAX_PEERS)
+			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")   # [release] web builds have no ENet class
+			var err: int = peer.create_server(int(App.settings["port"]), MAX_PEERS) if peer else ERR_UNAVAILABLE
 			if err != OK:
 				_fail("Could not host on port %s (%s)" % [App.settings["port"], error_string(err)])
 				return
@@ -106,8 +106,8 @@ func _ready() -> void:
 			_begin_round()
 			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
 		"client":
-			var peer := ENetMultiplayerPeer.new()
-			var err := peer.create_client(str(App.settings["address"]), int(App.settings["port"]))
+			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
+			var err: int = peer.create_client(str(App.settings["address"]), int(App.settings["port"])) if peer else ERR_UNAVAILABLE
 			if err != OK:
 				_fail("Could not connect (%s)" % error_string(err))
 				return
@@ -656,6 +656,9 @@ func _on_connected() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _net_map(text: String) -> void:
+	if not MapLimits.text_ok(text):   # [release] a host can't make us parse a huge blob
+		_fail("The host's map is too big")
+		return
 	App.save_downloaded_map(text)   # maps travel with the host; cache them
 	App.refresh_maps()
 	_load_map_text(text)

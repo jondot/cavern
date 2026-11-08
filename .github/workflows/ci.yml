@@ -1,0 +1,36 @@
+# Runs the same headless check a developer runs locally: ./run.sh check
+# (4-pilot local match, host/client loopback netplay, gameplay tests).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # run.sh pins the engine in .tools/<version>/; cache it so CI does not re-download every run
+      - uses: actions/cache@v4
+        with:
+          path: .tools/4.7.2/Godot_v4.7.2-stable_linux.x86_64
+          key: godot-4.7.2-linux-x86_64
+
+      - name: Headless check
+        env:
+          CAVERN_PORT: "7777"
+        run: ./run.sh check
+
+      - name: Logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: .godot/logs/

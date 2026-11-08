@@ -3,3 +3,4 @@ addons/godot-rapier2d/
 *.bak
 .tools/
 .claude/
+build/

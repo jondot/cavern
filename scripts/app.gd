@@ -37,6 +37,7 @@ var pending_map_text := ""    # map JSON text, used when the host streams a map 
 
 
 func _ready() -> void:
+	Release.begin_session()   # [release] crash note: see scripts/release.gd
 	_load_styles()
 	refresh_maps()
 	_load_settings()
@@ -152,6 +153,9 @@ func refresh_maps() -> void:
 
 
 func _register_map(path: String, source: String) -> void:
+	if not MapLimits.file_ok(path):   # [release] don't even read oversize files
+		push_warning("map file too big: " + path)
+		return
 	var d = _read_json(path)
 	if not validate_map(d):
 		push_warning("invalid map: " + path)
@@ -171,6 +175,7 @@ func _register_map(path: String, source: String) -> void:
 
 func validate_map(d: Variant) -> bool:
 	if not (d is Dictionary): return false
+	if MapLimits.check(d) != "": return false   # [release] counts, sizes, finite numbers: scripts/map_limits.gd
 	if d.get("format", "") != MAP_FORMAT: return false
 	if d.has("style") and not (d["style"] is String): return false   # optional style id
 	for k in ["id", "size", "solids", "pads"]:
@@ -206,6 +211,7 @@ func map_text(id: String) -> String:
 
 
 func save_downloaded_map(text: String) -> String:
+	if not MapLimits.text_ok(text): return ""   # [release] size gate before parsing
 	var d = JSON.parse_string(text)
 	if not validate_map(d):
 		return ""
