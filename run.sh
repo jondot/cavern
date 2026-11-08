@@ -11,7 +11,7 @@
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups)
+#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; environment)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -127,13 +127,26 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test audio_test powerup_test; do
+    for t in missile_test match_test audio_test powerup_test environment_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
       grep -E "RESULT|TEST" $LOGS/cavern-$t.log
       grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$t.log || exit 1
+    done
+    echo "-- environment_test (loopback: gates mirrored to a client, late-join sync)"
+    EPORT=$(( ${CAVERN_PORT:-7777} + 1 ))
+    "$G" --headless --path . -- --host --port=$EPORT --players=1 --map=turret-fortress \
+      --test=res://tests/environment_test.gd >$LOGS/cavern-env-host.log 2>&1 &
+    sleep 2
+    "$G" --headless --path . -- --join=127.0.0.1 --port=$EPORT --players=1 \
+      --test=res://tests/environment_test.gd >$LOGS/cavern-env-client.log 2>&1 || true
+    wait
+    for l in env-host env-client; do
+      grep -E "RESULT|TEST" $LOGS/cavern-$l.log
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
+      grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1
     done ;;
   *) sed -n '2,17p' "$0"; exit 1 ;;
 esac
