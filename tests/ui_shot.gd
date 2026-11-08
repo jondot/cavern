@@ -1,5 +1,5 @@
 extends Node
-## Screenshot driver for ./run.sh shots: SHOT=menu:<page> | huge:<page> | access | pause | results | powerups | weapons | countdown
+## Screenshot driver for ./run.sh shots: SHOT=menu:<page> | huge:<page> | access | pause | results | powerups | weapons | tutorial | countdown
 func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var what := OS.get_environment("SHOT")
@@ -73,6 +73,15 @@ func _ready() -> void:
 		var a = cur.get_ship("Ship_1_0")
 		a.gravity_scale = 0.0
 		a.place(Vector2(float(xy[0]), float(xy[1])))
+	elif what == "tutorial":
+		# --mission=flight-school as two pilots: pilot 1 is on step 2 (thrust), pilot 2 on step 1
+		App.settings["mission_pilots"] = 2
+		App.mission = Missions.find("flight-school")
+		get_node("/root/Main").start_game("local")
+		await get_tree().create_timer(3.6).timeout
+		cur = get_node("/root/Main").current
+		var a = cur.get_ship("Ship_1_0")
+		cur.mission._advance(a, cur.mission.tut[a.name])   # pilot 1 has turned both ways
 	elif what == "countdown":
 		await get_tree().create_timer(0.6).timeout
 	elif what == "race":

@@ -277,6 +277,8 @@ func allow_damage(ship: Node, amount: float, from_slot: int) -> bool:
 	## ship.damage(): false blocks it (friendly fire off). A hit from another pilot drops the pod.
 	if from_slot < 0 or from_slot == ship.slot or amount >= 999.0:
 		return true
+	if game.mission and not game.mission.allow_damage(ship, from_slot):   # missions: co-op pilots are friends
+		return false
 	if same_team(from_slot, ship.slot) and not cfg["ff"]:
 		return false
 	if ship.name == carrier and amount >= DROP_HIT and ship.shield_t <= 0.0:

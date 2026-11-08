@@ -1,0 +1,21 @@
+{
+ "format": "cavern-mission/1",
+ "id": "ring-run",
+ "order": 2,
+ "name": "Ring Run",
+ "map": "crystal-racetrack",
+ "brief": "Fly through all the glowing rings, in order, as fast as you can.",
+ "objective": {
+  "type": "race",
+  "laps": 1
+ },
+ "time_limit": 240,
+ "stars": [
+  {
+   "time": 75
+  },
+  {
+   "damage": 25
+  }
+ ]
+}

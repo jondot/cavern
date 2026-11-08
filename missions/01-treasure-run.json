@@ -1,0 +1,80 @@
+{
+ "format": "cavern-mission/1",
+ "id": "treasure-run",
+ "order": 1,
+ "name": "Treasure Run",
+ "map": "treasure-hunt",
+ "brief": "Seven surprise boxes are hidden in the cave. Grab every one of them!",
+ "objective": {
+  "type": "crates",
+  "count": 7
+ },
+ "map_patch": {
+  "crates": [
+   {
+    "pos": [
+     850,
+     915
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     2350,
+     915
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     1150,
+     1745
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     2350,
+     1675
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     1420,
+     1330
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     1740,
+     2050
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   },
+   {
+    "pos": [
+     590,
+     1304
+    ],
+    "kind": "mystery",
+    "respawn": 600
+   }
+  ]
+ },
+ "stars": [
+  {
+   "time": 180
+  },
+  {
+   "deaths": 0
+  }
+ ]
+}

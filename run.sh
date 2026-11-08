@@ -117,6 +117,8 @@ case "$cmd" in
     carve before 1500,1330 1.5708 crossroads carve_pad_before; carve after 1500,1330 1.5708 crossroads carve_pad_after
     ui race game_race 4.6 --autostart --players=2 --map=crystal-racetrack --mode=race
     ui cargo game_cargo 4.6 --autostart --players=2 --map=low-g-arena --mode=cargo
+    ui menu:missions menu_missions 3 --map=treasure-hunt
+    ui tutorial game_tutorial 5.5 --map=low-g-arena
     echo "wrote $out/style_*.png, menu*.png, game_*.png, editor*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"

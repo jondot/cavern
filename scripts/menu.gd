@@ -87,6 +87,7 @@ func _ready() -> void:
 	Credits.build(_new_page(stack, "credits"), func(): show_page("title"))   # [release] scripts/credits.gd
 	ModeMenu.build_pages(self, stack)   # Rules + Records pages (mode_menu.gd)
 	AccessMenu.build(self, stack)       # Helpers page: words size, colours, assists (access_menu.gd)
+	MissionMenu.build(self, stack)      # Missions page (mission_menu.gd)
 
 	style_note = Ui.label("", 14, 0.7)
 	colm.add_child(style_note)
@@ -98,6 +99,9 @@ func _ready() -> void:
 	App.style_changed.connect(_restyle)
 	_restyle()
 	show_page("title")
+	if not App.mission.is_empty():   # back from a mission: straight to the mission list
+		App.mission = {}
+		show_page("missions")
 	Release.crash_note(self)   # [release] "closed by surprise last time" note, only after a crash
 
 
@@ -140,6 +144,8 @@ func show_page(n: String) -> void:
 	title.add_theme_font_size_override("font_size", 64 if n == "title" else 40)
 	tagline.visible = n == "title"
 	style_note.visible = n in ["title", "settings"]
+	if n == "missions":
+		MissionMenu.refresh(self)   # stars and locks
 	_sync_widgets()
 	Access.scale_text(self)   # words size (access.gd)
 	_fit_page.call_deferred()
@@ -151,6 +157,7 @@ func show_page(n: String) -> void:
 func _page_title(stack: Node) -> void:
 	var p := _new_page(stack, "title")
 	p.add_child(Ui.big_button("▶  PLAY", "Up to 4 pilots on one screen", func(): show_page("local")))
+	p.add_child(Ui.big_button("★  MISSIONS", "Learn to fly, then win stars, alone or with a friend", func(): show_page("missions")))
 	# [release] browsers can't do ENet (UDP): online stays visible but greyed, with a friendly why
 	var online := Release.online_available()
 	var b_online := Ui.big_button("◆  PLAY ONLINE", "Fly with friends on other computers" if online

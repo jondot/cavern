@@ -1,0 +1,61 @@
+{
+ "format": "cavern-mission/1",
+ "id": "flight-school",
+ "order": 0,
+ "name": "Flight School",
+ "map": "low-g-arena",
+ "brief": "Learn to fly, step by step: turn, thrust, land, shoot and grab a crate.",
+ "objective": {
+  "type": "tutorial"
+ },
+ "map_patch": {
+  "turrets": [
+   {
+    "pos": [
+     560,
+     1222
+    ],
+    "angle": -90,
+    "range": 50,
+    "hp": 18,
+    "respawn": 5
+   },
+   {
+    "pos": [
+     2200,
+     1222
+    ],
+    "angle": -90,
+    "range": 50,
+    "hp": 18,
+    "respawn": 5
+   }
+  ],
+  "crates": [
+   {
+    "pos": [
+     415,
+     1396
+    ],
+    "kind": "shield",
+    "respawn": 4
+   },
+   {
+    "pos": [
+     2390,
+     1392
+    ],
+    "kind": "shield",
+    "respawn": 4
+   }
+  ]
+ },
+ "stars": [
+  {
+   "time": 150
+  },
+  {
+   "deaths": 0
+  }
+ ]
+}

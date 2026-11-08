@@ -18,6 +18,8 @@ func _ready() -> void:
 	App.style_changed.connect(_apply_post)
 	_apply_post()
 
+	if args.has("mission"):   # --mission=<id>: play that mission / the tutorial (with --autostart)
+		App.mission = Missions.find(args["mission"])
 	if args.has("host"):
 		start_game("host")
 	elif args.has("join"):

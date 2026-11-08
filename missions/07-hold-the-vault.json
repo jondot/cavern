@@ -1,0 +1,25 @@
+{
+ "format": "cavern-mission/1",
+ "id": "hold-the-vault",
+ "order": 7,
+ "name": "Hold the Vault",
+ "map": "treasure-vault",
+ "brief": "Robots and turrets everywhere! Stay alive for one whole minute.",
+ "objective": {
+  "type": "survive",
+  "time": 60
+ },
+ "bots": {
+  "count": 2,
+  "level": "normal"
+ },
+ "lives": 3,
+ "stars": [
+  {
+   "damage": 120
+  },
+  {
+   "deaths": 0
+  }
+ ]
+}
