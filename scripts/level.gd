@@ -520,6 +520,10 @@ func home_pad(slot: int) -> Dictionary:
 	var homes := pads.filter(func(p): return p["home"] >= 0)
 	if homes.is_empty():
 		homes = pads
+	if slot >= homes.size():   # more pilots than home pads (computer pilots): free fuel pads first
+		var spare := pads.filter(func(p): return p["home"] < 0 and "fuel" in p["services"])
+		if not spare.is_empty():
+			return spare[(slot - homes.size()) % spare.size()]
 	return homes[slot % homes.size()]
 
 
