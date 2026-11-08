@@ -105,6 +105,10 @@ case "$cmd" in
     ui menu:settings menu_settings 3 --map=reactor
     ui menu:online menu_online 3 --map=spider-hub
     ui menu:controls menu_controls 3 --map=the-shaft
+    for l in es he; do   # translated menus (scripts/l10n.gd); Hebrew is laid out right-to-left
+      ui menu:title menu_$l 3 --map=twin-caverns --lang=$l
+      ui menu:local menu_${l}_local 3 --map=moon-park --lang=$l
+    done
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
