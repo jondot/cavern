@@ -14,6 +14,7 @@ const ProjectileScript := preload("res://scripts/projectile.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const MinimapScript := preload("res://scripts/minimap.gd")
 const StageScript := preload("res://scripts/stage.gd")
+const ModesScript := preload("res://scripts/modes.gd")
 
 const BULLET_SPEED := 640.0
 const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
@@ -23,6 +24,7 @@ const MISSILE_RANGE := 1500.0    # seeker range, px
 const MAX_PEERS := 7
 
 var demo := false
+var modes: Node                  # modes.gd: game mode + rules (dogfight / teams / race / cargo)
 var level: Node2D
 var gravity := 150.0
 
@@ -72,6 +74,10 @@ func _ready() -> void:
 	if App.mode == "client":
 		local_count = clampi(local_count, 1, 2)
 	_build_views()
+	modes = ModesScript.new()        # before the map loads: on_map() reads its mode data
+	modes.name = "Modes"
+	modes.game = self
+	add_child(modes)
 
 	spawner = MultiplayerSpawner.new()
 	spawner.name = "Spawner"
@@ -333,6 +339,7 @@ func _load_map_text(text: String) -> void:
 	var space := world.get_world_2d().space
 	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_GRAVITY, gravity)
 	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_LINEAR_DAMP, float(d.get("physics", {}).get("linear_damp", 0.1)))
+	modes.on_map(d)                  # checkpoints / pod + the gravity & drag rules
 
 
 # ------------------------------------------------------------------ ships
@@ -380,7 +387,7 @@ func _physics_process(_d: float) -> void:
 		if match_state == "countdown" and state_t <= 0.0:
 			_set_state("play")
 		for s in all_ships():
-			s.input_bits = _inputs.get(s.name, 0) if match_state == "play" else 0
+			s.input_bits = modes.filter_bits(s, _inputs.get(s.name, 0)) if match_state == "play" else 0   # rules: guns off
 		if level:
 			for i in level.regrow_depots(_d):
 				_net_stock.rpc(i, level.pads[i]["stock"])
@@ -395,11 +402,13 @@ func _physics_process(_d: float) -> void:
 			if is_instance_valid(p) and p.kind == "missile":
 				msl += 1
 				if p.target_name != "": locked += 1
-		print("[t%d peer%d] %s proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, match_state, proj_root.get_child_count(), msl, locked, " ".join(parts)])
+		print("[t%d peer%d] %s proj=%d msl=%d lock=%d %s" % [Engine.get_physics_frames() / 60, me, match_state, proj_root.get_child_count(), msl, locked, " ".join(parts) + modes.trace_text()])
 
 
 func _host_crates(delta: float) -> void:
 	## a live ship touching a crate takes it if it can use it; taken crates come back after `respawn` s
+	if not modes.rule("crates"):        # rules: crates off
+		return
 	for c in level.crates:
 		if not c["present"] or match_state != "play":
 			continue
@@ -472,7 +481,7 @@ func missile_seek(from: Vector2, heading: float, cone: float, shooter_slot: int)
 	var best: Node = null
 	var best_score := INF
 	for s in all_ships():
-		if not s.alive or s.slot == shooter_slot:
+		if not s.alive or s.slot == shooter_slot or modes.same_team(s.slot, shooter_slot):   # no locks on team mates
 			continue
 		var to: Vector2 = s.position - from
 		var d := to.length()
@@ -573,13 +582,14 @@ func server_take_missile(pad: Dictionary) -> bool:
 
 
 func on_ship_died(ship: Node, killer_slot: int) -> void:
-	if killer_slot >= 0:
+	if killer_slot >= 0 and not modes.same_team(killer_slot, ship.slot):   # team kills don't score
 		for s in all_ships():
 			if s.slot == killer_slot:
 				s.kills += 1
 	_fx(ship.position, true)
 	_net_fx.rpc(ship.position, true)
-	if match_state == "play" and score_limit > 0:
+	modes.on_ship_died(ship, killer_slot)   # drops the pod; team win check
+	if match_state == "play" and score_limit > 0 and modes.kills_win():
 		for s in all_ships():
 			if s.kills >= score_limit:
 				_end_match(s)
@@ -632,6 +642,7 @@ func _rq_join(count: int, pilot: String) -> void:
 	for c in level.crates:
 		if not c["present"]:
 			_net_crate.rpc_id(id, c["idx"], false)
+	modes.sync_peer(id)                 # mode, rules, race / cargo progress
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
@@ -730,6 +741,7 @@ func rematch() -> void:
 			_net_stock.rpc(i, level.pads[i]["stock"])
 		for i in level.reset_crates():
 			_net_crate.rpc(i, true)
+	modes.on_rematch()
 	_begin_round()
 
 
@@ -747,6 +759,7 @@ func _show_state() -> void:
 		set_paused(false)
 		if not results_ui.visible:
 			Sound.play("match_over")
+			modes.on_over()               # save records (each peer keeps its own book)
 		_fill_results()
 		results_ui.show()
 		Ui.first_focus(results_ui)
@@ -833,11 +846,12 @@ func _fill_results() -> void:
 	for c in _results_list.get_children():
 		c.queue_free()
 	var ships := all_ships()
-	ships.sort_custom(func(a, b): return a.kills > b.kills or (a.kills == b.kills and a.deaths < b.deaths))
+	ships.sort_custom(modes.results_before)
+	var heads: Array = modes.results_heads()   # per mode: kills / race times / pods
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = heads.size() + 2
 	g.add_theme_constant_override("h_separation", 24)
-	for h in ["", "PILOT", "KILLS", "DEATHS"]:
+	for h in ["", "PILOT"] + heads:
 		g.add_child(Ui.label(h, 12, 0.6))
 	for i in ships.size():
 		var s: Node = ships[i]
@@ -847,9 +861,10 @@ func _fill_results() -> void:
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		g.add_child(sw)
 		g.add_child(Ui.label("%d. %s" % [i + 1, s.pilot]))
-		g.add_child(Ui.label(str(s.kills)))
-		g.add_child(Ui.label(str(s.deaths)))
+		for v in modes.results_row(s):
+			g.add_child(Ui.label(v))
 	_results_list.add_child(g)
+	modes.results_extra(_results_list)
 	_rematch_btn.visible = multiplayer.is_server()
 	if not multiplayer.is_server():
 		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))

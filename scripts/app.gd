@@ -30,10 +30,21 @@ var settings := {
 	"vol_music": 0.6,
 	"vol_sfx": 0.9,
 	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
+	# game modes and match rules (scripts/modes.gd reads these on the host)
+	"game_mode": "dogfight",   # dogfight | teams | race | cargo
+	"race_laps": 3,
+	"rule_gravity": 1,     # 0 low, 1 normal, 2 high
+	"rule_drag": 1,        # 0 thin, 1 normal, 2 thick air
+	"rule_cannon": true,
+	"rule_missiles": true,
+	"rule_crates": true,
+	"friendly_fire": false, # teams
+	"race_guns": false,    # race: weapons allowed
 }
 
 var mode := "local"          # local | host | client
 var pending_map_text := ""    # map JSON text, used when the host streams a map to us
+var team_colors := false      # set by modes.gd in a Teams match: ship_color() answers with team colours
 
 
 func _ready() -> void:
@@ -131,6 +142,9 @@ func num(path: String, fallback := 0.0) -> float:
 
 
 func ship_color(slot: int) -> Color:
+	if team_colors:   # red / blue by slot % 2; the second pilot of a team gets a lighter shade
+		var tc := col("teams.%d" % (slot % 2), [Color("#e8433a"), Color("#2f8fe8")][slot % 2])
+		return tc.lerp(Color.WHITE, 0.3 * ((slot >> 1) & 1))
 	var arr: Array = style().get("ships", ["#ffffff"])
 	return Color.from_string(str(arr[slot % arr.size()]), Color.WHITE)
 
@@ -191,6 +205,16 @@ func validate_map(d: Variant) -> bool:
 			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
 			if not (str(c.get("kind", "")) in CRATE_KINDS): return false
 			if c.has("respawn") and not (c["respawn"] is float or c["respawn"] is int): return false
+	if d.has("checkpoints"):   # optional race gates, in order: [{pos, radius}]
+		if not (d["checkpoints"] is Array) or d["checkpoints"].size() > 64: return false
+		for c in d["checkpoints"]:
+			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
+			if not (c.get("radius", 90) is float or c.get("radius", 90) is int) or float(c.get("radius", 90)) <= 0.0: return false
+	if d.has("pod") and not (d["pod"] is Dictionary and _num_pair(d["pod"].get("pos"))): return false   # cargo pod spot
+	if d.has("modes"):         # optional list of the game modes this map supports
+		if not (d["modes"] is Array): return false
+		for m in d["modes"]:
+			if not (m is String): return false
 	return true
 
 

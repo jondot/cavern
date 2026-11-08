@@ -41,6 +41,7 @@ func _draw() -> void:
 		var mx: int = ship.MISSILES_MAX
 		draw_string(font, Vector2(x + 180, y + 40), "MSL " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
 		_power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
+		game.modes.draw_hud(self, ship)     # race / cargo / teams panel, goal arrow, callouts
 		if ship.landed and game.level:
 			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:
@@ -53,12 +54,13 @@ func _draw() -> void:
 		var ships: Array = game.all_ships()
 		var y2 := 18.0
 		for s in ships:
-			var t := "%s  %d" % [s.pilot, s.kills]
+			var t: String = game.modes.score_text(s)   # kills, laps or pods
 			draw_rect(Rect2(size.x - 128, y2 - 9, 8, 8), App.ship_color(s.slot))
 			draw_string(font, Vector2(size.x - 114, y2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
 			y2 += 15
-		if game.score_limit > 0:
-			draw_string(font, Vector2(size.x - 128, y2 + 2), "FIRST TO %d" % game.score_limit, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
+		var goal: String = game.modes.goal_text()
+		if goal != "":
+			draw_string(font, Vector2(size.x - 128, y2 + 2), goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
 		var hint := "F1-F5 / TAB look: %s   ESC pause" % App.style()["name"]
 		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		draw_string(font, Vector2(size.x - hw - 14, size.y - 10), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
