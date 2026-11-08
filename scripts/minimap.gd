@@ -114,6 +114,7 @@ func _draw_blips() -> void:
 	if game.arsenal:   # mines and bouncy bombs in their pickup colour
 		for b in game.arsenal.bodies(["mine", "bomb"]):
 			_blips.draw_circle(_to_radar(b.position, me), 2.5, Look.kind_color("mines" if b.kind == "mine" else "bomb"))
+	game.modes.minimap_blips(self, _blips, ship)   # race rings, cargo pod
 
 
 func _draw_overlay() -> void:
@@ -147,6 +148,7 @@ func _draw_overlay() -> void:
 		else:
 			_overlay.draw_circle(p, 5.0, Color(0, 0, 0, 0.7))
 			_overlay.draw_circle(p, 3.6, col)
+	game.modes.minimap_overlay(self, _overlay, ship)   # rim arrow to the next ring / the pod
 	# you: an arrow pointing where your nose points
 	var fwd := Vector2.UP.rotated(ship.rotation)
 	var side2 := fwd.orthogonal()

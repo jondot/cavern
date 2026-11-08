@@ -113,6 +113,8 @@ case "$cmd" in
     carve() { SHOT="$1" CARVE_AT="$2" CARVE_DIR="$3" run --quality=high --style=level --autostart --players=1 --map="$4" --test=res://tests/terrain_shot.gd --snap="$out/$5.png" --warmup=5; }
     carve before 1450,297 -1.5708 low-g-arena carve_before; carve after 1450,297 -1.5708 low-g-arena carve_after
     carve before 1500,1330 1.5708 crossroads carve_pad_before; carve after 1500,1330 1.5708 crossroads carve_pad_after
+    ui race game_race 4.6 --autostart --players=2 --map=crystal-racetrack --mode=race
+    ui cargo game_cargo 4.6 --autostart --players=2 --map=low-g-arena --mode=cargo
     echo "wrote $out/style_*.png, menu*.png, game_*.png, editor*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"
@@ -130,6 +132,17 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
     done
     grep -q "\[t5 peer" $LOGS/cavern-client.log || { echo "client never reached t5"; exit 1; }
+    echo "== loopback game modes (race lap, then cargo pod, mirrored on the client)"
+    "$G" --headless --path . -- --host --port=$PORT --demo --players=1 --map=low-g-arena --mode=race --quit_after=12 --trace \
+      --test=res://tests/modes_net.gd >$LOGS/cavern-modes-host.log 2>&1 &
+    sleep 2
+    "$G" --headless --path . -- --join=127.0.0.1 --port=$PORT --demo --players=1 --quit_after=9 --trace >$LOGS/cavern-modes-client.log 2>&1 || true
+    wait
+    for l in host client; do
+      grep -q "SCRIPT ERROR" $LOGS/cavern-modes-$l.log && { echo "modes $l errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-modes-$l.log; exit 1; }
+    done
+    grep -m1 -o "race=Ship_1_0:L1[^ ]*" $LOGS/cavern-modes-client.log || { echo "client never saw the host finish a lap"; exit 1; }
+    grep -m1 -o "pod=Ship_1_0" $LOGS/cavern-modes-client.log || { echo "client never saw the host carry the pod"; exit 1; }
     echo "== gameplay tests"
     "$0" test || exit 1
     echo "OK" ;;

@@ -385,6 +385,8 @@ func _on_body_entered(body: Node) -> void:
 func damage(amount: float, from_slot: int) -> void:
 	if not alive or not authority:
 		return
+	if not game.modes.allow_damage(self, amount, from_slot):   # modes: friendly fire off; a hit knocks the pod loose
+		return
 	if shield_t > 0.0 and amount < 999.0:
 		return   # the bubble takes it (flying off the map still counts)
 	if from_slot >= 0 and from_slot != slot:

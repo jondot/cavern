@@ -75,6 +75,7 @@ func _ready() -> void:
 	_page_settings(stack)
 	_page_controls(stack)
 	Credits.build(_new_page(stack, "credits"), func(): show_page("title"))   # [release] scripts/credits.gd
+	ModeMenu.build_pages(self, stack)   # Rules + Records pages (mode_menu.gd)
 
 	style_note = Ui.label("", 14, 0.7)
 	colm.add_child(style_note)
@@ -131,8 +132,16 @@ func _page_title(stack: Node) -> void:
 	p.add_child(b_online)
 	p.add_child(Ui.big_button("✎  MAKE A LEVEL", "Dig your own cave", func(): editor_requested.emit()))
 	p.add_child(Ui.big_button("⚙  OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
+	var last := HBoxContainer.new()   # Records next to Quit keeps the front page short
+	last.add_theme_constant_override("separation", 10)
+	var rec := Ui.big_button("★  RECORDS", "", func(): show_page("records"))
+	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	last.add_child(rec)
 	if not OS.has_feature("web"):   # a browser tab can't quit itself
-		p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
+		var quit := Ui.big_button("✕  QUIT", "", func(): Sound.quit())
+		quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		last.add_child(quit)
+	p.add_child(last)
 	var foot := HBoxContainer.new()   # [release] credits link + version
 	var b_credits := Ui.button("★  Thank you!", func(): show_page("credits"))
 	b_credits.add_theme_font_size_override("font_size", 15)
@@ -153,8 +162,9 @@ func _page_play(stack: Node, mode: String) -> void:
 	## the level picker: a grid of picture tiles. "local" plays here, "host" opens an online game.
 	var p := _new_page(stack, mode)
 	p.add_child(Ui.heading("Pick a cave" if mode == "local" else "Host a game: pick a cave", 24))
+	p.add_child(ModeMenu.mode_row(self))   # Dogfight / Teams / Race / Cargo
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 312)
+	scroll.custom_minimum_size = Vector2(0, 248)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	var g := GridContainer.new()
@@ -184,13 +194,17 @@ func _page_play(stack: Node, mode: String) -> void:
 	p.add_child(Ui.row("Ships", _hull_row(n), 150))
 	var sp := Ui.pills(SCORE_NAMES, 1, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]), 56.0)
 	score_pills.append(sp)
-	p.add_child(Ui.row("Wins needed", sp, 150))
+	var score_row := Ui.row("Wins needed", sp, 150)
+	score_row.add_to_group("score_rows")   # ModeMenu renames / hides it per mode
+	p.add_child(score_row)
+	p.add_child(ModeMenu.laps_row(self))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	var back := Ui.button("‹  BACK", func(): show_page(_back[mode]))
 	back.custom_minimum_size = Vector2(150, 54)
 	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(back)
+	h.add_child(ModeMenu.rules_button(self, mode))
 	var go := Ui.big_button("GO!  ▶" if mode == "local" else "START HOSTING  ▶", "", func(): start_requested.emit(mode))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(go)
@@ -425,6 +439,7 @@ func _sync_widgets() -> void:
 		Ui.set_pill(sp, si if si >= 0 else 1)
 	_sync_hulls()
 	_sync_keys()
+	ModeMenu.sync(self)
 
 
 func _input(e: InputEvent) -> void:
@@ -461,6 +476,7 @@ func _fill_maps() -> void:
 			g.add_child(_tile(App.maps[i], i, group))
 	if App.maps.size():
 		_on_map(sel)
+	ModeMenu.sync(self)   # grey out caves without this mode
 
 
 func _on_map(i: int) -> void:

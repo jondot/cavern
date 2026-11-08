@@ -49,3 +49,23 @@ func _ready() -> void:
 		get_tree().paused = true         # ...and the frame holds still for the snap (its timer still runs)
 	elif what == "countdown":
 		await get_tree().create_timer(0.6).timeout
+	elif what == "race":
+		# --mode=race: pilot 1 heads from the start ring towards the next (highlighted) one
+		await get_tree().create_timer(3.0).timeout
+		var a = cur.get_ship("Ship_1_0"); var b = cur.get_ship("Ship_1_1")
+		var cps: Array = cur.modes.checkpoints
+		a.gravity_scale = 0.0
+		a.place(cps[0]["pos"].lerp(cps[1]["pos"], 0.6))
+		a.rotation = (cps[1]["pos"] - cps[0]["pos"]).angle() + PI / 2.0
+		b.gravity_scale = 0.0
+		b.place(cps[cps.size() - 1]["pos"] + Vector2(60, -40))
+	elif what == "cargo":
+		# --mode=cargo: pilot 1 has hooked the pod; pilot 2 comes to knock it loose
+		await get_tree().create_timer(3.0).timeout
+		var a = cur.get_ship("Ship_1_0"); var b = cur.get_ship("Ship_1_1")
+		var pod: Node2D = cur.modes.pod
+		a.gravity_scale = 0.0
+		a.place(pod.position + Vector2(0, -50))
+		b.gravity_scale = 0.0
+		b.place(pod.position + Vector2(260, -120))
+		b.rotation = -1.2
