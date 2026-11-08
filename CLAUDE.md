@@ -111,6 +111,14 @@ Read this file fully before changing anything; README.md is the player-facing do
   optional itch.io push). Neither workflow has run on GitHub yet.
 - **LAN lobby** (`lan.gd`): clients broadcast `CAVERN?1` on UDP 7779 (`--lan_port=`), hosts reply with JSON
   (treated as untrusted).
+- **Cave props + richer rock** (`props.gd` class_name Props, built by `level._rebuild_visuals` when the style has a
+  `props` block; Luminara is the only one so far): kinds grass/moss/mushroom/lantern/crystal/vine/strand, procedural
+  SurfaceTool meshes (vertex colour r = height, g = glow mask) in one MultiMesh per kind, `shaders/prop.gdshader`
+  sways them; `shafts` = additive quads behind the play plane (`shaft.gdshader`). Spots come from map `edges`, air side
+  via `breakable.is_rock`; seeded from map id + style id (same on every peer); skips pads, crates, turrets, gates, pod,
+  zones. `Breakable._after_carve` -> `level.props_carved` hides props on removed rock. Quality low keeps `low` share and
+  no prop lights (`max_lights`). Rock shader extras `veins`/`moss`/`under` (+ colours) default off; layers inherit
+  rock keys, so set them to 0 on layers that shouldn't have them. `tests/props_test.gd`. Shots: `docs/caves_luminara_*.png`.
 - **Languages**: `locale/` holds cavern.pot plus es/de/fr/he .po files (gettext, listed in project setting
   `internationalization/locale/translations`). `scripts/l10n.gd` (L10n) handles the language pick, RTL and text rules.
   `tools/gen_pot.py` extracts and merges; `--check` reports coverage and placeholder order. Setting `language`
@@ -129,6 +137,7 @@ scripts/
   mode_menu.gd, mission_menu.gd, access_menu.gd, credits.gd   more menu pages (rules/records, missions, helpers, credits)
   editor.gd, cave_doc.gd   level maker page + its model (CaveDoc)
   arsenal.gd, modes.gd, bot.gd, breakable.gd, hazards.gd, missions.gd   Game children / level parts (see "Added")
+  props.gd           class_name Props: cosmetic cave set dressing (style `props` block): MultiMesh flora + light shafts
   netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
   access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
   ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
@@ -145,7 +154,8 @@ scripts/
   hud.gd             per-cell HUD drawn with _draw
   post.gd            builds/applies the post-FX ShaderMaterial (class_name Post)
   sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
-shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
+shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader,
+                     prop.gdshader (props: gradient, glow mask, wind sway), shaft.gdshader (additive light shafts)
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
 fonts/               Fredoka.ttf (variable, OFL) + licence
 audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
