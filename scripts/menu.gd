@@ -41,6 +41,7 @@ var preview_level: Node2D
 var preview_stage: Node3D
 var _map_cache := {}            # id -> parsed map (thumbnails)
 var _pan := 0.0
+var _scroll: ScrollContainer     # around the page stack; as tall as the page, or the room left
 var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
 
 
@@ -68,8 +69,14 @@ func _ready() -> void:
 	colm.add_child(tagline)
 	var panel := PanelContainer.new()
 	colm.add_child(panel)
+	_scroll = ScrollContainer.new()   # pages scroll when they don't fit (Huge words): access.gd
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_scroll.focus_mode = Control.FOCUS_NONE
+	panel.add_child(_scroll)
 	var stack := VBoxContainer.new()
-	panel.add_child(stack)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(stack)
 
 	_page_title(stack)
 	_page_play(stack, "local")
@@ -79,6 +86,7 @@ func _ready() -> void:
 	_page_controls(stack)
 	Credits.build(_new_page(stack, "credits"), func(): show_page("title"))   # [release] scripts/credits.gd
 	ModeMenu.build_pages(self, stack)   # Rules + Records pages (mode_menu.gd)
+	AccessMenu.build(self, stack)       # Helpers page: words size, colours, assists (access_menu.gd)
 
 	style_note = Ui.label("", 14, 0.7)
 	colm.add_child(style_note)
@@ -96,6 +104,20 @@ func _ready() -> void:
 func _fit() -> void:
 	position = Vector2.ZERO
 	size = get_viewport_rect().size
+	if _scroll:
+		_fit_page.call_deferred()
+
+
+func _fit_page() -> void:
+	## the panel is as tall as the page, but never taller than the window: then it scrolls
+	var want := (_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var colm := _scroll.get_parent().get_parent() as Control
+	var others := colm.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	_scroll.custom_minimum_size.y = minf(want, size.y - 64.0 - others)
+	_scroll.scroll_vertical = 0
+	_scroll.set_deferred("scroll_vertical", 0)   # after follow_focus ran against the old size
+	if page in ["local", "host"]:
+		_focus_selected_tile(page)   # keep the picked tile in view
 
 
 # ------------------------------------------------------------------ pages
@@ -119,6 +141,8 @@ func show_page(n: String) -> void:
 	tagline.visible = n == "title"
 	style_note.visible = n in ["title", "settings"]
 	_sync_widgets()
+	Access.scale_text(self)   # words size (access.gd)
+	_fit_page.call_deferred()
 	Ui.first_focus(pages[n])
 	if n in ["local", "host"]:
 		_focus_selected_tile.call_deferred(n)
@@ -386,6 +410,11 @@ func _page_settings(stack: Node) -> void:
 	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keys.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(keys)
+	var helpers := Ui.button("♥  HELPERS", func(): show_page("helpers"))   # access_menu.gd
+	helpers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	helpers.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	helpers.tooltip_text = "Bigger words, easy colours, slower game, flying helpers"
+	h.add_child(helpers)
 	p.add_child(h)
 
 
