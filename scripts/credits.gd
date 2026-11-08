@@ -8,6 +8,7 @@ class_name Credits
 
 const AUDIO_CREDITS := "res://audio/CREDITS.md"
 const FONT_LICENSE := "res://fonts/OFL-Fredoka.txt"
+const SECTION_WORDS := ["Music", "Sounds"]  # i18n: audio_sections() titles, translated when shown
 
 
 static func build(p: VBoxContainer, back: Callable) -> void:
@@ -52,23 +53,23 @@ static func fill(t: RichTextLabel) -> void:
 		t.pop()
 
 	h.call("Cavern  %s" % Release.version())
-	t.add_text("Made by jondot.\nThanks for flying!\n")
+	t.add_text(App.tr("Made by jondot.\nThanks for flying!") + "\n")
 
 	for sec in audio_sections():
-		h.call(sec["title"])
+		h.call(App.tr(sec["title"]))
 		for line in sec["lines"]:
 			t.add_text(line + "\n")
 
-	h.call("Letters")
-	t.add_text("The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1.\n")
+	h.call(App.tr("Letters"))
+	t.add_text(App.tr("The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1.") + "\n")
 	small.call(FileAccess.get_file_as_string(FONT_LICENSE))
 
-	h.call("Game engine")
-	t.add_text("Made with the Godot Engine (godotengine.org).\n")
+	h.call(App.tr("Game engine"))
+	t.add_text(App.tr("Made with the Godot Engine (godotengine.org).") + "\n")
 	small.call(Engine.get_license_text())
 
-	h.call("Parts inside the engine")
-	t.add_text("Godot is built from many free pieces. Here is who made them and their licences.\n")
+	h.call(App.tr("Parts inside the engine"))
+	t.add_text(App.tr("Godot is built from many free pieces. Here is who made them and their licences.") + "\n")
 	for c in Engine.get_copyright_info():
 		var lines := PackedStringArray()
 		for part in c.get("parts", []):

@@ -46,7 +46,7 @@ func _draw() -> void:
 		for k in range(0, s.size() - 1, 2):
 			pts.append(Vector2(float(s[k]), float(s[k + 1])))
 		if pts.size() >= 3:
-			draw_colored_polygon(pts, rock)
+			_fill(pts, rock)
 	var rim := _col("rock.rim_color", Color.WHITE)
 	for e in map.get("edges", []):
 		var pts := PackedVector2Array()
@@ -77,3 +77,14 @@ func _draw() -> void:
 		draw_rect(Rect2(cpos - Vector2(hs, hs), Vector2(hs * 2.0, hs * 2.0)), cc)
 	HazardsScript.draw_static(self, map, _col, 1.0 / sc)   # gates, switches, turrets
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _fill(pts: PackedVector2Array, c: Color) -> void:
+	## a solid from a downloaded map may be a ring that touches or crosses itself, which the canvas
+	## can't triangulate ("Invalid polygon data"): draw its convex pieces instead, or skip it
+	if not Geometry2D.triangulate_polygon(pts).is_empty():
+		draw_colored_polygon(pts, c)
+		return
+	for q in Geometry2D.decompose_polygon_in_convex(pts):
+		if q.size() >= 3 and not Geometry2D.triangulate_polygon(q).is_empty():
+			draw_colored_polygon(q, c)

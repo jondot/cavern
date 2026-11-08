@@ -15,7 +15,7 @@ import json, math, os, sys
 import numpy as np
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
 from shapely.ops import unary_union, split
-from shapely import affinity
+from shapely import affinity, set_precision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "maps")
@@ -99,6 +99,20 @@ def no_holes(geom):
         pieces = split(g, cut)
         todo.extend(pieces.geoms)
     return done
+
+
+def solid_rings(p):
+    """One hole-free piece -> flat rings as written to the map (0.1 px). Rounding each vertex on its own
+    could fold a thin spike back over itself (worm-burrow once got a ring that crossed itself, which
+    Geometry2D.triangulate_polygon rejects), so the piece is snapped to the 0.1 px grid with GEOS
+    (set_precision keeps it valid: spikes collapse, pinches split into separate polygons)."""
+    out = []
+    for g in polys(set_precision(p.buffer(0), 0.1)):
+        for q in no_holes(g):
+            cs = [(round(x, 1), round(y, 1)) for x, y in list(q.exterior.coords)[:-1]]
+            if q.area >= 30 and len(cs) >= 3 and Polygon(cs).is_valid:
+                out.append([v for xy in cs for v in xy])
+    return out
 
 
 def tile(geom, size):
@@ -282,12 +296,7 @@ def build(spec):
         pieces.extend(no_holes(chunk))
     solids = []
     for p in pieces:
-        p = p.buffer(0)
-        if p.geom_type != "Polygon" or p.area < 30:
-            continue
-        cs = list(p.exterior.coords)[:-1]
-        if len(cs) >= 3:
-            solids.append([round(v, 1) for xy in cs for v in xy])
+        solids.extend(solid_rings(p))
 
     return {
         "format": "cavern-map/1",
@@ -374,7 +383,7 @@ def add_extra_crates(m, idx):
 
 SPECS = [
     {
-        "id": "twin-caverns", "version": 3, "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
+        "id": "twin-caverns", "version": 4, "name": "Twin Caverns", "style": "luminara", "seed": 7, "players": [2, 4],
         "description": "Two home caves joined by a winding gallery. The classic duel.",
         "size": [2600, 1700],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -398,7 +407,7 @@ SPECS = [
         ],
     },
     {
-        "id": "the-shaft", "version": 3, "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
+        "id": "the-shaft", "version": 4, "name": "The Shaft", "style": "umbra", "seed": 21, "players": [2, 4],
         "description": "A deep vertical mine. Fuel is tight, gravity is not your friend.",
         "size": [1800, 3400],
         "physics": {"gravity": 175, "linear_damp": 0.1},
@@ -427,7 +436,7 @@ SPECS = [
         ],
     },
     {
-        "id": "crossroads", "version": 3, "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
+        "id": "crossroads", "version": 4, "name": "Crossroads", "style": "steel-abyss", "seed": 99, "players": [3, 4],
         "description": "Four corners, one central hall full of rocks. Built for four.",
         "size": [3200, 2200],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -454,7 +463,7 @@ SPECS = [
         ],
     },
     {
-        "id": "low-g-arena", "version": 3, "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
+        "id": "low-g-arena", "version": 4, "name": "Low-G Arena", "style": "voxel-storm", "seed": 3, "players": [2, 4],
         "description": "A wide moon cavern. Floaty flight, long ballistic arcs.",
         "size": [2800, 1500],
         "physics": {"gravity": 60, "linear_damp": 0.04},
@@ -475,7 +484,7 @@ SPECS = [
         ],
     },
     {
-        "id": "paper-folds", "version": 2, "name": "Paper Folds", "style": "papercraft", "seed": 42, "players": [2, 4],
+        "id": "paper-folds", "version": 3, "name": "Paper Folds", "style": "papercraft", "seed": 42, "players": [2, 4],
         "description": "Two long folds joined by three chutes. Ammo up top, missiles down in the basin.",
         "size": [3000, 1800],
         "physics": {"gravity": 140, "linear_damp": 0.12},
@@ -501,7 +510,7 @@ SPECS = [
         ],
     },
     {
-        "id": "reactor", "destructible": False, "version": 2, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
+        "id": "reactor", "destructible": False, "version": 3, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
         "description": "A ring around a sealed core. The missile depot sits in the core; get in and out alive.",
         "size": [2800, 2600],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -547,7 +556,7 @@ def ceiling_pillar(x, bottom, w, base=0):
 # Levels 7-16: each one is a route network (chambers + tunnels with loops), checked by check_map().
 SPECS += [
     {
-        "id": "worm-burrow", "version": 2, "name": "Wiggly Worm Burrow", "style": "papercraft", "seed": 101,
+        "id": "worm-burrow", "version": 3, "name": "Wiggly Worm Burrow", "style": "papercraft", "seed": 101,
         "players": [2, 4],
         "description": "Zoom along two long wiggly burrows and loop round to surprise your friends.",
         "size": [3400, 1600],
@@ -574,7 +583,7 @@ SPECS += [
         ],
     },
     {
-        "id": "crystal-racetrack", "version": 2, "name": "Crystal Racetrack", "style": "luminara", "seed": 102,
+        "id": "crystal-racetrack", "version": 3, "name": "Crystal Racetrack", "style": "luminara", "seed": 102,
         "players": [2, 4],
         "description": "Race round the glowing loop and ambush your friends from the middle shortcut.",
         "size": [3200, 2000],
@@ -598,7 +607,7 @@ SPECS += [
         ],
     },
     {
-        "id": "beanstalk-tower", "version": 2, "name": "Beanstalk Tower", "style": "steel-abyss", "seed": 103,
+        "id": "beanstalk-tower", "version": 3, "name": "Beanstalk Tower", "style": "steel-abyss", "seed": 103,
         "players": [2, 4],
         "description": "Climb the giant tower ledge by ledge and grab fuel on the way up.",
         "size": [1900, 3400],
@@ -631,7 +640,7 @@ SPECS += [
         ],
     },
     {
-        "id": "shadow-maze", "version": 2, "name": "Shadow Twins Maze", "style": "umbra", "seed": 104,
+        "id": "shadow-maze", "version": 3, "name": "Shadow Twins Maze", "style": "umbra", "seed": 104,
         "players": [2, 4],
         "description": "Two spooky mazes side by side; find the two secret ways across.",
         "size": [3000, 2200],
@@ -671,7 +680,7 @@ SPECS += [
         ],
     },
     {
-        "id": "moon-park", "version": 2, "name": "Bouncy Moon Park", "style": "voxel-storm", "seed": 105,
+        "id": "moon-park", "version": 3, "name": "Bouncy Moon Park", "style": "voxel-storm", "seed": 105,
         "players": [2, 4],
         "description": "Float between tall moon pillars where everything drifts slowly.",
         "size": [3200, 1900],
@@ -698,7 +707,7 @@ SPECS += [
         ],
     },
     {
-        "id": "zigzag-slide", "version": 2, "name": "Zig-Zag Slide", "style": "papercraft", "seed": 106,
+        "id": "zigzag-slide", "version": 3, "name": "Zig-Zag Slide", "style": "papercraft", "seed": 106,
         "players": [2, 4],
         "description": "Swoop down the zig-zag slide and zip back up the shortcut shaft.",
         "size": [2200, 3400],
@@ -723,7 +732,7 @@ SPECS += [
         ],
     },
     {
-        "id": "star-hourglass", "version": 2, "name": "Starry Hourglass", "style": "luminara", "seed": 107,
+        "id": "star-hourglass", "version": 3, "name": "Starry Hourglass", "style": "luminara", "seed": 107,
         "players": [2, 4],
         "description": "Two big glowing caves joined by a skinny middle and two secret side paths.",
         "size": [2600, 3200],
@@ -746,7 +755,7 @@ SPECS += [
         ],
     },
     {
-        "id": "spider-hub", "version": 2, "name": "Spider Hub", "style": "steel-abyss", "seed": 108,
+        "id": "spider-hub", "version": 3, "name": "Spider Hub", "style": "steel-abyss", "seed": 108,
         "players": [2, 4],
         "description": "Four tunnels meet in a giant hub, with an outer ring for sneaky flanking.",
         "size": [2800, 2800],
@@ -775,7 +784,7 @@ SPECS += [
         ],
     },
     {
-        "id": "cheese-cave", "version": 2, "name": "Cheese Cave", "style": "voxel-storm", "seed": 109,
+        "id": "cheese-cave", "version": 3, "name": "Cheese Cave", "style": "voxel-storm", "seed": 109,
         "players": [2, 4],
         "description": "A cave full of holes and floating rocks to dodge round and hide behind.",
         "size": [3200, 2200],
@@ -799,7 +808,7 @@ SPECS += [
         ],
     },
     {
-        "id": "keyhole-duel", "destructible": False, "version": 2, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
+        "id": "keyhole-duel", "destructible": False, "version": 3, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
         "players": [2, 2],
         "description": "A two-pilot duel where the quick way through is a tiny keyhole in the wall.",
         "size": [2400, 1800],
@@ -858,7 +867,7 @@ _SNAIL = spiral(1400, 1400, 1180, 60, 16.0)
 # Levels 17-32: one clear idea ("sting") per level, stated in its description.
 SPECS += [
     {
-        "id": "king-hill", "version": 1, "name": "King of the Hill", "style": "steel-abyss", "seed": 201,
+        "id": "king-hill", "version": 2, "name": "King of the Hill", "style": "steel-abyss", "seed": 201,
         "players": [2, 4],
         "description": "The only missile depot is on top of the hill. Grab the shield and hold the peak!",
         "size": [3000, 2000],
@@ -882,7 +891,7 @@ SPECS += [
         ],
     },
     {
-        "id": "chimney-race", "version": 1, "name": "Chimney Race", "style": "luminara", "seed": 202,
+        "id": "chimney-race", "version": 2, "name": "Chimney Race", "style": "luminara", "seed": 202,
         "players": [2, 4],
         "description": "Everyone starts at the bottom. Race up the twin chimneys to the shield and missiles at the top!",
         "size": [2000, 3400],
@@ -910,7 +919,7 @@ SPECS += [
         ],
     },
     {
-        "id": "sky-plunge", "version": 1, "name": "Parachute Plunge", "style": "luminara", "seed": 203,
+        "id": "sky-plunge", "version": 2, "name": "Parachute Plunge", "style": "luminara", "seed": 203,
         "players": [2, 4],
         "description": "Grab a parachute and jump into the giant pit. Heavy gravity makes the climb back a real fight!",
         "size": [2400, 3400],
@@ -936,7 +945,7 @@ SPECS += [
         ],
     },
     {
-        "id": "treasure-vault", "destructible": False, "version": 1, "name": "Treasure Vault", "style": "steel-abyss", "seed": 204,
+        "id": "treasure-vault", "destructible": False, "version": 2, "name": "Treasure Vault", "style": "steel-abyss", "seed": 204,
         "players": [2, 4],
         "description": "All the goodies are locked in the vault behind one skinny door. Get in, grab them, get out!",
         "size": [3000, 2200],
@@ -964,7 +973,7 @@ SPECS += [
         ],
     },
     {
-        "id": "figure-eight", "version": 1, "name": "Figure-Eight Rally", "style": "voxel-storm", "seed": 205,
+        "id": "figure-eight", "version": 2, "name": "Figure-Eight Rally", "style": "voxel-storm", "seed": 205,
         "players": [2, 4],
         "description": "Two racing loops cross in the middle, and the only fuel is right at the crazy crossing!",
         "size": [3200, 1900],
@@ -986,7 +995,7 @@ SPECS += [
         ],
     },
     {
-        "id": "sky-islands", "version": 1, "name": "Floating Islands", "style": "luminara", "seed": 206,
+        "id": "sky-islands", "version": 2, "name": "Floating Islands", "style": "luminara", "seed": 206,
         "players": [2, 4],
         "description": "Every pad is its own floating island. Hop from island to island over the deep drop!",
         "size": [3200, 2200],
@@ -1007,7 +1016,7 @@ SPECS += [
         ],
     },
     {
-        "id": "fuel-desert", "version": 1, "name": "Thirsty Desert", "style": "papercraft", "seed": 207,
+        "id": "fuel-desert", "version": 2, "name": "Thirsty Desert", "style": "papercraft", "seed": 207,
         "players": [2, 4],
         "description": "A long, long desert with one oasis in the middle: the only fuel stop, and the missiles too.",
         "size": [3400, 1600],
@@ -1036,7 +1045,7 @@ SPECS += [
         ],
     },
     {
-        "id": "pinball-palace", "version": 1, "name": "Pinball Palace", "style": "voxel-storm", "seed": 208,
+        "id": "pinball-palace", "version": 2, "name": "Pinball Palace", "style": "voxel-storm", "seed": 208,
         "players": [2, 4],
         "description": "Weave through a field of round bumpers on slippery air. The prizes sit on top of the bumpers!",
         "size": [2800, 2200],
@@ -1063,7 +1072,7 @@ SPECS += [
         ],
     },
     {
-        "id": "heavy-mine", "version": 1, "name": "Heavy Metal Mine", "style": "steel-abyss", "seed": 209,
+        "id": "heavy-mine", "version": 2, "name": "Heavy Metal Mine", "style": "steel-abyss", "seed": 209,
         "players": [2, 4],
         "description": "Super heavy gravity! Hop floor to floor, fuel up often, and grab a parachute for the big drop.",
         "size": [2600, 2600],
@@ -1097,7 +1106,7 @@ SPECS += [
         ],
     },
     {
-        "id": "space-station", "version": 1, "name": "Space Station Zero", "style": "voxel-storm", "seed": 210,
+        "id": "space-station", "version": 2, "name": "Space Station Zero", "style": "voxel-storm", "seed": 210,
         "players": [2, 4],
         "description": "Almost no gravity! Drift through the boxy rooms and corridors of a quiet space station.",
         "size": [3000, 2400],
@@ -1128,7 +1137,7 @@ SPECS += [
         ],
     },
     {
-        "id": "snail-shell", "version": 1, "name": "Snail Shell", "style": "umbra", "seed": 211,
+        "id": "snail-shell", "version": 2, "name": "Snail Shell", "style": "umbra", "seed": 211,
         "players": [2, 4],
         "description": "Spiral all the way into the snail's middle for the missiles, or find the two secret shortcuts.",
         "size": [2800, 2800],
@@ -1151,7 +1160,7 @@ SPECS += [
         ],
     },
     {
-        "id": "castle-clash", "version": 1, "name": "Castle Clash", "style": "papercraft", "seed": 212,
+        "id": "castle-clash", "version": 2, "name": "Castle Clash", "style": "papercraft", "seed": 212,
         "players": [2, 4],
         "description": "Two castles face each other across a valley. Guard your castle and raid theirs!",
         "size": [3400, 2000],
@@ -1183,7 +1192,7 @@ SPECS += [
         ],
     },
     {
-        "id": "slalom", "version": 1, "name": "Stalactite Slalom", "style": "papercraft", "seed": 213,
+        "id": "slalom", "version": 2, "name": "Stalactite Slalom", "style": "papercraft", "seed": 213,
         "players": [2, 4],
         "description": "Weave up-down-up between rock spikes down the twistiest race lane in the caves.",
         "size": [3600, 1600],
@@ -1214,7 +1223,7 @@ SPECS += [
         ],
     },
     {
-        "id": "back-door", "version": 1, "name": "Sneaky Back Door", "style": "umbra", "seed": 214,
+        "id": "back-door", "version": 2, "name": "Sneaky Back Door", "style": "umbra", "seed": 214,
         "players": [2, 4],
         "description": "A secret tunnel runs under the big hall from base to base, with a treasure stash on the way.",
         "size": [3000, 2000],
@@ -1239,7 +1248,7 @@ SPECS += [
         ],
     },
     {
-        "id": "sniper-alley", "version": 1, "name": "Sniper Alley", "style": "steel-abyss", "seed": 215,
+        "id": "sniper-alley", "version": 2, "name": "Sniper Alley", "style": "steel-abyss", "seed": 215,
         "players": [2, 4],
         "description": "One dead-straight alley for long-range shots, and a winding cave below for sneaking round.",
         "size": [3600, 1700],
@@ -1268,7 +1277,7 @@ SPECS += [
         ],
     },
     {
-        "id": "treasure-hunt", "version": 1, "name": "Treasure Hunt", "style": "umbra", "seed": 216,
+        "id": "treasure-hunt", "version": 2, "name": "Treasure Hunt", "style": "umbra", "seed": 216,
         "players": [2, 4],
         "description": "The missile depot holds just one. The rest are hidden in treasure crates in secret nooks!",
         "size": [3200, 2400],

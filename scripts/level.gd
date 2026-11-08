@@ -181,6 +181,8 @@ func reset_crates() -> Array:
 
 func _rebuild_visuals() -> void:
 	# geometry depends on the style (depths, layers, trims), so rebuild it; coalesce bursts
+	if not is_inside_tree():   # an old match being swapped out (next mission) while the new map restyles
+		return
 	if _building:
 		_dirty = true
 		return

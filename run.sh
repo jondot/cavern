@@ -105,17 +105,24 @@ case "$cmd" in
     ui menu:settings menu_settings 3 --map=reactor
     ui menu:online menu_online 3 --map=spider-hub
     ui menu:controls menu_controls 3 --map=the-shaft
+    for l in es he; do   # translated menus (scripts/l10n.gd); Hebrew is laid out right-to-left
+      ui menu:title menu_$l 3 --map=twin-caverns --lang=$l
+      ui menu:local menu_${l}_local 3 --map=moon-park --lang=$l
+    done
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
     ui weapons game_weapons 4.95 --autostart --players=2 --map=low-g-arena --hulls=dart,tank
     run --editor --snap="$out/editor_start.png" --warmup=3 --quality=high --style=level   # level editor
     run --editor=twin-caverns --snap="$out/editor.png" --warmup=3 --quality=high --style=level
+    run --editor=turret-fortress --snap="$out/editor_hazards.png" --warmup=3 --quality=high --style=level   # rings, turrets, gates
     carve() { SHOT="$1" CARVE_AT="$2" CARVE_DIR="$3" run --quality=high --style=level --autostart --players=1 --map="$4" --test=res://tests/terrain_shot.gd --snap="$out/$5.png" --warmup=5; }
     carve before 1450,297 -1.5708 low-g-arena carve_before; carve after 1450,297 -1.5708 low-g-arena carve_after
     carve before 1500,1330 1.5708 crossroads carve_pad_before; carve after 1500,1330 1.5708 crossroads carve_pad_after
     ui race game_race 4.6 --autostart --players=2 --map=crystal-racetrack --mode=race
     ui cargo game_cargo 4.6 --autostart --players=2 --map=low-g-arena --mode=cargo
+    ui menu:missions menu_missions 3 --map=treasure-hunt
+    ui tutorial game_tutorial 5.5 --map=low-g-arena
     echo "wrote $out/style_*.png, menu*.png, game_*.png, editor*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"
@@ -167,6 +174,19 @@ case "$cmd" in
       --test=res://tests/environment_test.gd >$LOGS/cavern-env-client.log 2>&1 || true
     wait
     for l in env-host env-client; do
+      grep -E "RESULT|TEST" $LOGS/cavern-$l.log
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
+      grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1
+    done
+    echo "-- netfeel_test (loopback through a ~130 ms laggy relay: prediction, interpolation, LAN finder)"
+    NPORT=$(( ${CAVERN_PORT:-7777} + 2 )); RELAY="$LOGS/cavern-netfeel.relay"; rm -f "$RELAY"
+    "$G" --headless --path . -- --host --port=$NPORT --lan_port=0 --demo --players=1 --map=low-g-arena \
+      --relay_file="$PWD/$RELAY" --test=res://tests/netfeel_test.gd >$LOGS/cavern-netfeel-host.log 2>&1 &
+    for i in $(seq 50); do [ -s "$RELAY" ] && break; sleep 0.2; done
+    "$G" --headless --path . -- --join=127.0.0.1 --port="$(cut -d' ' -f1 "$RELAY" 2>/dev/null || echo $NPORT)" --players=1 \
+      --relay_file="$PWD/$RELAY" --test=res://tests/netfeel_test.gd >$LOGS/cavern-netfeel-client.log 2>&1 || true
+    wait
+    for l in netfeel-host netfeel-client; do
       grep -E "RESULT|TEST" $LOGS/cavern-$l.log
       grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1

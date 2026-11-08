@@ -147,9 +147,12 @@ func _draw_overlay() -> void:
 			var tip := c + dir * (_r - 2.0)
 			var side := dir.orthogonal() * 5.0
 			_overlay.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 9.0 + side, tip - dir * 9.0 - side]), col)
+			p = tip - dir * 17.0
 		else:
 			_overlay.draw_circle(p, 5.0, Color(0, 0, 0, 0.7))
 			_overlay.draw_circle(p, 3.6, col)
+			p += Vector2(9.0, 0.0)
+		_pilot_number(p, s.slot, col)   # the pilot's number by its dot (access.gd: not colour alone)
 	game.modes.minimap_overlay(self, _overlay, ship)   # rim arrow to the next ring / the pod
 	# you: an arrow pointing where your nose points
 	var fwd := Vector2.UP.rotated(ship.rotation)
@@ -157,3 +160,12 @@ func _draw_overlay() -> void:
 	var arrow := PackedVector2Array([c + fwd * 9.0, c - fwd * 6.0 + side2 * 6.0, c - fwd * 3.0, c - fwd * 6.0 - side2 * 6.0])
 	_overlay.draw_colored_polygon(arrow, App.ship_color(ship.slot))
 	_overlay.draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color(1, 1, 1, 0.9), 1.5, true)
+
+
+func _pilot_number(p: Vector2, slot: int, col: Color) -> void:
+	var fs := roundi(11 * Access.hud_scale())
+	var t := str(slot + 1)
+	var w := Ui.font(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := p + Vector2(-w / 2.0, fs * 0.36)
+	_overlay.draw_string_outline(Ui.font(700), at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.85))
+	_overlay.draw_string(Ui.font(700), at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

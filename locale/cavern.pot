@@ -1,0 +1,2467 @@
+# Cavern player text. Made by tools/gen_pot.py; do not edit, edit locale/<lang>.po instead.
+msgid ""
+msgstr ""
+"Project-Id-Version: Cavern\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:300 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
+msgid "Normal"
+msgstr ""
+
+#: scripts/access.gd:34 scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/editor.gd:62
+msgid "Big"
+msgstr ""
+
+#: scripts/access.gd:34
+msgid "Huge"
+msgstr ""
+
+#: scripts/access.gd:38
+msgid "Stay level"
+msgstr ""
+
+#: scripts/access.gd:38
+msgid "Your ship turns upright by itself"
+msgstr ""
+
+#: scripts/access.gd:39
+msgid "Soft landings"
+msgstr ""
+
+#: scripts/access.gd:39
+msgid "Bumps and landings hurt much less"
+msgstr ""
+
+#: scripts/access.gd:40
+msgid "Endless fuel"
+msgstr ""
+
+#: scripts/access.gd:40
+msgid "The tank never runs dry"
+msgstr ""
+
+#: scripts/access.gd:41
+msgid "Aim line"
+msgstr ""
+
+#: scripts/access.gd:41
+msgid "Dots show where your shots will fly"
+msgstr ""
+
+#: scripts/access.gd:42
+msgid "Tap to thrust"
+msgstr ""
+
+#: scripts/access.gd:42
+msgid "Tap thrust to start, tap again to stop"
+msgstr ""
+
+#: scripts/access_menu.gd:8
+msgid "Helpers"
+msgstr ""
+
+#: scripts/access_menu.gd:10
+msgid "Make the game just right for you. Turn on anything you like, any time!"
+msgstr ""
+
+#: scripts/access_menu.gd:12
+msgid "Words size"
+msgstr ""
+
+#: scripts/access_menu.gd:14
+msgid "Pilot colours"
+msgstr ""
+
+#: scripts/access_menu.gd:14
+msgid "Easy to tell apart"
+msgstr ""
+
+#: scripts/access_menu.gd:16
+msgid "Flashing"
+msgstr ""
+
+#: scripts/access_menu.gd:16
+msgid "Gentle"
+msgstr ""
+
+#: scripts/access_menu.gd:19
+msgid "Game speed"
+msgstr ""
+
+#: scripts/access_menu.gd:19
+msgid "A bit slower"
+msgstr ""
+
+#: scripts/access_menu.gd:19
+msgid "Slow"
+msgstr ""
+
+#: scripts/access_menu.gd:23
+msgid "Flying helpers: who gets them?"
+msgstr ""
+
+#: scripts/access_menu.gd:42
+#, c-format
+msgid "Pilot %d"
+msgstr ""
+
+#: scripts/access_menu.gd:46
+msgid "Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work."
+msgstr ""
+
+#: scripts/access_menu.gd:48 scripts/credits.gd:29 scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363 scripts/menu.gd:246 scripts/menu.gd:393 scripts/menu.gd:465 scripts/menu.gd:515 scripts/mission_menu.gd:34 scripts/mode_menu.gd:91 scripts/mode_menu.gd:108
+msgid "‹  BACK"
+msgstr ""
+
+#: scripts/arsenal.gd:30
+msgid "MINES"
+msgstr ""
+
+#: scripts/arsenal.gd:30
+msgid "SPREAD SHOT"
+msgstr ""
+
+#: scripts/arsenal.gd:30
+msgid "LASER"
+msgstr ""
+
+#: scripts/arsenal.gd:30
+msgid "BOUNCY BOMB"
+msgstr ""
+
+#: scripts/arsenal.gd:31
+msgid "PARACHUTE"
+msgstr ""
+
+#: scripts/arsenal.gd:31
+msgid "SHIELD"
+msgstr ""
+
+#: scripts/arsenal.gd:37
+msgid "BACKWARDS STEERING"
+msgstr ""
+
+#: scripts/arsenal.gd:37
+msgid "HEAVY SHIP"
+msgstr ""
+
+#: scripts/arsenal.gd:37
+msgid "FLOATY"
+msgstr ""
+
+#: scripts/arsenal.gd:37
+msgid "HICCUP ENGINE"
+msgstr ""
+
+#: scripts/arsenal.gd:53
+msgid "Dart"
+msgstr ""
+
+#: scripts/arsenal.gd:53
+msgid "fast & light"
+msgstr ""
+
+#: scripts/arsenal.gd:57
+msgid "Classic"
+msgstr ""
+
+#: scripts/arsenal.gd:57
+msgid "a bit of everything"
+msgstr ""
+
+#: scripts/arsenal.gd:61
+msgid "Tank"
+msgstr ""
+
+#: scripts/arsenal.gd:61
+msgid "tough & slow"
+msgstr ""
+
+#: scripts/cave_doc.gd:45
+msgid "Pad"
+msgstr ""
+
+#: scripts/cave_doc.gd:47
+msgid "Home"
+msgstr ""
+
+#: scripts/cave_doc.gd:47
+msgid "Fuel & fix"
+msgstr ""
+
+#: scripts/cave_doc.gd:47 scripts/cave_doc.gd:59
+msgid "Bullets"
+msgstr ""
+
+#: scripts/cave_doc.gd:47 scripts/cave_doc.gd:53 scripts/mode_menu.gd:25
+msgid "Missiles"
+msgstr ""
+
+#: scripts/cave_doc.gd:51
+msgid "Pilot"
+msgstr ""
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79
+msgid "Size"
+msgstr ""
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/editor.gd:62
+msgid "Small"
+msgstr ""
+
+#: scripts/cave_doc.gd:52 scripts/cave_doc.gd:79 scripts/cave_doc.gd:92 scripts/editor.gd:62
+msgid "Medium"
+msgstr ""
+
+#: scripts/cave_doc.gd:57
+msgid "Crate"
+msgstr ""
+
+#: scripts/cave_doc.gd:59
+msgid "Parachute"
+msgstr ""
+
+#: scripts/cave_doc.gd:59
+msgid "Shield"
+msgstr ""
+
+#: scripts/cave_doc.gd:59 scripts/menu.gd:17
+msgid "Missile"
+msgstr ""
+
+#: scripts/cave_doc.gd:60
+msgid "Mines"
+msgstr ""
+
+#: scripts/cave_doc.gd:60
+msgid "Spread shot"
+msgstr ""
+
+#: scripts/cave_doc.gd:60
+msgid "Laser"
+msgstr ""
+
+#: scripts/cave_doc.gd:60
+msgid "Bouncy bomb"
+msgstr ""
+
+#: scripts/cave_doc.gd:60
+msgid "Mystery ?"
+msgstr ""
+
+#: scripts/cave_doc.gd:65
+msgid "Comes back"
+msgstr ""
+
+#: scripts/cave_doc.gd:73
+msgid "Cargo pod"
+msgstr ""
+
+#: scripts/cave_doc.gd:74
+msgid "Pod"
+msgstr ""
+
+#: scripts/cave_doc.gd:77
+msgid "Race ring"
+msgstr ""
+
+#: scripts/cave_doc.gd:78
+msgid "Ring"
+msgstr ""
+
+#: scripts/cave_doc.gd:82
+msgid "Area"
+msgstr ""
+
+#: scripts/cave_doc.gd:83
+msgid "Water"
+msgstr ""
+
+#: scripts/cave_doc.gd:83
+msgid "Wind"
+msgstr ""
+
+#: scripts/cave_doc.gd:83
+msgid "Lava"
+msgstr ""
+
+#: scripts/cave_doc.gd:85
+msgid "It pushes"
+msgstr ""
+
+#: scripts/cave_doc.gd:85 scripts/editor.gd:308
+msgid "No"
+msgstr ""
+
+#: scripts/cave_doc.gd:86
+msgid "How hard"
+msgstr ""
+
+#: scripts/cave_doc.gd:86
+msgid "Gently"
+msgstr ""
+
+#: scripts/cave_doc.gd:86 scripts/menu.gd:300
+msgid "Hard"
+msgstr ""
+
+#: scripts/cave_doc.gd:86
+msgid "Wild"
+msgstr ""
+
+#: scripts/cave_doc.gd:90 scripts/cave_doc.gd:91
+msgid "Turret"
+msgstr ""
+
+#: scripts/cave_doc.gd:92
+msgid "Sees"
+msgstr ""
+
+#: scripts/cave_doc.gd:92
+msgid "Near"
+msgstr ""
+
+#: scripts/cave_doc.gd:92
+msgid "Far"
+msgstr ""
+
+#: scripts/cave_doc.gd:95
+msgid "Gate"
+msgstr ""
+
+#: scripts/cave_doc.gd:96
+msgid "Gate + switch"
+msgstr ""
+
+#: scripts/cave_doc.gd:97
+msgid "Stays open"
+msgstr ""
+
+#: scripts/cave_doc.gd:123
+msgid "My cave"
+msgstr ""
+
+#: scripts/cave_doc.gd:647
+#, c-format
+msgid "home pad %d"
+msgstr ""
+
+#: scripts/cave_doc.gd:647
+#, c-format
+msgid "%s pad"
+msgstr ""
+
+#: scripts/cave_doc.gd:648
+#, c-format
+msgid "%s crate"
+msgstr ""
+
+#: scripts/cave_doc.gd:649
+msgid "cargo pod"
+msgstr ""
+
+#: scripts/cave_doc.gd:650
+#, c-format
+msgid "race ring %d"
+msgstr ""
+
+#: scripts/cave_doc.gd:651
+#, c-format
+msgid "%s area"
+msgstr ""
+
+#: scripts/cave_doc.gd:652
+#, c-format
+msgid "turret %d"
+msgstr ""
+
+#: scripts/cave_doc.gd:653
+#, c-format
+msgid "gate %d"
+msgstr ""
+
+#: scripts/cave_doc.gd:949
+msgid "Put down a home pad for Player 1"
+msgstr ""
+
+#: scripts/cave_doc.gd:949
+msgid "Put down a home pad for Player 1 (use the Pad tool)"
+msgstr ""
+
+#: scripts/cave_doc.gd:953
+#, c-format
+msgid "Player %d has no home pad"
+msgstr ""
+
+#: scripts/cave_doc.gd:955
+msgid "Only Player 1 has a home. Add one for Player 2 so a friend can play!"
+msgstr ""
+
+#: scripts/cave_doc.gd:961 scripts/editor.gd:753
+#, c-format
+msgid "This %s"
+msgstr ""
+
+#: scripts/cave_doc.gd:965
+#, c-format
+msgid "%s is squashed in: no room to fly away"
+msgstr ""
+
+#: scripts/cave_doc.gd:967
+#, c-format
+msgid "%s can't be reached"
+msgstr ""
+
+#: scripts/cave_doc.gd:970
+#, c-format
+msgid "%s has no ground under it"
+msgstr ""
+
+#: scripts/cave_doc.gd:973
+#, c-format
+msgid "%s needs flat ground under it"
+msgstr ""
+
+#: scripts/cave_doc.gd:975
+#, c-format
+msgid "%s is stuck in the rock"
+msgstr ""
+
+#: scripts/cave_doc.gd:979
+#, c-format
+msgid "%s is too close to the lava"
+msgstr ""
+
+#: scripts/cave_doc.gd:984
+#, c-format
+msgid "%s is inside the rock"
+msgstr ""
+
+#: scripts/cave_doc.gd:986
+#, c-format
+msgid "%s is where no ship can fly"
+msgstr ""
+
+#: scripts/cave_doc.gd:990
+#, c-format
+msgid "%s needs rock behind it"
+msgstr ""
+
+#: scripts/cave_doc.gd:992
+#, c-format
+msgid "%s is looking into the rock"
+msgstr ""
+
+#: scripts/cave_doc.gd:997
+#, c-format
+msgid "%s has a gap at its end: push the end into the rock"
+msgstr ""
+
+#: scripts/cave_doc.gd:1000
+#, c-format
+msgid "%s's switch is inside the rock"
+msgstr ""
+
+#: scripts/cave_doc.gd:1002
+#, c-format
+msgid "Nobody can shoot %s's switch: put it where ships can see it"
+msgstr ""
+
+#: scripts/cave_doc.gd:1005
+#, c-format
+msgid "A race needs 3 or more race rings. Add %d more!"
+msgid_plural "A race needs 3 or more race rings. Add %d more!"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/cave_doc.gd:1050
+msgid "No ship can get into the orange air. Tap Fix to fill it with rock."
+msgstr ""
+
+#: scripts/cave_doc.gd:1052
+msgid "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"
+msgstr ""
+
+#: scripts/credits.gd:11
+msgid "Music"
+msgstr ""
+
+#: scripts/credits.gd:11
+msgid "Sounds"
+msgstr ""
+
+#: scripts/credits.gd:15
+msgid "Thank you!"
+msgstr ""
+
+#: scripts/credits.gd:56
+msgid ""
+"Made by jondot.\n"
+"Thanks for flying!"
+msgstr ""
+
+#: scripts/credits.gd:63
+msgid "Letters"
+msgstr ""
+
+#: scripts/credits.gd:64
+msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
+msgstr ""
+
+#: scripts/credits.gd:67
+msgid "Game engine"
+msgstr ""
+
+#: scripts/credits.gd:68
+msgid "Made with the Godot Engine (godotengine.org)."
+msgstr ""
+
+#: scripts/credits.gd:71
+msgid "Parts inside the engine"
+msgstr ""
+
+#: scripts/credits.gd:72
+msgid "Godot is built from many free pieces. Here is who made them and their licences."
+msgstr ""
+
+#: scripts/editor.gd:58
+msgid "Moon"
+msgstr ""
+
+#: scripts/editor.gd:58
+msgid "Light"
+msgstr ""
+
+#: scripts/editor.gd:58
+msgid "Heavy"
+msgstr ""
+
+#: scripts/editor.gd:60
+msgid "Slippy"
+msgstr ""
+
+#: scripts/editor.gd:60 scripts/mode_menu.gd:23
+msgid "Thick"
+msgstr ""
+
+#: scripts/editor.gd:125
+msgid "◯  Dig"
+msgstr ""
+
+#: scripts/editor.gd:125
+msgid "●  Fill"
+msgstr ""
+
+#: scripts/editor.gd:129
+msgid "✥  Move"
+msgstr ""
+
+#: scripts/editor.gd:130
+msgid "✕  Delete"
+msgstr ""
+
+#: scripts/editor.gd:174
+msgid "✚  NEW"
+msgstr ""
+
+#: scripts/editor.gd:175 scripts/editor.gd:1338
+msgid "Make a level"
+msgstr ""
+
+#: scripts/editor.gd:182
+msgid "✔  CHECK"
+msgstr ""
+
+#: scripts/editor.gd:183
+msgid "▶  TEST FLY"
+msgstr ""
+
+#: scripts/editor.gd:184 scripts/editor.gd:1281
+msgid "⬇  SAVE"
+msgstr ""
+
+#: scripts/editor.gd:185
+msgid "✉  SHARE"
+msgstr ""
+
+#: scripts/editor.gd:204
+msgid "Tools"
+msgstr ""
+
+#: scripts/editor.gd:218
+msgid "Brush"
+msgstr ""
+
+#: scripts/editor.gd:222
+msgid "↶ Undo"
+msgstr ""
+
+#: scripts/editor.gd:223
+msgid "↷ Redo"
+msgstr ""
+
+#: scripts/editor.gd:227
+msgid "#  Grid"
+msgstr ""
+
+#: scripts/editor.gd:279
+msgid "Name"
+msgstr ""
+
+#: scripts/editor.gd:289
+msgid "Checklist"
+msgstr ""
+
+#: scripts/editor.gd:294
+msgid "About the level"
+msgstr ""
+
+#: scripts/editor.gd:295 scripts/menu.gd:458
+msgid "World look"
+msgstr ""
+
+#: scripts/editor.gd:301 scripts/mode_menu.gd:22
+msgid "Gravity"
+msgstr ""
+
+#: scripts/editor.gd:304 scripts/mode_menu.gd:23
+msgid "Air"
+msgstr ""
+
+#: scripts/editor.gd:307
+msgid "Can blasts break the rock?"
+msgstr ""
+
+#: scripts/editor.gd:308
+msgid "Yes"
+msgstr ""
+
+#: scripts/editor.gd:310
+msgid "What's special about it?"
+msgstr ""
+
+#: scripts/editor.gd:313
+msgid "e.g. A long tunnel race"
+msgstr ""
+
+#: scripts/editor.gd:425
+msgid "Nothing to undo"
+msgstr ""
+
+#: scripts/editor.gd:434
+msgid "Nothing to redo"
+msgstr ""
+
+#: scripts/editor.gd:500
+msgid "Drag to dig out air. Right-click fills rock back in. [ ] = brush size"
+msgstr ""
+
+#: scripts/editor.gd:501
+msgid "Click and drag to add rock. Right-click digs."
+msgstr ""
+
+#: scripts/editor.gd:502
+msgid "Drag anything to move it (gate ends, switches and area corners too). Drag empty space to look around."
+msgstr ""
+
+#: scripts/editor.gd:503
+msgid "Click a thing to take it away."
+msgstr ""
+
+#: scripts/editor.gd:504
+msgid "Click a floor to put the cargo pod there (only one). Pilots carry it home."
+msgstr ""
+
+#: scripts/editor.gd:505
+msgid "Click in the air to add the next race ring. 3 or more make a race! Right-click takes one away."
+msgstr ""
+
+#: scripts/editor.gd:506
+#, c-format
+msgid "Drag a box to fill it with %s (click the tool again to change). Drag its corner to resize."
+msgstr ""
+
+#: scripts/editor.gd:507
+msgid "Click next to a wall: the turret sticks to it and looks out."
+msgstr ""
+
+#: scripts/editor.gd:508
+msgid "Drag from wall to wall for the gate, then click where its switch goes. Shoot the switch to open it!"
+msgstr ""
+
+#: scripts/editor.gd:509
+#, c-format
+msgid "Click to put down a %s (click the tool again to change it). Right-click takes it away."
+msgstr ""
+
+#: scripts/editor.gd:511
+msgid "Now click where the gate's switch goes (a ship must be able to shoot it)."
+msgstr ""
+
+#: scripts/editor.gd:512
+msgid "   •   Wheel: zoom   •   Middle drag: look around"
+msgstr ""
+
+#: scripts/editor.gd:514
+msgid "Stick: move   A: use   B: opposite   LB/RB: tool   Y: change   X: undo   Triggers: zoom   Start: menus"
+msgstr ""
+
+#: scripts/editor.gd:515
+msgid "Keys: 1-6 tools, Ctrl+Z undo, Ctrl+Y redo, G grid, Ctrl+S save. Gamepad: left stick = cursor, A = use, B = opposite, LB/RB = tool, Y = change kind, X = undo, right stick = look, triggers = zoom, Start = menus"
+msgstr ""
+
+#: scripts/editor.gd:722
+msgid "Pilots pick it up and fly it to their home pad."
+msgstr ""
+
+#: scripts/editor.gd:723
+msgid "It sticks to the nearest wall and shoots at everyone it sees."
+msgstr ""
+
+#: scripts/editor.gd:724
+msgid "Drag its ends into the rock, and the round switch to where a ship can shoot it."
+msgstr ""
+
+#: scripts/editor.gd:725
+msgid "Drag the box to move it, its bottom-right corner to resize it."
+msgstr ""
+
+#: scripts/editor.gd:738
+msgid "Tap a thing to change it."
+msgstr ""
+
+#: scripts/editor.gd:741
+msgid "Click in the cave to put one down."
+msgstr ""
+
+#: scripts/editor.gd:743
+#, c-format
+msgid "Next %s will be:"
+msgstr ""
+
+#: scripts/editor.gd:772
+#, c-format
+msgid "Ring %d of %d in the race"
+msgstr ""
+
+#: scripts/editor.gd:774
+msgid "◀  Sooner"
+msgstr ""
+
+#: scripts/editor.gd:775
+msgid "Later  ▶"
+msgstr ""
+
+#: scripts/editor.gd:777
+msgid "✕  Take it away"
+msgstr ""
+
+#: scripts/editor.gd:932
+msgid "Looks great! Ready to fly."
+msgstr ""
+
+#: scripts/editor.gd:932
+msgid "Can be played, with some tips."
+msgstr ""
+
+#: scripts/editor.gd:932
+msgid "Something needs fixing first."
+msgstr ""
+
+#: scripts/editor.gd:947
+msgid "✔  Ready to fly!"
+msgstr ""
+
+#: scripts/editor.gd:961
+msgid "✚  Fix it for me"
+msgstr ""
+
+#: scripts/editor.gd:1223
+msgid "Wait a moment!"
+msgstr ""
+
+#: scripts/editor.gd:1223
+msgid "Pilots might get stuck in this level:"
+msgstr ""
+
+#: scripts/editor.gd:1224
+msgid "✔  FIX IT FIRST"
+msgstr ""
+
+#: scripts/editor.gd:1225
+msgid "⬇  SAVE ANYWAY"
+msgstr ""
+
+#: scripts/editor.gd:1232
+msgid "Oops, that level could not be saved"
+msgstr ""
+
+#: scripts/editor.gd:1239
+msgid "Oops, could not write the file"
+msgstr ""
+
+#: scripts/editor.gd:1246
+#, c-format
+msgid "Saved! \"%s\" is now in the level list."
+msgstr ""
+
+#: scripts/editor.gd:1254
+msgid "Share your level"
+msgstr ""
+
+#: scripts/editor.gd:1254
+#, c-format
+msgid ""
+"Your level is saved here:\n"
+"%s\n"
+"\n"
+"We copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server)."
+msgstr ""
+
+#: scripts/editor.gd:1255
+msgid "✔  OK"
+msgstr ""
+
+#: scripts/editor.gd:1260
+msgid "No pads yet"
+msgstr ""
+
+#: scripts/editor.gd:1260
+msgid "Use the Pad tool to put down a home pad, so your ship has somewhere to start."
+msgstr ""
+
+#: scripts/editor.gd:1271
+msgid "Oops, that level can't be flown"
+msgstr ""
+
+#: scripts/editor.gd:1280
+msgid "Leave the editor?"
+msgstr ""
+
+#: scripts/editor.gd:1280
+msgid "Your level isn't saved yet. (It stays here until you quit the game.)"
+msgstr ""
+
+#: scripts/editor.gd:1282
+msgid "‹  LEAVE"
+msgstr ""
+
+#: scripts/editor.gd:1283
+msgid "✎  KEEP MAKING"
+msgstr ""
+
+#: scripts/editor.gd:1339
+msgid "Dig a cave, put down pads and crates, then fly it!"
+msgstr ""
+
+#: scripts/editor.gd:1347
+msgid "▢  EMPTY BOX"
+msgstr ""
+
+#: scripts/editor.gd:1347
+msgid "A big empty room to start from"
+msgstr ""
+
+#: scripts/editor.gd:1348
+msgid "■  SOLID ROCK"
+msgstr ""
+
+#: scripts/editor.gd:1348
+msgid "Dig every tunnel yourself"
+msgstr ""
+
+#: scripts/editor.gd:1350
+msgid "Size  "
+msgstr ""
+
+#: scripts/editor.gd:1357
+#, c-format
+msgid "Back to \"%s\""
+msgstr ""
+
+#: scripts/editor.gd:1357
+msgid "✎  KEEP GOING"
+msgstr ""
+
+#: scripts/editor.gd:1358 scripts/editor.gd:1363
+msgid "To the main menu"
+msgstr ""
+
+#: scripts/editor.gd:1364
+msgid "…or start from a level (✎ = one you made, you change it; the others are copied)"
+msgstr ""
+
+#: scripts/editor.gd:1412
+msgid "Dig with the left mouse button. Have fun!"
+msgstr ""
+
+#: scripts/editor.gd:1418
+msgid "That level couldn't be opened"
+msgstr ""
+
+#: scripts/editor.gd:1426
+#, c-format
+msgid "My %s"
+msgstr ""
+
+#: scripts/editor.gd:1432
+#, c-format
+msgid "Changing \"%s\""
+msgstr ""
+
+#: scripts/editor.gd:1432
+#, c-format
+msgid "Copied \"%s\". Make it your own!"
+msgstr ""
+
+#: scripts/game.gd:136
+#, c-format
+msgid "Could not host on port %s (%s)"
+msgstr ""
+
+#: scripts/game.gd:147
+#, c-format
+msgid "HOSTING :%s — waiting for pilots"
+msgstr ""
+
+#: scripts/game.gd:152
+#, c-format
+msgid "Could not connect (%s)"
+msgstr ""
+
+#: scripts/game.gd:156
+msgid "Connection failed"
+msgstr ""
+
+#: scripts/game.gd:158
+msgid "Host left"
+msgstr ""
+
+#: scripts/game.gd:161
+#, c-format
+msgid "CONNECTING to %s:%s"
+msgstr ""
+
+#: scripts/game.gd:354
+#, c-format
+msgid "%s  —  ESC for menu"
+msgstr ""
+
+#: scripts/game.gd:371
+msgid "Map failed validation"
+msgstr ""
+
+#: scripts/game.gd:773
+#, c-format
+msgid "%s joined"
+msgstr ""
+
+#: scripts/game.gd:788
+msgid "CONNECTED — receiving map"
+msgstr ""
+
+#: scripts/game.gd:795
+msgid "The host's map is too big"
+msgstr ""
+
+#: scripts/game.gd:934
+msgid "GO!"
+msgstr ""
+
+#: scripts/game.gd:964
+msgid "PAUSED"
+msgstr ""
+
+#: scripts/game.gd:964
+msgid "MENU — the match keeps running"
+msgstr ""
+
+#: scripts/game.gd:965
+msgid "▶  RESUME"
+msgstr ""
+
+#: scripts/game.gd:966
+msgid "↺  RESTART MATCH"
+msgstr ""
+
+#: scripts/game.gd:971 scripts/game.gd:987
+msgid "✎  BACK TO THE EDITOR"
+msgstr ""
+
+#: scripts/game.gd:972
+msgid "✕  QUIT TO MENU"
+msgstr ""
+
+#: scripts/game.gd:973
+msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
+msgstr ""
+
+#: scripts/game.gd:985
+msgid "↺  REMATCH"
+msgstr ""
+
+#: scripts/game.gd:987
+msgid "✕  BACK TO MENU"
+msgstr ""
+
+#: scripts/game.gd:1008
+msgid "MATCH OVER"
+msgstr ""
+
+#: scripts/game.gd:1018 scripts/mode_menu.gd:205
+msgid "PILOT"
+msgstr ""
+
+#: scripts/game.gd:1043
+msgid "Waiting for the host to start a rematch…"
+msgstr ""
+
+#: scripts/hud.gd:40
+msgid "HULL"
+msgstr ""
+
+#: scripts/hud.gd:41
+msgid "FUEL"
+msgstr ""
+
+#: scripts/hud.gd:46
+#, c-format
+msgid "AMMO %02d"
+msgstr ""
+
+#: scripts/hud.gd:46
+msgid "NO AMMO"
+msgstr ""
+
+#: scripts/hud.gd:48
+msgid "MSL"
+msgstr ""
+
+#: scripts/hud.gd:58
+msgid "WRECKED"
+msgstr ""
+
+#: scripts/hud.gd:76
+#, c-format
+msgid "F1-F5 / TAB look: %s   ESC pause"
+msgstr ""
+
+#: scripts/hud.gd:98
+#, c-format
+msgid "SHIELD %.1fs"
+msgstr ""
+
+#: scripts/hud.gd:100
+msgid "PARACHUTE OPEN"
+msgstr ""
+
+#: scripts/hud.gd:104
+#, c-format
+msgid "%s  · press %s"
+msgstr ""
+
+#: scripts/hud.gd:106
+#, c-format
+msgid "%s ×%d  · press %s"
+msgstr ""
+
+#: scripts/hud.gd:141
+msgid "REFUEL"
+msgstr ""
+
+#: scripts/hud.gd:142
+msgid "REPAIR"
+msgstr ""
+
+#: scripts/hud.gd:143
+#, c-format
+msgid "REARM %d/%d"
+msgstr ""
+
+#: scripts/hud.gd:145
+msgid "MISSILES"
+msgstr ""
+
+#: scripts/hud.gd:146
+msgid "DEPOT EMPTY"
+msgstr ""
+
+#: scripts/hud.gd:147
+#, c-format
+msgid "MISSILES (%d in depot)"
+msgstr ""
+
+#: scripts/hud.gd:157
+msgid "▲ MISSILE LOCK ▲"
+msgstr ""
+
+#: scripts/l10n.gd:34
+msgid "Auto"
+msgstr ""
+
+#: scripts/l10n.gd:39 scripts/modes.gd:295
+#, c-format
+msgid "%s TEAM WINS"
+msgstr ""
+
+#: scripts/l10n.gd:39 scripts/modes.gd:381
+#, c-format
+msgid "%s WINS"
+msgstr ""
+
+#: scripts/menu.gd:17
+msgid "Turn left"
+msgstr ""
+
+#: scripts/menu.gd:17
+msgid "Turn right"
+msgstr ""
+
+#: scripts/menu.gd:17
+msgid "Thrust"
+msgstr ""
+
+#: scripts/menu.gd:17
+msgid "Shoot"
+msgstr ""
+
+#: scripts/menu.gd:17
+msgid "Power-up"
+msgstr ""
+
+#: scripts/menu.gd:72
+msgid "CAVERN"
+msgstr ""
+
+#: scripts/menu.gd:74
+msgid "Fly your little ship through the caves!"
+msgstr ""
+
+#: scripts/menu.gd:166
+msgid "▶  PLAY"
+msgstr ""
+
+#: scripts/menu.gd:166
+msgid "Up to 4 pilots on one screen"
+msgstr ""
+
+#: scripts/menu.gd:167
+msgid "★  MISSIONS"
+msgstr ""
+
+#: scripts/menu.gd:167
+msgid "Learn to fly, then win stars, alone or with a friend"
+msgstr ""
+
+#: scripts/menu.gd:170
+msgid "◆  PLAY ONLINE"
+msgstr ""
+
+#: scripts/menu.gd:170
+msgid "Fly with friends on other computers"
+msgstr ""
+
+#: scripts/menu.gd:171
+msgid "Download Cavern to fly online (not in the browser)"
+msgstr ""
+
+#: scripts/menu.gd:174
+msgid "✎  MAKE A LEVEL"
+msgstr ""
+
+#: scripts/menu.gd:174
+msgid "Dig your own cave"
+msgstr ""
+
+#: scripts/menu.gd:175
+msgid "⚙  OPTIONS"
+msgstr ""
+
+#: scripts/menu.gd:175
+msgid "Sound, screen and keys"
+msgstr ""
+
+#: scripts/menu.gd:178
+msgid "★  RECORDS"
+msgstr ""
+
+#: scripts/menu.gd:182
+msgid "✕  QUIT"
+msgstr ""
+
+#: scripts/menu.gd:187
+msgid "★  Thank you!"
+msgstr ""
+
+#: scripts/menu.gd:189
+msgid "Who made Cavern, and the music, sounds and engine"
+msgstr ""
+
+#: scripts/menu.gd:191 scripts/menu.gd:626
+#, c-format
+msgid "version %s"
+msgstr ""
+
+#: scripts/menu.gd:199
+msgid "How to fly"
+msgstr ""
+
+#: scripts/menu.gd:200
+msgid ""
+"Turn left and right, hold thrust to fly up. Gravity pulls you down!\n"
+"Land softly on a pad to fill up your fuel and fix your ship.\n"
+"Shoot the other pilots! Some pads give you more bullets or homing missiles.\n"
+"Fly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!"
+msgstr ""
+
+#: scripts/menu.gd:206
+msgid "Pick a cave"
+msgstr ""
+
+#: scripts/menu.gd:206
+msgid "Host a game: pick a cave"
+msgstr ""
+
+#: scripts/menu.gd:235 scripts/mission_menu.gd:15
+msgid "Pilots"
+msgstr ""
+
+#: scripts/menu.gd:235
+msgid "Pilots here"
+msgstr ""
+
+#: scripts/menu.gd:236
+msgid "Ships"
+msgstr ""
+
+#: scripts/menu.gd:237
+msgid "Robot pilots"
+msgstr ""
+
+#: scripts/menu.gd:240 scripts/mode_menu.gd:19 scripts/mode_menu.gd:140
+msgid "Wins needed"
+msgstr ""
+
+#: scripts/menu.gd:251 scripts/mission_menu.gd:38
+msgid "GO!  ▶"
+msgstr ""
+
+#: scripts/menu.gd:251
+msgid "START HOSTING  ▶"
+msgstr ""
+
+#: scripts/menu.gd:300
+msgid "Easy"
+msgstr ""
+
+#: scripts/menu.gd:351
+msgid "Play online"
+msgstr ""
+
+#: scripts/menu.gd:355
+msgid "Your name"
+msgstr ""
+
+#: scripts/menu.gd:356
+msgid "◆  HOST A GAME"
+msgstr ""
+
+#: scripts/menu.gd:356
+msgid "Pick a cave, then friends join you"
+msgstr ""
+
+#: scripts/menu.gd:358
+msgid "Games near you"
+msgstr ""
+
+#: scripts/menu.gd:363
+msgid "Or join a friend: type their address"
+msgstr ""
+
+#: scripts/menu.gd:374
+msgid "JOIN  ➜"
+msgstr ""
+
+#: scripts/menu.gd:380
+msgid "Get more caves from the internet"
+msgstr ""
+
+#: scripts/menu.gd:386
+msgid "⬇  GET"
+msgstr ""
+
+#: scripts/menu.gd:420
+msgid "Looking for games on your network…"
+msgstr ""
+
+#: scripts/menu.gd:423
+#, c-format
+msgid "%s · %d pilot"
+msgid_plural "%s · %d pilots"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/menu.gd:424
+#, c-format
+msgid "▶  FLY WITH %s"
+msgstr ""
+
+#: scripts/menu.gd:438
+msgid "Options"
+msgstr ""
+
+#: scripts/menu.gd:439
+msgid "🔊 Volume"
+msgstr ""
+
+#: scripts/menu.gd:439
+msgid "♪ Music"
+msgstr ""
+
+#: scripts/menu.gd:439
+msgid "💥 Sounds"
+msgstr ""
+
+#: scripts/menu.gd:442
+msgid "Full screen"
+msgstr ""
+
+#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+msgid "Off"
+msgstr ""
+
+#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+msgid "On"
+msgstr ""
+
+#: scripts/menu.gd:444
+msgid "Screen shake"
+msgstr ""
+
+#: scripts/menu.gd:446
+msgid "Breakable walls"
+msgstr ""
+
+#: scripts/menu.gd:448
+msgid "Fancy"
+msgstr ""
+
+#: scripts/menu.gd:448
+msgid "Fast"
+msgstr ""
+
+#: scripts/menu.gd:450
+msgid "Fast is for older computers"
+msgstr ""
+
+#: scripts/menu.gd:451
+msgid "Graphics"
+msgstr ""
+
+#: scripts/menu.gd:452
+msgid "No tearing"
+msgstr ""
+
+#: scripts/menu.gd:454
+msgid "Cave's own"
+msgstr ""
+
+#: scripts/menu.gd:461
+msgid "Language"
+msgstr ""
+
+#: scripts/menu.gd:469
+msgid "🎮  CHANGE KEYS"
+msgstr ""
+
+#: scripts/menu.gd:473
+msgid "♥  HELPERS"
+msgstr ""
+
+#: scripts/menu.gd:476
+msgid "Bigger words, easy colours, slower game, flying helpers"
+msgstr ""
+
+#: scripts/menu.gd:487
+msgid "Change keys"
+msgstr ""
+
+#: scripts/menu.gd:488
+msgid "Click a box, then press the new key. (Esc to cancel)"
+msgstr ""
+
+#: scripts/menu.gd:512
+msgid "Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses"
+msgstr ""
+
+#: scripts/menu.gd:519
+msgid "↺  START OVER"
+msgstr ""
+
+#: scripts/menu.gd:534
+msgid "press…"
+msgstr ""
+
+#: scripts/menu.gd:616
+#, c-format
+msgid "World look: %s   ·   F1–F5 to try another"
+msgstr ""
+
+#: scripts/menu.gd:695
+#, c-format
+msgid "Looking for caves at %s ..."
+msgstr ""
+
+#: scripts/menu.gd:698
+#, c-format
+msgid "Couldn't connect (%s)"
+msgstr ""
+
+#: scripts/menu.gd:702
+#, c-format
+msgid "Couldn't get the cave list (result %d, HTTP %d)"
+msgstr ""
+
+#: scripts/menu.gd:706
+msgid "That address doesn't have any caves"
+msgstr ""
+
+#: scripts/menu.gd:724
+#, c-format
+msgid "Got %d new cave! Find it under PLAY."
+msgid_plural "Got %d new caves! Find them under PLAY."
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/mission_menu.gd:11
+msgid "Missions"
+msgstr ""
+
+#: scripts/mission_menu.gd:12
+msgid ""
+"Learn to fly in Flight School, then win up to 3 stars in each mission.\n"
+"Finish a mission to open the next one!"
+msgstr ""
+
+#: scripts/mission_menu.gd:13
+msgid "Just me"
+msgstr ""
+
+#: scripts/mission_menu.gd:13
+msgid "Two of us"
+msgstr ""
+
+#: scripts/mission_menu.gd:101
+msgid "LOCKED"
+msgstr ""
+
+#: scripts/mission_menu.gd:123
+#, c-format
+msgid "Best time %s."
+msgstr ""
+
+#: scripts/missions.gd:232
+msgid "↺  TRY AGAIN"
+msgstr ""
+
+#: scripts/missions.gd:235
+msgid "»  SKIP THIS STEP"
+msgstr ""
+
+#: scripts/missions.gd:362
+msgid "MISSION COMPLETE!"
+msgstr ""
+
+#: scripts/missions.gd:362
+msgid "MISSION FAILED"
+msgstr ""
+
+#: scripts/missions.gd:452
+msgid "Turn your ship around"
+msgstr ""
+
+#: scripts/missions.gd:452
+#, c-format
+msgid "Press %s and %s   ·   gamepad: stick left / right"
+msgstr ""
+
+#: scripts/missions.gd:453
+msgid "Fly up high!"
+msgstr ""
+
+#: scripts/missions.gd:453
+#, c-format
+msgid "Hold %s to thrust   ·   gamepad: A"
+msgstr ""
+
+#: scripts/missions.gd:454
+msgid "Now float in one spot"
+msgstr ""
+
+#: scripts/missions.gd:454
+#, c-format
+msgid "Tap %s gently so you don't go up or down"
+msgstr ""
+
+#: scripts/missions.gd:455
+msgid "Land on your pad"
+msgstr ""
+
+#: scripts/missions.gd:455
+msgid "Come down slowly with the nose up"
+msgstr ""
+
+#: scripts/missions.gd:456
+msgid "Fill up your fuel"
+msgstr ""
+
+#: scripts/missions.gd:456
+msgid "Sit still on the pad until FUEL is full"
+msgstr ""
+
+#: scripts/missions.gd:457
+msgid "Shoot the target!"
+msgstr ""
+
+#: scripts/missions.gd:457
+#, c-format
+msgid "Press %s to fire at the turret   ·   gamepad: X"
+msgstr ""
+
+#: scripts/missions.gd:458
+msgid "Fire a homing missile!"
+msgstr ""
+
+#: scripts/missions.gd:458
+#, c-format
+msgid "Press %s   ·   gamepad: B"
+msgstr ""
+
+#: scripts/missions.gd:459
+msgid "Grab the crate!"
+msgstr ""
+
+#: scripts/missions.gd:459
+msgid "Fly into the shield box near your pad"
+msgstr ""
+
+#: scripts/missions.gd:460
+msgid "Use your power-up!"
+msgstr ""
+
+#: scripts/missions.gd:460
+#, c-format
+msgid "Press %s to switch the shield on   ·   gamepad: Y"
+msgstr ""
+
+#: scripts/missions.gd:461
+msgid "You can fly!"
+msgstr ""
+
+#: scripts/missions.gd:461
+msgid "Wait for your friend to finish"
+msgstr ""
+
+#: scripts/missions.gd:461
+msgid "Well done, pilot!"
+msgstr ""
+
+#: scripts/missions.gd:468
+#, c-format
+msgid "TURRETS DOWN  %d / %d"
+msgstr ""
+
+#: scripts/missions.gd:469
+#, c-format
+msgid "BOXES FOUND  %d / %d"
+msgstr ""
+
+#: scripts/missions.gd:470
+#, c-format
+msgid "PODS HOME  %d / %d"
+msgstr ""
+
+#: scripts/missions.gd:471
+msgid "FLY THROUGH THE RINGS"
+msgstr ""
+
+#: scripts/missions.gd:472
+#, c-format
+msgid "ROBOTS BEATEN  %d / %d"
+msgstr ""
+
+#: scripts/missions.gd:473
+#, c-format
+msgid "STAY ALIVE  %d s"
+msgstr ""
+
+#: scripts/missions.gd:474
+#, c-format
+msgid "LESSONS DONE  %d / %d"
+msgstr ""
+
+#: scripts/missions.gd:489
+#, c-format
+msgid "TIME %s"
+msgstr ""
+
+#: scripts/missions.gd:493
+#, c-format
+msgid "    LIVES %d"
+msgstr ""
+
+#: scripts/missions.gd:515
+#, c-format
+msgid "STEP %d OF %d"
+msgstr ""
+
+#: scripts/missions.gd:515
+msgid "ALL DONE"
+msgstr ""
+
+#: scripts/missions.gd:520
+msgid "Great!"
+msgstr ""
+
+#: scripts/missions.gd:531
+msgid "Finish the mission"
+msgstr ""
+
+#: scripts/missions.gd:535
+#, c-format
+msgid "Time %s   ·   best %s"
+msgstr ""
+
+#: scripts/missions.gd:537
+msgid "★ NEW BEST!"
+msgstr ""
+
+#: scripts/missions.gd:542
+#, c-format
+msgid "▶  NEXT MISSION: %s"
+msgstr ""
+
+#: scripts/missions.gd:544
+msgid "So close! Have another go."
+msgstr ""
+
+#: scripts/missions.gd:550
+#, c-format
+msgid "Finish in %s"
+msgstr ""
+
+#: scripts/missions.gd:551
+#, c-format
+msgid "Lose less than %d hull"
+msgstr ""
+
+#: scripts/missions.gd:551
+msgid "Don't get hit at all"
+msgstr ""
+
+#: scripts/missions.gd:552
+msgid "Don't crash at all"
+msgstr ""
+
+#: scripts/missions.gd:552
+#, c-format
+msgid "Crash no more than %d time"
+msgid_plural "Crash no more than %d times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/mode_menu.gd:12
+msgid "Dogfight"
+msgstr ""
+
+#: scripts/mode_menu.gd:12
+msgid "Teams"
+msgstr ""
+
+#: scripts/mode_menu.gd:12
+msgid "Race"
+msgstr ""
+
+#: scripts/mode_menu.gd:12
+msgid "Cargo"
+msgstr ""
+
+#: scripts/mode_menu.gd:14
+msgid "Everyone for themselves. Shoot the others to score!"
+msgstr ""
+
+#: scripts/mode_menu.gd:15
+msgid "Red against blue. Shoot the other team, not your friends!"
+msgstr ""
+
+#: scripts/mode_menu.gd:16
+msgid "Fly through the rings in order. Fastest pilot wins!"
+msgstr ""
+
+#: scripts/mode_menu.gd:17
+msgid "Grab the glowing pod and carry it to your home pad!"
+msgstr ""
+
+#: scripts/mode_menu.gd:19
+msgid "Team score"
+msgstr ""
+
+#: scripts/mode_menu.gd:19
+msgid "Pods to win"
+msgstr ""
+
+#: scripts/mode_menu.gd:22
+msgid "Low"
+msgstr ""
+
+#: scripts/mode_menu.gd:22
+msgid "High"
+msgstr ""
+
+#: scripts/mode_menu.gd:23
+msgid "Thin"
+msgstr ""
+
+#: scripts/mode_menu.gd:24
+msgid "Cannon"
+msgstr ""
+
+#: scripts/mode_menu.gd:26
+msgid "Crates"
+msgstr ""
+
+#: scripts/mode_menu.gd:27
+msgid "Team hits"
+msgstr ""
+
+#: scripts/mode_menu.gd:27
+msgid "Safe"
+msgstr ""
+
+#: scripts/mode_menu.gd:27
+msgid "Hurt"
+msgstr ""
+
+#: scripts/mode_menu.gd:28
+msgid "Guns in races"
+msgstr ""
+
+#: scripts/mode_menu.gd:53
+msgid "Game"
+msgstr ""
+
+#: scripts/mode_menu.gd:64
+msgid "Laps"
+msgstr ""
+
+#: scripts/mode_menu.gd:70
+msgid "⚙  RULES"
+msgstr ""
+
+#: scripts/mode_menu.gd:81
+msgid "Rules"
+msgstr ""
+
+#: scripts/mode_menu.gd:82
+msgid "Change how the game plays. These work in every mode."
+msgstr ""
+
+#: scripts/mode_menu.gd:98
+msgid "Records"
+msgstr ""
+
+#: scripts/mode_menu.gd:167
+#, c-format
+msgid "This cave has no %s course"
+msgstr ""
+
+#: scripts/mode_menu.gd:177
+msgid "Fastest races"
+msgstr ""
+
+#: scripts/mode_menu.gd:179
+msgid "No races yet. Pick Race and fly through the rings!"
+msgstr ""
+
+#: scripts/mode_menu.gd:184
+msgid "CAVE"
+msgstr ""
+
+#: scripts/mode_menu.gd:184 scripts/modes.gd:861
+msgid "BEST LAP"
+msgstr ""
+
+#: scripts/mode_menu.gd:184
+msgid "BEST RACE"
+msgstr ""
+
+#: scripts/mode_menu.gd:194
+#, c-format
+msgid "%d lap %s %s"
+msgid_plural "%d laps %s %s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/mode_menu.gd:198
+msgid "Top pilots"
+msgstr ""
+
+#: scripts/mode_menu.gd:200
+msgid "Play a match and your pilots show up here."
+msgstr ""
+
+#: scripts/mode_menu.gd:205
+msgid "GAMES"
+msgstr ""
+
+#: scripts/mode_menu.gd:205
+msgid "WINS"
+msgstr ""
+
+#: scripts/mode_menu.gd:205 scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+msgid "KILLS"
+msgstr ""
+
+#: scripts/mode_menu.gd:205
+msgid "CRASHES"
+msgstr ""
+
+#: scripts/mode_menu.gd:205 scripts/modes.gd:862
+msgid "PODS"
+msgstr ""
+
+#: scripts/modes.gd:45
+msgid "RED"
+msgstr ""
+
+#: scripts/modes.gd:45
+msgid "BLUE"
+msgstr ""
+
+#: scripts/modes.gd:381
+msgid "RACE OVER"
+msgstr ""
+
+#: scripts/modes.gd:515
+#, c-format
+msgid "LAP %d!"
+msgstr ""
+
+#: scripts/modes.gd:519
+#, c-format
+msgid "FINISHED %s!"
+msgstr ""
+
+#: scripts/modes.gd:522
+msgid "GOT THE POD!"
+msgstr ""
+
+#: scripts/modes.gd:525
+msgid "POD LOST!"
+msgstr ""
+
+#: scripts/modes.gd:528
+msgid "DELIVERED!"
+msgstr ""
+
+#: scripts/modes.gd:529
+#, c-format
+msgid "%s DELIVERED THE POD!"
+msgstr ""
+
+#: scripts/modes.gd:535
+msgid "1st"
+msgstr ""
+
+#: scripts/modes.gd:536
+msgid "2nd"
+msgstr ""
+
+#: scripts/modes.gd:537
+msgid "3rd"
+msgstr ""
+
+#: scripts/modes.gd:538
+#, c-format
+msgid "%dth"
+msgstr ""
+
+#: scripts/modes.gd:739
+#, c-format
+msgid "L%d/%d"
+msgstr ""
+
+#: scripts/modes.gd:750
+#, c-format
+msgid "%d LAP RACE"
+msgid_plural "%d LAPS RACE"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/modes.gd:751
+#, c-format
+msgid "FIRST TO %d PODS"
+msgstr ""
+
+#: scripts/modes.gd:751
+msgid "CARGO"
+msgstr ""
+
+#: scripts/modes.gd:752
+#, c-format
+msgid "FIRST TO %d"
+msgstr ""
+
+#: scripts/modes.gd:770
+#, c-format
+msgid "FINISHED %s   %s"
+msgstr ""
+
+#: scripts/modes.gd:772
+#, c-format
+msgid "LAP %d/%d   RING %d/%d"
+msgstr ""
+
+#: scripts/modes.gd:774
+#, c-format
+msgid "%s   this lap %s"
+msgstr ""
+
+#: scripts/modes.gd:779
+#, c-format
+msgid "BEST LAP %s   RECORD %s"
+msgstr ""
+
+#: scripts/modes.gd:783
+#, c-format
+msgid "PODS %d%s"
+msgstr ""
+
+#: scripts/modes.gd:786
+msgid "TAKE IT HOME!"
+msgstr ""
+
+#: scripts/modes.gd:788
+#, c-format
+msgid "%s HAS THE POD!"
+msgstr ""
+
+#: scripts/modes.gd:790
+msgid "GRAB THE POD!"
+msgstr ""
+
+#: scripts/modes.gd:794
+#, c-format
+msgid "YOU ARE %s"
+msgstr ""
+
+#: scripts/modes.gd:860
+msgid "TEAM"
+msgstr ""
+
+#: scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+msgid "DEATHS"
+msgstr ""
+
+#: scripts/modes.gd:861
+msgid "TIME"
+msgstr ""
+
+#: scripts/modes.gd:861
+msgid "LAPS"
+msgstr ""
+
+#: scripts/modes.gd:904
+#, c-format
+msgid "%s TEAM %d   ·   %s TEAM %d"
+msgstr ""
+
+#: scripts/modes.gd:906
+#, c-format
+msgid "★ NEW RECORD! %s"
+msgstr ""
+
+#: scripts/modes.gd:910
+#, c-format
+msgid "Record lap: %s by %s"
+msgstr ""
+
+#: scripts/records.gd:37
+#, c-format
+msgid "best lap %s by %s"
+msgstr ""
+
+#: scripts/records.gd:43
+#, c-format
+msgid "best %d-lap race %s by %s"
+msgid_plural "best %d-lap race %s by %s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/release.gd:78
+msgid "Oops! Cavern closed by surprise last time."
+msgstr ""
+
+#: scripts/release.gd:79
+msgid "If it keeps happening, the log files help us find out why."
+msgstr ""
+
+#: scripts/release.gd:85
+msgid "📂  OPEN THE LOG FOLDER"
+msgstr ""
+
+#: scripts/release.gd:88
+msgid "OK"
+msgstr ""
+
+#. map name (back-door)
+#: maps/back-door.json
+msgid "Sneaky Back Door"
+msgstr ""
+
+#. map description (back-door)
+#: maps/back-door.json
+msgid "A secret tunnel runs under the big hall from base to base, with a treasure stash on the way."
+msgstr ""
+
+#. map name (beanstalk-tower)
+#: maps/beanstalk-tower.json
+msgid "Beanstalk Tower"
+msgstr ""
+
+#. map description (beanstalk-tower)
+#: maps/beanstalk-tower.json
+msgid "Climb the giant tower ledge by ledge and grab fuel on the way up."
+msgstr ""
+
+#. map name (castle-clash)
+#: maps/castle-clash.json
+msgid "Castle Clash"
+msgstr ""
+
+#. map description (castle-clash)
+#: maps/castle-clash.json
+msgid "Two castles face each other across a valley. Guard your castle and raid theirs!"
+msgstr ""
+
+#. map name (cheese-cave)
+#: maps/cheese-cave.json
+msgid "Cheese Cave"
+msgstr ""
+
+#. map description (cheese-cave)
+#: maps/cheese-cave.json
+msgid "A cave full of holes and floating rocks to dodge round and hide behind."
+msgstr ""
+
+#. map name (chimney-race)
+#: maps/chimney-race.json
+msgid "Chimney Race"
+msgstr ""
+
+#. map description (chimney-race)
+#: maps/chimney-race.json
+msgid "Everyone starts at the bottom. Race up the twin chimneys to the shield and missiles at the top!"
+msgstr ""
+
+#. map name (crossroads)
+#: maps/crossroads.json
+msgid "Crossroads"
+msgstr ""
+
+#. map description (crossroads)
+#: maps/crossroads.json
+msgid "Four corners, one central hall full of rocks. Built for four."
+msgstr ""
+
+#. map name (crystal-racetrack)
+#: maps/crystal-racetrack.json
+msgid "Crystal Racetrack"
+msgstr ""
+
+#. map description (crystal-racetrack)
+#: maps/crystal-racetrack.json
+msgid "Race round the glowing loop and ambush your friends from the middle shortcut."
+msgstr ""
+
+#. map name (figure-eight)
+#: maps/figure-eight.json
+msgid "Figure-Eight Rally"
+msgstr ""
+
+#. map description (figure-eight)
+#: maps/figure-eight.json
+msgid "Two racing loops cross in the middle, and the only fuel is right at the crazy crossing!"
+msgstr ""
+
+#. map name (flooded-grotto)
+#: maps/flooded-grotto.json
+msgid "Flooded Grotto"
+msgstr ""
+
+#. map description (flooded-grotto)
+#: maps/flooded-grotto.json
+msgid "Half the cave is flooded: dive in to sneak around, but the current pushes you along."
+msgstr ""
+
+#. map name (fuel-desert)
+#: maps/fuel-desert.json
+msgid "Thirsty Desert"
+msgstr ""
+
+#. map description (fuel-desert)
+#: maps/fuel-desert.json
+msgid "A long, long desert with one oasis in the middle: the only fuel stop, and the missiles too."
+msgstr ""
+
+#. map name (heavy-mine)
+#: maps/heavy-mine.json
+msgid "Heavy Metal Mine"
+msgstr ""
+
+#. map description (heavy-mine)
+#: maps/heavy-mine.json
+msgid "Super heavy gravity! Hop floor to floor, fuel up often, and grab a parachute for the big drop."
+msgstr ""
+
+#. map name (keyhole-duel)
+#: maps/keyhole-duel.json
+msgid "Keyhole Showdown"
+msgstr ""
+
+#. map description (keyhole-duel)
+#: maps/keyhole-duel.json
+msgid "A two-pilot duel where the quick way through is a tiny keyhole in the wall."
+msgstr ""
+
+#. map name (king-hill)
+#: maps/king-hill.json
+msgid "King of the Hill"
+msgstr ""
+
+#. map description (king-hill)
+#: maps/king-hill.json
+msgid "The only missile depot is on top of the hill. Grab the shield and hold the peak!"
+msgstr ""
+
+#. map name (lava-lake)
+#: maps/lava-lake.json
+msgid "Lava Lake"
+msgstr ""
+
+#. map description (lava-lake)
+#: maps/lava-lake.json
+msgid "A glowing lava lake fills the middle: hop across on the rocks, and never touch the lava!"
+msgstr ""
+
+#. map name (low-g-arena)
+#: maps/low-g-arena.json
+msgid "Low-G Arena"
+msgstr ""
+
+#. map description (low-g-arena)
+#: maps/low-g-arena.json
+msgid "A wide moon cavern. Floaty flight, long ballistic arcs."
+msgstr ""
+
+#. map name (moon-park)
+#: maps/moon-park.json
+msgid "Bouncy Moon Park"
+msgstr ""
+
+#. map description (moon-park)
+#: maps/moon-park.json
+msgid "Float between tall moon pillars where everything drifts slowly."
+msgstr ""
+
+#. map name (paper-folds)
+#: maps/paper-folds.json
+msgid "Paper Folds"
+msgstr ""
+
+#. map description (paper-folds)
+#: maps/paper-folds.json
+msgid "Two long folds joined by three chutes. Ammo up top, missiles down in the basin."
+msgstr ""
+
+#. map name (pinball-palace)
+#: maps/pinball-palace.json
+msgid "Pinball Palace"
+msgstr ""
+
+#. map description (pinball-palace)
+#: maps/pinball-palace.json
+msgid "Weave through a field of round bumpers on slippery air. The prizes sit on top of the bumpers!"
+msgstr ""
+
+#. map name (reactor)
+#: maps/reactor.json
+msgid "Reactor"
+msgstr ""
+
+#. map description (reactor)
+#: maps/reactor.json
+msgid "A ring around a sealed core. The missile depot sits in the core; get in and out alive."
+msgstr ""
+
+#. map name (shadow-maze)
+#: maps/shadow-maze.json
+msgid "Shadow Twins Maze"
+msgstr ""
+
+#. map description (shadow-maze)
+#: maps/shadow-maze.json
+msgid "Two spooky mazes side by side; find the two secret ways across."
+msgstr ""
+
+#. map name (sky-islands)
+#: maps/sky-islands.json
+msgid "Floating Islands"
+msgstr ""
+
+#. map description (sky-islands)
+#: maps/sky-islands.json
+msgid "Every pad is its own floating island. Hop from island to island over the deep drop!"
+msgstr ""
+
+#. map name (sky-plunge)
+#: maps/sky-plunge.json
+msgid "Parachute Plunge"
+msgstr ""
+
+#. map description (sky-plunge)
+#: maps/sky-plunge.json
+msgid "Grab a parachute and jump into the giant pit. Heavy gravity makes the climb back a real fight!"
+msgstr ""
+
+#. map name (slalom)
+#: maps/slalom.json
+msgid "Stalactite Slalom"
+msgstr ""
+
+#. map description (slalom)
+#: maps/slalom.json
+msgid "Weave up-down-up between rock spikes down the twistiest race lane in the caves."
+msgstr ""
+
+#. map name (snail-shell)
+#: maps/snail-shell.json
+msgid "Snail Shell"
+msgstr ""
+
+#. map description (snail-shell)
+#: maps/snail-shell.json
+msgid "Spiral all the way into the snail's middle for the missiles, or find the two secret shortcuts."
+msgstr ""
+
+#. map name (sniper-alley)
+#: maps/sniper-alley.json
+msgid "Sniper Alley"
+msgstr ""
+
+#. map description (sniper-alley)
+#: maps/sniper-alley.json
+msgid "One dead-straight alley for long-range shots, and a winding cave below for sneaking round."
+msgstr ""
+
+#. map name (space-station)
+#: maps/space-station.json
+msgid "Space Station Zero"
+msgstr ""
+
+#. map description (space-station)
+#: maps/space-station.json
+msgid "Almost no gravity! Drift through the boxy rooms and corridors of a quiet space station."
+msgstr ""
+
+#. map name (spider-hub)
+#: maps/spider-hub.json
+msgid "Spider Hub"
+msgstr ""
+
+#. map description (spider-hub)
+#: maps/spider-hub.json
+msgid "Four tunnels meet in a giant hub, with an outer ring for sneaky flanking."
+msgstr ""
+
+#. map name (star-hourglass)
+#: maps/star-hourglass.json
+msgid "Starry Hourglass"
+msgstr ""
+
+#. map description (star-hourglass)
+#: maps/star-hourglass.json
+msgid "Two big glowing caves joined by a skinny middle and two secret side paths."
+msgstr ""
+
+#. map name (the-shaft)
+#: maps/the-shaft.json
+msgid "The Shaft"
+msgstr ""
+
+#. map description (the-shaft)
+#: maps/the-shaft.json
+msgid "A deep vertical mine. Fuel is tight, gravity is not your friend."
+msgstr ""
+
+#. map name (treasure-hunt)
+#: maps/treasure-hunt.json
+msgid "Treasure Hunt"
+msgstr ""
+
+#. map description (treasure-hunt)
+#: maps/treasure-hunt.json
+msgid "The missile depot holds just one. The rest are hidden in treasure crates in secret nooks!"
+msgstr ""
+
+#. map name (treasure-vault)
+#: maps/treasure-vault.json
+msgid "Treasure Vault"
+msgstr ""
+
+#. map description (treasure-vault)
+#: maps/treasure-vault.json
+msgid "All the goodies are locked in the vault behind one skinny door. Get in, grab them, get out!"
+msgstr ""
+
+#. map name (turret-fortress)
+#: maps/turret-fortress.json
+msgid "Turret Fortress"
+msgstr ""
+
+#. map description (turret-fortress)
+#: maps/turret-fortress.json
+msgid "A fortress of guard turrets: shoot the switch to open the gate and grab the missiles inside."
+msgstr ""
+
+#. map name (twin-caverns)
+#: maps/twin-caverns.json
+msgid "Twin Caverns"
+msgstr ""
+
+#. map description (twin-caverns)
+#: maps/twin-caverns.json
+msgid "Two home caves joined by a winding gallery. The classic duel."
+msgstr ""
+
+#. map name (wind-tunnel)
+#: maps/wind-tunnel.json
+msgid "Wind Tunnel"
+msgstr ""
+
+#. map description (wind-tunnel)
+#: maps/wind-tunnel.json
+msgid "Giant fans blow through the long tunnels: ride the wind one way, fight it the other."
+msgstr ""
+
+#. map name (worm-burrow)
+#: maps/worm-burrow.json
+msgid "Wiggly Worm Burrow"
+msgstr ""
+
+#. map description (worm-burrow)
+#: maps/worm-burrow.json
+msgid "Zoom along two long wiggly burrows and loop round to surprise your friends."
+msgstr ""
+
+#. map name (zigzag-slide)
+#: maps/zigzag-slide.json
+msgid "Zig-Zag Slide"
+msgstr ""
+
+#. map description (zigzag-slide)
+#: maps/zigzag-slide.json
+msgid "Swoop down the zig-zag slide and zip back up the shortcut shaft."
+msgstr ""
+
+#. mission name (flight-school)
+#: missions/00-flight-school.json
+msgid "Flight School"
+msgstr ""
+
+#. mission brief (flight-school)
+#: missions/00-flight-school.json
+msgid "Learn to fly, step by step: turn, thrust, land, shoot and grab a crate."
+msgstr ""
+
+#. mission name (treasure-run)
+#: missions/01-treasure-run.json
+msgid "Treasure Run"
+msgstr ""
+
+#. mission brief (treasure-run)
+#: missions/01-treasure-run.json
+msgid "Seven surprise boxes are hidden in the cave. Grab every one of them!"
+msgstr ""
+
+#. mission name (ring-run)
+#: missions/02-ring-run.json
+msgid "Ring Run"
+msgstr ""
+
+#. mission brief (ring-run)
+#: missions/02-ring-run.json
+msgid "Fly through all the glowing rings, in order, as fast as you can."
+msgstr ""
+
+#. mission name (special-delivery)
+#: missions/03-special-delivery.json
+msgid "Special Delivery"
+msgstr ""
+
+#. mission brief (special-delivery)
+#: missions/03-special-delivery.json
+msgid "Grab the glowing pod and carry it home. Bring back two pods!"
+msgstr ""
+
+#. mission name (turret-trouble)
+#: missions/04-turret-trouble.json
+msgid "Turret Trouble"
+msgstr ""
+
+#. mission brief (turret-trouble)
+#: missions/04-turret-trouble.json
+msgid "Four guard turrets watch this fortress. Shoot all of them!"
+msgstr ""
+
+#. mission name (robot-rumble)
+#: missions/05-robot-rumble.json
+msgid "Robot Rumble"
+msgstr ""
+
+#. mission brief (robot-rumble)
+#: missions/05-robot-rumble.json
+msgid "Two sleepy robot pilots want a fight. Knock them out three times!"
+msgstr ""
+
+#. mission name (chimney-climb)
+#: missions/06-chimney-climb.json
+msgid "Chimney Climb"
+msgstr ""
+
+#. mission brief (chimney-climb)
+#: missions/06-chimney-climb.json
+msgid "Race two laps up the windy chimneys. Watch out for the gusts!"
+msgstr ""
+
+#. mission name (hold-the-vault)
+#: missions/07-hold-the-vault.json
+msgid "Hold the Vault"
+msgstr ""
+
+#. mission brief (hold-the-vault)
+#: missions/07-hold-the-vault.json
+msgid "Robots and turrets everywhere! Stay alive for one whole minute."
+msgstr ""
+
+#. mission name (heavy-haul)
+#: missions/08-heavy-haul.json
+msgid "Heavy Haul"
+msgstr ""
+
+#. mission brief (heavy-haul)
+#: missions/08-heavy-haul.json
+msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
+msgstr ""

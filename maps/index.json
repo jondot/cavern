@@ -5,193 +5,193 @@
    "id": "twin-caverns",
    "name": "Twin Caverns",
    "file": "twin-caverns.json",
-   "version": 3
+   "version": 4
   },
   {
    "id": "the-shaft",
    "name": "The Shaft",
    "file": "the-shaft.json",
-   "version": 3
+   "version": 4
   },
   {
    "id": "crossroads",
    "name": "Crossroads",
    "file": "crossroads.json",
-   "version": 3
+   "version": 4
   },
   {
    "id": "low-g-arena",
    "name": "Low-G Arena",
    "file": "low-g-arena.json",
-   "version": 3
+   "version": 4
   },
   {
    "id": "paper-folds",
    "name": "Paper Folds",
    "file": "paper-folds.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "reactor",
    "name": "Reactor",
    "file": "reactor.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "worm-burrow",
    "name": "Wiggly Worm Burrow",
    "file": "worm-burrow.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "crystal-racetrack",
    "name": "Crystal Racetrack",
    "file": "crystal-racetrack.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "beanstalk-tower",
    "name": "Beanstalk Tower",
    "file": "beanstalk-tower.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "shadow-maze",
    "name": "Shadow Twins Maze",
    "file": "shadow-maze.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "moon-park",
    "name": "Bouncy Moon Park",
    "file": "moon-park.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "zigzag-slide",
    "name": "Zig-Zag Slide",
    "file": "zigzag-slide.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "star-hourglass",
    "name": "Starry Hourglass",
    "file": "star-hourglass.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "spider-hub",
    "name": "Spider Hub",
    "file": "spider-hub.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "cheese-cave",
    "name": "Cheese Cave",
    "file": "cheese-cave.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "keyhole-duel",
    "name": "Keyhole Showdown",
    "file": "keyhole-duel.json",
-   "version": 2
+   "version": 3
   },
   {
    "id": "king-hill",
    "name": "King of the Hill",
    "file": "king-hill.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "chimney-race",
    "name": "Chimney Race",
    "file": "chimney-race.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "sky-plunge",
    "name": "Parachute Plunge",
    "file": "sky-plunge.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "treasure-vault",
    "name": "Treasure Vault",
    "file": "treasure-vault.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "figure-eight",
    "name": "Figure-Eight Rally",
    "file": "figure-eight.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "sky-islands",
    "name": "Floating Islands",
    "file": "sky-islands.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "fuel-desert",
    "name": "Thirsty Desert",
    "file": "fuel-desert.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "pinball-palace",
    "name": "Pinball Palace",
    "file": "pinball-palace.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "heavy-mine",
    "name": "Heavy Metal Mine",
    "file": "heavy-mine.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "space-station",
    "name": "Space Station Zero",
    "file": "space-station.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "snail-shell",
    "name": "Snail Shell",
    "file": "snail-shell.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "castle-clash",
    "name": "Castle Clash",
    "file": "castle-clash.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "slalom",
    "name": "Stalactite Slalom",
    "file": "slalom.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "back-door",
    "name": "Sneaky Back Door",
    "file": "back-door.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "sniper-alley",
    "name": "Sniper Alley",
    "file": "sniper-alley.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "treasure-hunt",
    "name": "Treasure Hunt",
    "file": "treasure-hunt.json",
-   "version": 1
+   "version": 2
   },
   {
    "id": "flooded-grotto",

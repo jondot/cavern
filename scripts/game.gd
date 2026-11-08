@@ -17,6 +17,7 @@ const StageScript := preload("res://scripts/stage.gd")
 const ArsenalScript := preload("res://scripts/arsenal.gd")   # special weapons, mystery crates, hulls
 const ModesScript := preload("res://scripts/modes.gd")
 const BotScript := preload("res://scripts/bot.gd")
+const LanScript := preload("res://scripts/lan.gd")      # LAN lobby: hosts answer "any games here?"
 
 const BULLET_SPEED := 640.0
 const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
@@ -28,6 +29,7 @@ const CARVE_SCALE := 0.55        # a missile blast digs a hole this fraction of 
 
 var demo := false
 var modes: Node                  # modes.gd: game mode + rules (dogfight / teams / race / cargo)
+var mission: Node                # missions.gd: tutorial / mission controller (local only, else null)
 var level: Node2D
 var gravity := 150.0
 
@@ -53,6 +55,7 @@ var local_count := 1
 var arsenal: Node              # Game/Arsenal: special weapons (same path on every peer for its RPCs)
 
 var _inputs := {}        # host: ship name -> input bits
+var _in_queues := {}     # host: remote ship name -> Netplay.InputQueue (one input per tick, jitter absorbed)
 var bots := {}           # host: ship name -> bot brain (bot.gd) of each computer pilot
 var _demo_brains := {}   # --demo: brains flying our own ships (any peer)
 const BOT_LI := 8        # computer pilots are host ships Ship_1_<8+i>: no screen, no keyboard
@@ -82,6 +85,8 @@ func _ready() -> void:
 		local_count = clampi(local_count, 1, 2)
 	if App.mode == "local" and App.test_map != "":
 		local_count = 1          # level editor "Test fly": one pilot
+	if App.mode == "local" and not App.mission.is_empty():
+		local_count = Missions.pilots()   # missions: solo or 2-pilot co-op
 	_build_views()
 	arsenal = ArsenalScript.new()
 	arsenal.name = "Arsenal"
@@ -91,6 +96,12 @@ func _ready() -> void:
 	modes.name = "Modes"
 	modes.game = self
 	add_child(modes)
+	if App.mode == "local" and not App.mission.is_empty():   # a mission sets the mode before the map loads
+		mission = Missions.new()
+		mission.name = "Mission"
+		mission.game = self
+		add_child(mission)
+		mission.setup(App.mission)
 
 	spawner = MultiplayerSpawner.new()
 	spawner.name = "Spawner"
@@ -102,22 +113,27 @@ func _ready() -> void:
 	_restyle.call_deferred()
 	_build_overlays()
 	score_limit = int(App.settings.get("score_limit", 0))
+	Access.apply_speed()      # "Game speed" helper: local matches only, online always 100 %
+	Access.reset_taps()
 
 	match App.mode:
 		"local":
 			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 			if App.test_map != "":   # level editor "Test fly": the map being made, free play
 				score_limit = 0
-			_load_map_text(App.test_map if App.test_map != "" else App.map_text(App.settings["map_id"]))
+			_load_map_text(App.test_map if App.test_map != "" else (mission.map_text() if mission else App.map_text(App.settings["map_id"])))
 			for i in local_count:
 				_host_add_player(1, i, "P%d" % (i + 1))
-			_add_bots()
+			if mission:
+				mission.start()            # its own robots, free play
+			else:
+				_add_bots()
 			_begin_round()
 		"host":
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")   # [release] web builds have no ENet class
 			var err: int = peer.create_server(int(App.settings["port"]), MAX_PEERS) if peer else ERR_UNAVAILABLE
 			if err != OK:
-				_fail("Could not host on port %s (%s)" % [App.settings["port"], error_string(err)])
+				_fail(tr("Could not host on port %s (%s)") % [App.settings["port"], error_string(err)])
 				return
 			multiplayer.multiplayer_peer = peer
 			multiplayer.peer_connected.connect(_on_peer_connected)
@@ -127,21 +143,22 @@ func _ready() -> void:
 				_host_add_player(1, i, "H%d" % (i + 1))
 			_add_bots()
 			_begin_round()
-			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
+			add_child(LanScript.new().advertise(self))   # friends on the same network see this game listed
+			_set_message(tr("HOSTING :%s — waiting for pilots") % App.settings["port"], 3.0)
 		"client":
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
 			var err: int = peer.create_client(str(App.settings["address"]), int(App.settings["port"])) if peer else ERR_UNAVAILABLE
 			if err != OK:
-				_fail("Could not connect (%s)" % error_string(err))
+				_fail(tr("Could not connect (%s)") % error_string(err))
 				return
 			multiplayer.multiplayer_peer = peer
 			multiplayer.connected_to_server.connect(_on_connected)
-			multiplayer.connection_failed.connect(func(): _fail("Connection failed"))
+			multiplayer.connection_failed.connect(func(): _fail(tr("Connection failed")))
 			multiplayer.server_disconnected.connect(func():
-				_fail("Host left")
+				_fail(tr("Host left"))
 				set_process(false)            # the peer is closed: stop polling it
 				set_physics_process(false))
-			_set_message("CONNECTING to %s:%s" % [App.settings["address"], App.settings["port"]], 0.0)
+			_set_message(tr("CONNECTING to %s:%s") % [App.settings["address"], App.settings["port"]], 0.0)
 
 
 # ------------------------------------------------------------------ views
@@ -262,7 +279,7 @@ func _process(delta: float) -> void:
 			# same framing as the old 2D zoom: ~480-640 px of cave tall, scaled by cell height
 			view_h = vs.y / clampf(vs.y / 640.0, 0.75, 1.6) * App.num("camera.zoom", 1.0)
 			if s:
-				var lead: Vector2 = s.linear_velocity * 0.25 if s.authority else Vector2.ZERO
+				var lead: Vector2 = s.linear_velocity * 0.25 if s.authority or s.predicted else Vector2.ZERO
 				var want: Vector2 = s.position + lead
 				target = want if target.x < 0.0 else target.lerp(want, 1.0 - exp(-7.0 * delta))
 			if level:
@@ -305,12 +322,22 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _exit_tree() -> void:
+	Access.reset_speed()
+
+
 func leave() -> void:
+	Access.reset_speed()
 	get_tree().paused = false
 	Sound.muffle_music(false)
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	quit_to_menu.emit()
+
+
+func _quit_to_menu() -> void:
+	App.test_map = ""          # editor Test fly: skip the editor, go to the menu
+	leave()
 
 
 func _set_message(t: String, secs: float) -> void:
@@ -324,7 +351,7 @@ func _set_message(t: String, secs: float) -> void:
 
 func _fail(t: String) -> void:
 	push_warning(t)
-	_set_message(t + "  —  ESC for menu", 0.0)
+	_set_message(tr("%s  —  ESC for menu") % t, 0.0)
 
 
 func _restyle() -> void:
@@ -341,7 +368,7 @@ func _restyle() -> void:
 func _load_map_text(text: String) -> void:
 	var d = JSON.parse_string(text)
 	if not App.validate_map(d):
-		_fail("Map failed validation")
+		_fail(tr("Map failed validation"))
 		return
 	App.use_map(d)   # the level's own style, unless the player forced one in the menu
 	if level:
@@ -371,6 +398,8 @@ func _host_add_player(peer: int, li: int, pilot: String, hull := "") -> void:
 		hull = str(App.hull_for(li))
 	var d := {"name": _ship_name(peer, li), "peer": peer, "li": li, "slot": _next_slot, "pilot": pilot,
 		"hull": ArsenalScript.hull_id(hull)}   # replicated with the spawn, so every peer builds the same hull
+	if peer == multiplayer.get_unique_id() and li < BOT_LI:
+		d["assist"] = Access.spawn_helpers(li)   # flying helpers: our own pilots, local matches only (access.gd)
 	_next_slot += 1
 	spawner.spawn(d)
 
@@ -423,8 +452,16 @@ func _physics_process(_d: float) -> void:
 		if multiplayer.is_server():
 			_inputs[n] = bits
 		elif connected:
-			_net_input.rpc_id(1, n, bits)
+			_net_input.rpc_id(1, n, bits, Engine.get_physics_frames())
+			var own := get_ship(n)       # netplay: our own ship flies here at once (ship.gd predicted)
+			if own:
+				own.input_bits = bits if match_state == "play" else 0
+				own.input_seq = Engine.get_physics_frames()
 	if multiplayer.is_server():
+		for n in _in_queues:             # netplay: remote pilots' inputs, one per tick, numbered
+			_inputs[n] = _in_queues[n].pop()
+			if get_ship(n):
+				get_ship(n).input_seq = _in_queues[n].seq
 		for n in bots:                   # computer pilots press the same input bits a human would
 			_inputs[n] = bots[n].tick(_d)
 		if match_state == "countdown" and state_t <= 0.0:
@@ -710,6 +747,7 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	for s in all_ships():
 		if s.owner_peer == id:
+			_in_queues.erase(s.name)
 			s.queue_free()
 
 
@@ -732,29 +770,29 @@ func _rq_join(count: int, pilot: String, hulls: Array) -> void:
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1], ArsenalScript.hull_id(hulls[li] if li < hulls.size() else ""))
-	_set_message("%s joined" % pilot, 2.0)
+	_set_message(tr("%s joined") % pilot, 2.0)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _net_input(ship: String, bits: int) -> void:
+func _net_input(ship: String, bits: int, seq: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if ship.begins_with("Ship_%d_" % id):   # peers may only steer their own ships
-		_inputs[ship] = bits & 63
+		_in_queues.get_or_add(ship, Netplay.InputQueue.new()).push(seq, bits & 63)
 
 
 # ------------------------------------------------------------------ net: client side
 
 func _on_connected() -> void:
-	_set_message("CONNECTED — receiving map", 0.0)
+	_set_message(tr("CONNECTED — receiving map"), 0.0)
 	_rq_join.rpc_id(1, local_count, str(App.settings["name"]), [App.hull_for(0), App.hull_for(1)])
 
 
 @rpc("authority", "call_remote", "reliable")
 func _net_map(text: String) -> void:
 	if not MapLimits.text_ok(text):   # [release] a host can't make us parse a huge blob
-		_fail("The host's map is too big")
+		_fail(tr("The host's map is too big"))
 		return
 	App.save_downloaded_map(text)   # maps travel with the host; cache them
 	App.refresh_maps()
@@ -764,6 +802,9 @@ func _net_map(text: String) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _net_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot: int, tname: String) -> void:
+	for s in all_ships():   # netplay: our own shots leave our predicted ship's nose, not where the host saw it
+		if kind == "bullet" and s.slot == slot and s.predicted:
+			pos += s.position - s.net_pos
 	var p := _spawn_projectile(bid, kind, pos, vel, slot, false)
 	p.target_name = tname
 
@@ -890,7 +931,7 @@ func _show_state() -> void:
 func banner() -> String:
 	## big centre-screen text for every HUD cell
 	match match_state:
-		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"
+		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"  # i18n
 		"play": return "GO!" if state_t < 0.8 else ""
 	return ""
 
@@ -924,9 +965,14 @@ func _build_overlays() -> void:
 	pv.add_child(Ui.button("▶  RESUME", func(): set_paused(false)))
 	_restart_btn = Ui.button("↺  RESTART MATCH", rematch)
 	pv.add_child(_restart_btn)
-	pv.add_child(Ui.button("✕  QUIT TO MENU", leave))
+	# a level editor "Test fly" (App.test_map set): leave() goes back to the editor (main.show_menu),
+	# and Quit to menu forgets the test map first so it really reaches the menu
+	if App.test_map != "":
+		pv.add_child(Ui.button("✎  BACK TO THE EDITOR", leave))
+	pv.add_child(Ui.button("✕  QUIT TO MENU", _quit_to_menu))
 	pv.add_child(Ui.label("Esc / Start resumes · F1-F5 or Tab flips the style", 12, 0.6))
 	pause_ui.hide()
+	Access.scale_text.call_deferred(root)   # words size (access.gd)
 
 	results_ui = _overlay_panel(root)
 	var rv: VBoxContainer = results_ui.get_child(0)
@@ -938,7 +984,7 @@ func _build_overlays() -> void:
 	rv.add_child(HSeparator.new())
 	_rematch_btn = Ui.button("↺  REMATCH", rematch)
 	rv.add_child(_rematch_btn)
-	rv.add_child(Ui.button("✕  BACK TO MENU", leave))
+	rv.add_child(Ui.button("✎  BACK TO THE EDITOR" if App.test_map != "" else "✕  BACK TO MENU", leave))
 	results_ui.hide()
 
 
@@ -959,7 +1005,7 @@ func _overlay_panel(root: Control) -> PanelContainer:
 
 
 func _fill_results() -> void:
-	_results_title.text = winner if winner != "" else "MATCH OVER"
+	_results_title.text = L10n.shown(winner) if winner != "" else "MATCH OVER"   # the host's words, in ours
 	_results_title.add_theme_color_override("font_color", App.col("ui.accent", Color.WHITE))
 	for c in _results_list.get_children():
 		c.queue_free()
@@ -969,20 +1015,29 @@ func _fill_results() -> void:
 	var g := GridContainer.new()
 	g.columns = heads.size() + 2
 	g.add_theme_constant_override("h_separation", 24)
-	for h in ["", "PILOT"] + heads:
+	for h in ["", "PILOT"] + heads:  # i18n
 		g.add_child(Ui.label(h, 12, 0.6))
 	for i in ships.size():
 		var s: Node = ships[i]
 		var sw := ColorRect.new()
 		sw.color = App.ship_color(s.slot)
-		sw.custom_minimum_size = Vector2(14, 14)
+		sw.custom_minimum_size = Vector2(22, 22)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var num := Ui.label(str(s.slot + 1), 15)   # pilot number on the swatch (access.gd)
+		num.add_theme_color_override("font_color", Access.number_color(sw.color))
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sw.add_child(num)
 		g.add_child(sw)
 		g.add_child(Ui.label("%d. %s" % [i + 1, s.pilot]))
 		for v in modes.results_row(s):
 			g.add_child(Ui.label(v))
 	_results_list.add_child(g)
 	modes.results_extra(_results_list)
+	if mission:
+		mission.results_extra(_results_list)   # stars, next mission
+	Access.scale_text(results_ui)   # words size (access.gd)
 	_rematch_btn.visible = multiplayer.is_server()
 	if not multiplayer.is_server():
 		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))

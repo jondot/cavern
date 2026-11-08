@@ -46,11 +46,24 @@ var settings := {
 	"rule_crates": true,
 	"friendly_fire": false, # teams
 	"race_guns": false,    # race: weapons allowed
+	# accessibility + helpers (scripts/access.gd)
+	"pilot_colors": "normal",   # normal | safe (Okabe-Ito colours colour-blind players can tell apart)
+	"text_size": 0,        # 0 normal, 1 big, 2 huge (menus + HUD)
+	"calm_fx": false,      # gentle flashing: soft explosion flashes, HUD warnings don't blink
+	"game_speed": 1.0,     # 1.0 | 0.75 | 0.5, local matches only
+	"help_level": [false, false, false, false],   # per local pilot: ship rights itself
+	"help_soft": [false, false, false, false],    # softer crashes and landings
+	"help_fuel": [false, false, false, false],    # endless fuel
+	"help_aim": [false, false, false, false],     # dotted cannon trajectory
+	"help_tap": [false, false, false, false],     # tap thrust on / off instead of holding
+	"mission_pilots": 1,   # missions: 1 solo or 2 co-op (scripts/missions.gd)
+	"language": "auto",    # auto (the computer's language) | en | es | de | fr | he  (scripts/l10n.gd)
 }
 
 var mode := "local"          # local | host | client
 var pending_map_text := ""    # map JSON text, used when the host streams a map to us
 var test_map := ""            # level editor "Test fly": the map JSON being made (editor.gd); "" = none
+var mission := {}             # the mission being played (scripts/missions.gd); {} = a normal match
 var team_colors := false      # set by modes.gd in a Teams match: ship_color() answers with team colours
 
 
@@ -61,6 +74,7 @@ func _ready() -> void:
 	_load_settings()
 	setup_input()
 	_parse_cmdline()
+	L10n.apply()   # language (l10n.gd)
 	apply_display()
 
 
@@ -150,6 +164,9 @@ func num(path: String, fallback := 0.0) -> float:
 
 
 func ship_color(slot: int) -> Color:
+	var safe: Variant = Access.ship_color(slot, team_colors)   # "Pilot colours: easy to tell apart"
+	if safe != null:
+		return safe
 	if team_colors:   # red / blue by slot % 2; the second pilot of a team gets a lighter shade
 		var tc := col("teams.%d" % (slot % 2), [Color("#e8433a"), Color("#2f8fe8")][slot % 2])
 		return tc.lerp(Color.WHITE, 0.3 * ((slot >> 1) & 1))
@@ -343,6 +360,8 @@ func set_setting(k: String, v: Variant) -> void:
 		apply_display()
 	elif k.begins_with("vol_"):
 		Sound.apply_volumes()
+	elif k == "language":
+		L10n.apply()
 
 
 func setup_input() -> void:
@@ -396,7 +415,7 @@ func read_input_bits(local_index: int) -> int:
 	for a in ACTIONS.size():
 		if Input.is_action_pressed("p%d_%s" % [local_index, ACTIONS[a]]):
 			bits |= 1 << a
-	return bits
+	return Access.filter_input(local_index, bits)   # tap to thrust (access.gd)
 
 
 # ---------------------------------------------------------------- persistence

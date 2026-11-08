@@ -42,7 +42,7 @@ const MODES := ["dogfight", "teams", "race", "cargo"]
 const GRAVITY_MULT := [0.5, 1.0, 1.5]       # rule_gravity: low / normal / high
 const DRAG_MULT := [0.3, 1.0, 4.0]          # rule_drag: thin / normal / thick air
 const RACE_GRACE := 20.0                    # s the others get after the winner crosses the line
-const TEAM_NAMES := ["RED", "BLUE"]
+const TEAM_NAMES := ["RED", "BLUE"]  # i18n
 const TEAM_FALLBACK := [Color("#e8433a"), Color("#2f8fe8")]
 const POD_R := 18.0                         # pod radius, px (matches tools/gen_maps.py POD_R)
 const POD_LAYER := 8                        # physics layer value (terrain 1, ships 2, projectiles 4)
@@ -277,6 +277,8 @@ func allow_damage(ship: Node, amount: float, from_slot: int) -> bool:
 	## ship.damage(): false blocks it (friendly fire off). A hit from another pilot drops the pod.
 	if from_slot < 0 or from_slot == ship.slot or amount >= 999.0:
 		return true
+	if game.mission and not game.mission.allow_damage(ship, from_slot):   # missions: co-op pilots are friends
+		return false
 	if same_team(from_slot, ship.slot) and not cfg["ff"]:
 		return false
 	if ship.name == carrier and amount >= DROP_HIT and ship.shield_t <= 0.0:
@@ -290,7 +292,7 @@ func on_ship_died(ship: Node, _killer_slot: int) -> void:
 	if cfg["mode"] == "teams" and game.match_state == "play" and game.score_limit > 0:
 		for t in 2:
 			if team_score(t) >= game.score_limit:
-				game._set_state("over", "%s TEAM WINS" % TEAM_NAMES[t])
+				game._set_state("over", "%s TEAM WINS" % TEAM_NAMES[t])  # i18n: English on the wire, L10n.shown()
 				return
 
 
@@ -376,7 +378,7 @@ func _race_tick() -> void:
 		if all_done or game.state_t - _first_finish > RACE_GRACE:
 			var order := finish_order()
 			var champ: Node = game.get_ship(order[0]) if order.size() else null
-			game._set_state("over", "%s WINS" % str(champ.pilot).to_upper() if champ else "RACE OVER")
+			game._set_state("over", "%s WINS" % str(champ.pilot).to_upper() if champ else "RACE OVER")  # i18n: L10n.shown()
 
 
 func finish_order() -> Array:
@@ -511,25 +513,30 @@ func _event(kind: String, n: String) -> void:
 			if mine: Sound.play("ui_press")
 		"lap":
 			if mine: Sound.play("go")
-			_flash[n] = ["LAP %d!" % (race_of(n)["lap"] + 1), msec + 1500]
+			_flash[n] = [tr("LAP %d!") % (race_of(n)["lap"] + 1), msec + 1500]
 		"finish":
 			Sound.play("match_over" if finish_order().size() == 1 else "go")
 			var place := finish_order().find(n) + 1
-			_flash[n] = ["FINISHED %s!" % _ordinal(place), msec + 4000]
+			_flash[n] = [tr("FINISHED %s!") % _ordinal(place), msec + 4000]
 		"grab":
 			Sound.play("pickup", s.position, game.fx_root)
-			_flash[n] = ["GOT THE POD!", msec + 1500]
+			_flash[n] = [tr("GOT THE POD!"), msec + 1500]
 		"drop":
 			Sound.play("dry_fire", s.position, game.fx_root)
-			if s.alive: _flash[n] = ["POD LOST!", msec + 1500]
+			if s.alive: _flash[n] = [tr("POD LOST!"), msec + 1500]
 		"deliver":
 			Sound.play("go")
-			_flash[n] = ["DELIVERED!", msec + 2000]
-			game._set_message("%s DELIVERED THE POD!" % str(s.pilot).to_upper(), 2.0)
+			_flash[n] = [tr("DELIVERED!"), msec + 2000]
+			game._set_message(tr("%s DELIVERED THE POD!") % str(s.pilot).to_upper(), 2.0)
 
 
 static func _ordinal(i: int) -> String:
-	return "%d%s" % [i, ["th", "st", "nd", "rd"][i] if i < 4 else "th"]
+	# TRANSLATORS: finishing places; "%dth" is 4th, 5th... (languages without suffixes keep just %d)
+	match i:
+		1: return App.tr("1st")
+		2: return App.tr("2nd")
+		3: return App.tr("3rd")
+	return App.tr("%dth") % i
 
 
 # ------------------------------------------------------------------ 3D visuals
@@ -730,7 +737,7 @@ func score_text(s: Node) -> String:
 	match cfg["mode"]:
 		"race":
 			var r := race_of(s.name)
-			return "%s  %s" % [s.pilot, time_text(r["finish"]) if r["finish"] >= 0.0 else "L%d/%d" % [mini(r["lap"] + 1, cfg["laps"]), cfg["laps"]]]
+			return "%s  %s" % [s.pilot, time_text(r["finish"]) if r["finish"] >= 0.0 else tr("L%d/%d") % [mini(r["lap"] + 1, cfg["laps"]), cfg["laps"]]]
 		"cargo":
 			return "%s  %d" % [s.pilot, int(cargo.get(s.name, 0))]
 	return "%s  %d" % [s.pilot, s.kills]
@@ -740,10 +747,10 @@ func goal_text() -> String:
 	## the small line under the scoreboard (hud.gd)
 	var lim: int = game.score_limit
 	match cfg["mode"]:
-		"teams": return "%s %d · %s %d%s" % [TEAM_NAMES[0], team_score(0), TEAM_NAMES[1], team_score(1), " / %d" % lim if lim > 0 else ""]
-		"race": return "%d LAP%s RACE" % [cfg["laps"], "" if cfg["laps"] == 1 else "S"]
-		"cargo": return "FIRST TO %d PODS" % lim if lim > 0 else "CARGO"
-	return "FIRST TO %d" % lim if lim > 0 else ""
+		"teams": return "%s %d · %s %d%s" % [tr(TEAM_NAMES[0]), team_score(0), tr(TEAM_NAMES[1]), team_score(1), " / %d" % lim if lim > 0 else ""]
+		"race": return tr_n("%d LAP RACE", "%d LAPS RACE", cfg["laps"]) % cfg["laps"]
+		"cargo": return tr("FIRST TO %d PODS") % lim if lim > 0 else tr("CARGO")
+	return tr("FIRST TO %d") % lim if lim > 0 else ""
 
 
 func draw_hud(hud: Control, ship: Node) -> void:
@@ -761,31 +768,31 @@ func draw_hud(hud: Control, ship: Node) -> void:
 			var r := race_of(ship.name)
 			var n := checkpoints.size()
 			if r["finish"] >= 0.0:
-				lines.append("FINISHED %s   %s" % [_ordinal(finish_order().find(ship.name) + 1), time_text(r["finish"])])
+				lines.append(tr("FINISHED %s   %s") % [_ordinal(finish_order().find(ship.name) + 1), time_text(r["finish"])])
 			else:
-				lines.append("LAP %d/%d   RING %d/%d" % [mini(r["lap"] + 1, cfg["laps"]), cfg["laps"], r["next"] if r["next"] > 0 else n, n])
+				lines.append(tr("LAP %d/%d   RING %d/%d") % [mini(r["lap"] + 1, cfg["laps"]), cfg["laps"], r["next"] if r["next"] > 0 else n, n])
 				var now: float = game.state_t if game.match_state == "play" else 0.0
-				lines.append("%s   this lap %s" % [time_text(now), time_text(now - r["lap_start"])])
+				lines.append(tr("%s   this lap %s") % [time_text(now), time_text(now - r["lap_start"])])
 				arrow = true
 			var best := -1.0
 			for lt in r["laps"]:
 				best = lt if best < 0.0 or lt < best else best
-			lines.append("BEST LAP %s   RECORD %s" % [time_text(best), time_text(record.get("lap", -1.0))])
+			lines.append(tr("BEST LAP %s   RECORD %s") % [time_text(best), time_text(record.get("lap", -1.0))])
 		"cargo":
 			if not pod:
 				return
-			lines.append("PODS %d%s" % [int(cargo.get(ship.name, 0)), " / %d" % game.score_limit if game.score_limit > 0 else ""])
+			lines.append(tr("PODS %d%s") % [int(cargo.get(ship.name, 0)), " / %d" % game.score_limit if game.score_limit > 0 else ""])
 			var who: Node = game.get_ship(carrier) if carrier != "" else null
 			if who == ship:
-				lines.append("TAKE IT HOME!")
+				lines.append(tr("TAKE IT HOME!"))
 			elif who:
-				lines.append("%s HAS THE POD!" % str(who.pilot).to_upper())
+				lines.append(tr("%s HAS THE POD!") % str(who.pilot).to_upper())
 			else:
-				lines.append("GRAB THE POD!")
+				lines.append(tr("GRAB THE POD!"))
 			arrow = ship.alive
 		"teams":
-			lines.append("%s %d  ·  %s %d" % [TEAM_NAMES[0], team_score(0), TEAM_NAMES[1], team_score(1)])
-			lines.append("YOU ARE %s" % TEAM_NAMES[team(ship.slot)])
+			lines.append("%s %d  ·  %s %d" % [tr(TEAM_NAMES[0]), team_score(0), tr(TEAM_NAMES[1]), team_score(1)])
+			lines.append(tr("YOU ARE %s") % tr(TEAM_NAMES[team(ship.slot)]))
 	if lines.is_empty():
 		return
 	# under the pilot panel and the power-up badge (hud.gd draws those at x 8..276, y 8..102)
@@ -851,10 +858,10 @@ func minimap_overlay(mm: Control, canvas: Control, ship: Node) -> void:
 
 func results_heads() -> Array:
 	match cfg["mode"]:
-		"teams": return ["TEAM", "KILLS", "DEATHS"]
-		"race": return ["TIME", "BEST LAP", "LAPS"]
-		"cargo": return ["PODS", "KILLS", "DEATHS"]
-	return ["KILLS", "DEATHS"]
+		"teams": return ["TEAM", "KILLS", "DEATHS"]  # i18n: results table heads (game.gd translates them)
+		"race": return ["TIME", "BEST LAP", "LAPS"]  # i18n
+		"cargo": return ["PODS", "KILLS", "DEATHS"]  # i18n
+	return ["KILLS", "DEATHS"]  # i18n
 
 
 func results_row(s: Node) -> Array:
@@ -895,13 +902,13 @@ func results_extra(list: VBoxContainer) -> void:
 	## under the results table: team totals, new records
 	var acc := App.col("ui.accent", Color.WHITE)
 	if cfg["mode"] == "teams":
-		list.add_child(Ui.label("%s TEAM %d   ·   %s TEAM %d" % [TEAM_NAMES[0], team_score(0), TEAM_NAMES[1], team_score(1)], 18))
+		list.add_child(Ui.label(tr("%s TEAM %d   ·   %s TEAM %d") % [tr(TEAM_NAMES[0]), team_score(0), tr(TEAM_NAMES[1]), team_score(1)], 18))
 	for n in news:
-		var l := Ui.label("★ NEW RECORD! " + n, 18)
+		var l := Ui.label(tr("★ NEW RECORD! %s") % n, 18)
 		l.add_theme_color_override("font_color", acc)
 		list.add_child(l)
 	if cfg["mode"] == "race" and news.is_empty() and record.get("lap", -1.0) > 0.0:
-		list.add_child(Ui.label("Record lap: %s by %s" % [time_text(record["lap"]), record["lap_by"]], 13, 0.7))
+		list.add_child(Ui.label(tr("Record lap: %s by %s") % [time_text(record["lap"]), record["lap_by"]], 13, 0.7))
 
 
 func on_over() -> void:
