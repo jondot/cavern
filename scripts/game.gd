@@ -14,6 +14,7 @@ const ProjectileScript := preload("res://scripts/projectile.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const MinimapScript := preload("res://scripts/minimap.gd")
 const StageScript := preload("res://scripts/stage.gd")
+const BotScript := preload("res://scripts/bot.gd")
 
 const BULLET_SPEED := 640.0
 const MISSILE_LAUNCH := 120.0    # px/s kick off the rail; the motor does the rest
@@ -47,6 +48,9 @@ var posts: Array[ColorRect] = []
 var local_count := 1
 
 var _inputs := {}        # host: ship name -> input bits
+var bots := {}           # host: ship name -> bot brain (bot.gd) of each computer pilot
+var _demo_brains := {}   # --demo: brains flying our own ships (any peer)
+const BOT_LI := 8        # computer pilots are host ships Ship_1_<8+i>: no screen, no keyboard
 var _next_slot := 0
 var _next_bid := 1
 var _projectiles := {}   # bid -> node
@@ -90,6 +94,7 @@ func _ready() -> void:
 			_load_map_text(App.map_text(App.settings["map_id"]))
 			for i in local_count:
 				_host_add_player(1, i, "P%d" % (i + 1))
+			_add_bots()
 			_begin_round()
 		"host":
 			var peer := ENetMultiplayerPeer.new()
@@ -103,6 +108,7 @@ func _ready() -> void:
 			_load_map_text(App.map_text(App.settings["map_id"]))
 			for i in local_count:
 				_host_add_player(1, i, "H%d" % (i + 1))
+			_add_bots()
 			_begin_round()
 			_set_message("HOSTING :%s — waiting for pilots" % App.settings["port"], 3.0)
 		"client":
@@ -347,6 +353,26 @@ func _host_add_player(peer: int, li: int, pilot: String) -> void:
 	spawner.spawn(d)
 
 
+func _add_bots() -> void:
+	## computer pilots from the menu / --bots=N --bot_level=easy|normal|hard
+	var lvl := BotScript.level_name(App.settings.get("bot_level", "normal"))
+	for i in clampi(int(App.settings.get("bots", 0)), 0, App.MAX_BOTS):
+		add_bot(lvl)
+
+
+func add_bot(lvl := "normal") -> RefCounted:
+	## host: spawn one more computer pilot; returns its brain (see bot.gd for the steering API)
+	var i := 0
+	while get_ship(_ship_name(1, BOT_LI + i)) or bots.has(_ship_name(1, BOT_LI + i)):
+		i += 1
+	var n := _ship_name(1, BOT_LI + i)
+	var brain := BotScript.new(self, n, lvl)
+	brain.bullet_speed = BULLET_SPEED
+	bots[n] = brain
+	_host_add_player(1, BOT_LI + i, BotScript.NAMES[(i + _next_slot) % BotScript.NAMES.size()])
+	return brain
+
+
 func _spawn_ship(d: Dictionary) -> Node:
 	var s: RigidBody2D = ShipScript.new()
 	s.setup(d, self, multiplayer.is_server())
@@ -377,6 +403,8 @@ func _physics_process(_d: float) -> void:
 		elif connected:
 			_net_input.rpc_id(1, n, bits)
 	if multiplayer.is_server():
+		for n in bots:                   # computer pilots press the same input bits a human would
+			_inputs[n] = bots[n].tick(_d)
 		if match_state == "countdown" and state_t <= 0.0:
 			_set_state("play")
 		for s in all_ships():
@@ -431,19 +459,13 @@ func _dry_fire_click(n: String, bits: int) -> void:
 
 
 func _demo_bits(s: Node) -> int:
-	if s == null or not s.alive:
+	## --demo / screenshot runs: our own ships are flown by bot brains (also on a client)
+	if s == null:
 		return 0
-	var t: float = Time.get_ticks_msec() / 1000.0 + s.slot * 1.7
-	var want := sin(t * 0.8) * 0.8
-	var a := wrapf(s.rotation, -PI, PI)
-	var b := 0
-	if a < want - 0.1: b |= 2
-	elif a > want + 0.1: b |= 1
-	if s.linear_velocity.y > -25.0 and s.fuel > 5.0: b |= 4
-	if fmod(t, 1.0) < 0.45: b |= 8
-	if fmod(t, 4.0) < 0.05: b |= 16   # a missile every few seconds
-	if s.power != "" and fmod(t, 6.0) < 0.05: b |= 32   # and spend any power-up it picked up
-	return b
+	if not _demo_brains.has(s.name):
+		_demo_brains[s.name] = BotScript.new(self, s.name, BotScript.level_name(App.settings.get("bot_level", "normal")))
+		_demo_brains[s.name].bullet_speed = BULLET_SPEED
+	return _demo_brains[s.name].tick(get_physics_process_delta_time())
 
 
 # ------------------------------------------------------------------ weapons (host)

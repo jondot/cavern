@@ -7,6 +7,7 @@ const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles"]
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
+const MAX_BOTS := 6                 # computer pilots per match (the menu offers 0-3)
 
 var styles: Array[Dictionary] = []
 var style_index := 0                # the style currently on screen
@@ -29,6 +30,8 @@ var settings := {
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
 	"vol_music": 0.6,
 	"vol_sfx": 0.9,
+	"bots": 0,            # computer pilots added to local / hosted matches (bot.gd)
+	"bot_level": "normal",   # easy | normal | hard
 	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
 }
 
@@ -380,6 +383,8 @@ func _parse_cmdline() -> void:
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
 			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
+			"bots": settings["bots"] = clampi(int(kv[1]), 0, MAX_BOTS)
+			"bot_level": settings["bot_level"] = kv[1]   # easy | normal | hard | 0-2 (see Bot.level_name)
 
 
 func _read_json(path: String) -> Variant:
