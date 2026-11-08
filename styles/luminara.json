@@ -93,7 +93,17 @@
   "bump": 0.8,
   "roughness": 0.8,
   "rim": 0.7,
-  "rim_color": "#4fd8ff"
+  "rim_color": "#4fd8ff",
+  "veins": 0.42,
+  "vein_color": "#3fd8c0",
+  "vein_scale": 0.9,
+  "vein_width": 0.018,
+  "vein_emission": 1.1,
+  "moss": 0.9,
+  "moss_color": "#2f9a78",
+  "moss_emission": 0.35,
+  "under": 0.5,
+  "under_color": "#081c2c"
  },
  "layers": [
   {
@@ -104,7 +114,9 @@
    "cap_b": "#104a6c",
    "wall": "#186a92",
    "wall_b": "#0c2e48",
-   "rim": 0.4
+   "rim": 0.4,
+   "veins": 0.0,
+   "moss": 0.5
   },
   {
    "z": -3.4,
@@ -114,7 +126,9 @@
    "cap_b": "#2274a2",
    "wall": "#2a86b8",
    "wall_b": "#2274a2",
-   "rim": 0.2
+   "rim": 0.2,
+   "veins": 0.0,
+   "moss": 0.0
   },
   {
    "z": 2.8,
@@ -125,9 +139,38 @@
    "wall": "#01070d",
    "wall_b": "#01070d",
    "rim": 0.0,
-   "bump": 0.0
+   "bump": 0.0,
+   "veins": 0.0,
+   "moss": 0.0,
+   "under": 0.0
   }
  ],
+ "props": {
+  "spacing": 16,
+  "low": 0.45,
+  "max_lights": 14,
+  "sway": 0.06,
+  "kinds": [
+   {"shape": "grass", "on": ["floor"], "chance": 0.75, "size": [0.2, 0.42], "z": [-0.95, 0.9], "upright": 0.7,
+    "cluster": 2, "spread": 12, "body": "#0b3a44", "tip": "#5fe0b8", "tip_glow": 0.9, "sway": 1.2},
+   {"shape": "moss", "on": ["floor", "wall"], "chance": 0.35, "size": [0.2, 0.4], "z": [-0.95, 0.95], "upright": 0.0,
+    "body": "#0f4a52", "tip": "#2a8a7a", "glow": "#7affd0", "emission": 0.6, "sway": 0.0},
+   {"shape": "mushroom", "on": ["floor"], "chance": 0.12, "size": [0.26, 0.5], "z": [-0.95, -0.25], "upright": 0.8,
+    "cluster": 3, "spread": 16, "body": "#9cc8c8", "tip": "#2a90b8", "glow": "#38d8ff", "emission": 1.7, "sway": 0.15,
+    "light": 0.7, "light_every": 2, "light_range": 0.9},
+   {"shape": "lantern", "on": ["floor"], "chance": 0.07, "size": [0.4, 0.65], "z": [-0.9, -0.3], "upright": 0.9,
+    "body": "#0d3d48", "tip": "#2d8a80", "glow": "#7affc0", "emission": 2.0, "sway": 0.8,
+    "light": 0.6, "light_every": 2, "light_range": 1.0},
+   {"shape": "crystal", "on": ["floor", "wall"], "chance": 0.05, "size": [0.26, 0.5], "z": [-0.95, -0.2], "upright": 0.55,
+    "cluster": 2, "spread": 10, "body": "#26306e", "tip": "#6a78d8", "glow": "#7f8cff", "emission": 1.1, "sway": 0.0,
+    "roughness": 0.25},
+   {"shape": "vine", "on": ["ceiling"], "chance": 0.3, "size": [0.4, 1.1], "z": [-0.95, -0.15],
+    "body": "#0b3440", "tip": "#1f6a66", "glow": "#5affb0", "emission": 1.5, "sway": 0.6},
+   {"shape": "strand", "on": ["ceiling"], "chance": 0.18, "size": [0.25, 0.7], "z": [-0.9, -0.1],
+    "body": "#2a6a7a", "tip": "#7ad8e0", "glow": "#5fe8d8", "emission": 1.7, "sway": 0.5}
+  ],
+  "shafts": {"count": 1.1, "color": "#9fe8ff", "alpha": 0.09, "width": [90, 220], "length": 1600, "z": -1.3, "angle": 18}
+ },
  "trim": {
   "width": 4.0,
   "z": [
