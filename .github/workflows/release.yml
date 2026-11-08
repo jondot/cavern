@@ -45,7 +45,12 @@ jobs:
         # A tag with a dash (v0.9.0-test1) makes a pre-release, for trying the pipeline out.
         run: |
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Cavern $GITHUB_REF_NAME" --generate-notes $pre
+          # Made from the GitHub website (Releases -> Draft a new release), the release already exists: add the zips to it.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Cavern $GITHUB_REF_NAME" --generate-notes $pre
+          fi
 
       - name: itch.io (optional)
         env:
