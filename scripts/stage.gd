@@ -49,6 +49,8 @@ func build(map_size: Vector2) -> void:
 
 
 func apply_style() -> void:
+	if not is_inside_tree():   # an old match being swapped out (next mission) while the new map restyles
+		return
 	Look.configure_environment(env, attrs)
 	Look.configure_key_light(key)
 

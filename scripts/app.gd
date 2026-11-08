@@ -46,11 +46,13 @@ var settings := {
 	"rule_crates": true,
 	"friendly_fire": false, # teams
 	"race_guns": false,    # race: weapons allowed
+	"mission_pilots": 1,   # missions: 1 solo or 2 co-op (scripts/missions.gd)
 }
 
 var mode := "local"          # local | host | client
 var pending_map_text := ""    # map JSON text, used when the host streams a map to us
 var test_map := ""            # level editor "Test fly": the map JSON being made (editor.gd); "" = none
+var mission := {}             # the mission being played (scripts/missions.gd); {} = a normal match
 var team_colors := false      # set by modes.gd in a Teams match: ship_color() answers with team colours
 
 

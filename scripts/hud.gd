@@ -43,6 +43,8 @@ func _draw() -> void:
 		var by := y + 54 + _power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
 		_curse_badge(ship, Vector2(x - 6, by), hc, bg)
 		game.modes.draw_hud(self, ship)     # race / cargo / teams panel, goal arrow, callouts
+		if game.mission:
+			game.mission.draw_hud(self, ship)   # mission goal panel, tutorial prompts
 		if ship.landed and game.level:
 			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:

@@ -28,6 +28,7 @@ const CARVE_SCALE := 0.55        # a missile blast digs a hole this fraction of 
 
 var demo := false
 var modes: Node                  # modes.gd: game mode + rules (dogfight / teams / race / cargo)
+var mission: Node                # missions.gd: tutorial / mission controller (local only, else null)
 var level: Node2D
 var gravity := 150.0
 
@@ -82,6 +83,8 @@ func _ready() -> void:
 		local_count = clampi(local_count, 1, 2)
 	if App.mode == "local" and App.test_map != "":
 		local_count = 1          # level editor "Test fly": one pilot
+	if App.mode == "local" and not App.mission.is_empty():
+		local_count = Missions.pilots()   # missions: solo or 2-pilot co-op
 	_build_views()
 	arsenal = ArsenalScript.new()
 	arsenal.name = "Arsenal"
@@ -91,6 +94,12 @@ func _ready() -> void:
 	modes.name = "Modes"
 	modes.game = self
 	add_child(modes)
+	if App.mode == "local" and not App.mission.is_empty():   # a mission sets the mode before the map loads
+		mission = Missions.new()
+		mission.name = "Mission"
+		mission.game = self
+		add_child(mission)
+		mission.setup(App.mission)
 
 	spawner = MultiplayerSpawner.new()
 	spawner.name = "Spawner"
@@ -108,10 +117,13 @@ func _ready() -> void:
 			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 			if App.test_map != "":   # level editor "Test fly": the map being made, free play
 				score_limit = 0
-			_load_map_text(App.test_map if App.test_map != "" else App.map_text(App.settings["map_id"]))
+			_load_map_text(App.test_map if App.test_map != "" else (mission.map_text() if mission else App.map_text(App.settings["map_id"])))
 			for i in local_count:
 				_host_add_player(1, i, "P%d" % (i + 1))
-			_add_bots()
+			if mission:
+				mission.start()            # its own robots, free play
+			else:
+				_add_bots()
 			_begin_round()
 		"host":
 			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")   # [release] web builds have no ENet class
@@ -983,6 +995,8 @@ func _fill_results() -> void:
 			g.add_child(Ui.label(v))
 	_results_list.add_child(g)
 	modes.results_extra(_results_list)
+	if mission:
+		mission.results_extra(_results_list)   # stars, next mission
 	_rematch_btn.visible = multiplayer.is_server()
 	if not multiplayer.is_server():
 		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))
