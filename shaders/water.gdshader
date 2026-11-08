@@ -31,9 +31,10 @@ void fragment() {
 	float depth = surface_y + w - wp.y;          // > 0 under the water line
 	if (depth < 0.0) discard;
 	vec2 uv = wp.xy * 3.0 - flow * TIME * 3.0;
-	float c = noise(uv) * noise(uv * 1.9 + vec2(3.1, 7.7) + TIME * 0.25);
-	float caustic = smoothstep(0.22, 0.55, c);
-	float foam = 1.0 - smoothstep(0.0, 0.03, depth);
+	// caustics: thin bright ridges where two drifting noise fields cross their mid level
+	float n = noise(uv) * 0.6 + noise(uv * 2.1 + vec2(3.1, 7.7) + TIME * 0.3) * 0.4;
+	float caustic = (1.0 - smoothstep(0.0, 0.05, abs(n - 0.5))) * exp(-depth * 1.5);
+	float foam = (1.0 - smoothstep(0.0, 0.03, depth)) / depth_mul;   // the back face's line is faint
 	vec3 col = mix(body_color.rgb / depth_mul, surface_color.rgb, clamp(foam + caustic * 0.3, 0.0, 1.0));
 	ALBEDO = col;
 	ROUGHNESS = 0.1;

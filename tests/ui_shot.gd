@@ -26,5 +26,11 @@ func _ready() -> void:
 		b.place(Vector2(2500, 1120))
 		b.power = "parachute"
 		b.use_power()
+	elif what.begins_with("at:"):   # at:x,y — pilot 1 hovers there (environment shots: water, lava, turrets)
+		await get_tree().create_timer(2.0).timeout
+		var xy := what.trim_prefix("at:").split(",")
+		var a = cur.get_ship("Ship_1_0")
+		a.gravity_scale = 0.0
+		a.place(Vector2(float(xy[0]), float(xy[1])))
 	elif what == "countdown":
 		await get_tree().create_timer(0.6).timeout

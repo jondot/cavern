@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, unshaded;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, unshaded, fog_disabled;
 // Molten rock: slow-flowing emissive noise with a dark crust and a bright churning surface line.
 // Colours come from the style's zone.lava / zone.lava_glow; hazards.gd adds the light and embers.
 

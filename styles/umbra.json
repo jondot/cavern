@@ -162,7 +162,7 @@
  },
  "zone": {
   "water": "#3a5a6a66", "water_surface": "#e8f4f0", "water_emission": 0.15,
-  "lava": "#c0401a", "lava_glow": "#ffb060", "lava_emission": 2.5, "lava_light": 2.0,
+  "lava": "#d02a10", "lava_glow": "#ff7030", "lava_emission": 1.1, "lava_light": 2.0,
   "wind": "#e8ecea38"
  },
  "turret": { "body": "#1c1e1f", "barrel": "#0b0c0c", "eye": "#ff4a2a" },

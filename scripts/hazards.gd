@@ -568,6 +568,11 @@ func _mat(key: String) -> StandardMaterial3D:
 			m.albedo_color = App.col("turret.body", Color(0.25, 0.27, 0.3))
 			m.metallic = 0.35
 			m.roughness = 0.5
+			m.rim_enabled = true                 # reads against dark rock even out of the key light
+			m.rim = 0.6
+			m.emission_enabled = true
+			m.emission = App.col("turret.eye", Color.RED)
+			m.emission_energy_multiplier = 0.15
 		"turret_barrel":
 			m.albedo_color = App.col("turret.barrel", Color(0.12, 0.12, 0.14))
 			m.metallic = 0.35
@@ -595,7 +600,8 @@ func _mat(key: String) -> StandardMaterial3D:
 			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			m.vertex_color_use_as_albedo = true
 			m.albedo_color = Color(c2, maxf(c2.a, 0.35))
-			m.albedo_texture = Look._soft_dot()
+			if key != "streak_wind":             # streaks are thin solid dashes; the colour ramp fades them
+				m.albedo_texture = Look._soft_dot()
 			m.disable_receive_shadows = true
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			if key == "drop":
@@ -692,7 +698,7 @@ func _particles(root: Node3D, z: Dictionary, key: String, vel: Vector3, rise: fl
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(poly)
 	var pts := PackedVector3Array()
-	var want := clampi(int(bb.get_area() / 9000.0), 12, 160)
+	var want := clampi(int(bb.get_area() / (3000.0 if key == "streak_wind" else 9000.0)), 12, 320)
 	var solids: Array = level.solid_polys() if level else []
 	for i in want * 4:
 		if pts.size() >= want:
@@ -735,7 +741,7 @@ func _particles(root: Node3D, z: Dictionary, key: String, vel: Vector3, rise: fl
 		cp.initial_velocity_max = speed * 1.2
 		cp.particle_flag_align_y = true          # each streak lies along its velocity
 		var q2 := QuadMesh.new()
-		q2.size = Vector2(0.012, 0.28) if key == "streak_wind" else Vector2(0.02, 0.06)
+		q2.size = Vector2(0.018, 0.5) if key == "streak_wind" else Vector2(0.02, 0.06)
 		q2.material = _mat(key)
 		cp.mesh = q2
 	root.add_child(cp)
@@ -766,8 +772,8 @@ func _build_turret(root: Node3D, t: Dictionary) -> void:
 	holder.add_child(dome)
 	var eye := MeshInstance3D.new()
 	var es := SphereMesh.new()
-	es.radius = 0.04
-	es.height = 0.08
+	es.radius = 0.06
+	es.height = 0.12
 	eye.mesh = es
 	eye.name = "Eye"
 	eye.position = Vector3(0, 0.09, 0.11)
