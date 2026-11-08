@@ -96,7 +96,7 @@ func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: b
 		collision_layer = 0
 		collision_mask = 0
 	else:
-		collision_layer = 0
+		collision_layer = 16     # nothing collides with it; water/wind areas (hazards.gd) still bend it
 		collision_mask = 1       # terrain only, cosmetic
 	body_entered.connect(_on_body_entered)
 	_build_visual()

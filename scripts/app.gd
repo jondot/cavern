@@ -191,6 +191,7 @@ func validate_map(d: Variant) -> bool:
 			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
 			if not (str(c.get("kind", "")) in CRATE_KINDS): return false
 			if c.has("respawn") and not (c["respawn"] is float or c["respawn"] is int): return false
+	if not load("res://scripts/hazards.gd").validate(d): return false   # zones, turrets, gates
 	return true
 
 

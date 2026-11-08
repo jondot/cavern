@@ -328,6 +328,7 @@ func _load_map_text(text: String) -> void:
 	world.add_child(level)
 	world.move_child(level, 0)
 	level.build(d)
+	level.hazards.game = self   # turrets, gates and lava act on the host (hazards.gd)
 	stage.build(level.size)
 	gravity = float(d.get("physics", {}).get("gravity", 150.0))
 	var space := world.get_world_2d().space
@@ -562,6 +563,8 @@ func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_
 			b.apply_central_impulse(d.normalized() * 420.0 * f * b.mass)
 			if b.has_method("damage"):
 				b.damage(dmg * minf(1.0, f * 1.25), slot)
+	if level:
+		level.hazards.blast(pos, radius, dmg, slot)   # turrets and gate switches are static bodies
 
 
 func server_take_missile(pad: Dictionary) -> bool:
@@ -632,6 +635,7 @@ func _rq_join(count: int, pilot: String) -> void:
 	for c in level.crates:
 		if not c["present"]:
 			_net_crate.rpc_id(id, c["idx"], false)
+	level.hazards.sync_to(id)   # turrets that are down, gates that are open
 	_net_match.rpc_id(id, match_state, state_t, score_limit, winner)
 	for li in clampi(count, 1, 2):
 		_host_add_player(id, li, "%s%d" % [pilot.left(6), li + 1])
@@ -691,6 +695,29 @@ func _net_fx(pos: Vector2, big: bool) -> void:
 	_fx(pos, big)
 
 
+# ------------------------------------------------------------------ level hazards (hazards.gd)
+
+func server_env_bullet(pos: Vector2, vel: Vector2, from: PhysicsBody2D) -> void:
+	## a turret's shot: an ordinary cannon round with no shooter (slot -1 = no kill credit)
+	var bid := _next_bid
+	_next_bid += 1
+	var p := _spawn_projectile(bid, "bullet", pos, vel, -1, true)
+	p.add_collision_exception_with(from)
+	_net_projectile.rpc(bid, "bullet", pos, vel, -1, "")
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_turret(idx: int, alive: bool) -> void:
+	if level:
+		level.hazards.set_turret(idx, alive)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_gate(idx: int, open: bool, t: float) -> void:
+	if level:
+		level.hazards.set_gate(idx, open, t)
+
+
 # ------------------------------------------------------------------ match flow
 
 func _begin_round() -> void:
@@ -730,6 +757,7 @@ func rematch() -> void:
 			_net_stock.rpc(i, level.pads[i]["stock"])
 		for i in level.reset_crates():
 			_net_crate.rpc(i, true)
+		level.hazards.reset()
 	_begin_round()
 
 

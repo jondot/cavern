@@ -185,6 +185,13 @@
   "ammo": "#ffd36b",
   "missiles": "#ff6fb0", "parachute": "#c9a0ff", "shield": "#8af0ff"
  },
+ "zone": {
+  "water": "#2a8fd066", "water_surface": "#c8fff4", "water_emission": 0.45,
+  "lava": "#ff4a6a", "lava_glow": "#ffd08a", "lava_emission": 3.0, "lava_light": 2.5,
+  "wind": "#d8fbff40"
+ },
+ "turret": { "body": "#284a5a", "barrel": "#123040", "eye": "#ff6fb0" },
+ "gate": { "bar": "#9ff7d4", "switch_off": "#ff6fb0", "switch_on": "#9ff7d4" },
  "explosion": [
   "#ffffff",
   "#c8fff4",

@@ -83,6 +83,7 @@ func _draw_terrain() -> void:
 		return
 	var rock := App.col("hud_bg", Color.BLACK).darkened(0.6)
 	rock.a = 0.88
+	_level.hazards.draw_zones(_terrain, _level.data, App.col)   # water / lava / wind under the rock
 	for poly in _level.solid_polys():
 		_terrain.draw_colored_polygon(poly, rock)
 	# the world beyond the map is solid too
@@ -107,6 +108,7 @@ func _draw_blips() -> void:
 			var cp := _to_radar(c["pos"] - Vector2(0, 15), me)
 			_blips.draw_rect(Rect2(cp - Vector2(3.5, 3.5), Vector2(7, 7)), Color(0, 0, 0, 0.7))
 			_blips.draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), Look.kind_color(c["kind"]))
+	_level.hazards.draw_live(_blips, _to_radar.bind(me))   # turrets, gates, switches
 	for m in game.missiles():
 		_blips.draw_circle(_to_radar(m.position, me), 2.5, Color(1.0, 0.25, 0.2))
 
