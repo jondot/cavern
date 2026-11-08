@@ -106,6 +106,9 @@ case "$cmd" in
     ui pause game_pause 4.5 --autostart --players=2 --map=crossroads
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
+    carve() { SHOT="$1" CARVE_AT="$2" CARVE_DIR="$3" run --quality=high --style=level --autostart --players=1 --map="$4" --test=res://tests/terrain_shot.gd --snap="$out/$5.png" --warmup=5; }
+    carve before 1450,297 -1.5708 low-g-arena carve_before; carve after 1450,297 -1.5708 low-g-arena carve_after
+    carve before 1500,1330 1.5708 crossroads carve_pad_before; carve after 1500,1330 1.5708 crossroads carve_pad_after
     echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"
@@ -127,7 +130,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for t in missile_test match_test audio_test powerup_test; do
+    for t in missile_test match_test audio_test powerup_test terrain_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
