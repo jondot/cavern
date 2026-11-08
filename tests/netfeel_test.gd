@@ -10,6 +10,7 @@ extends Node
 ##               while the host's confirmation takes the full round trip (the lag is real)
 ##   converge  — while flying, prediction error against the host stays small, and once settled
 ##               the ship sits where the host says it is
+##   recover   — a ship pushed off the host's position glides back to it instead of snapping
 ##   remote    — the host's ship moves smoothly (no jumps), drawn from the snapshot buffer
 ## Prints one RESULT line per check and "TEST OK" / "TEST FAIL".
 
@@ -96,6 +97,8 @@ var _dropped := 0
 
 func _host() -> void:
 	_rng.seed = 7
+	game.modes.cfg["cannon"] = false    # the demo pilot flies around but doesn't shoot the client's ship:
+	game.modes.cfg["missiles"] = false  # the checks below want only the lag, not a dogfight
 	_front.bind(0, "127.0.0.1")
 	_back.bind(0, "127.0.0.1")
 	_back.set_dest_address("127.0.0.1", int(App.settings["port"]))
@@ -171,6 +174,7 @@ func _client() -> void:
 		print("RESULT ", r)
 	for r in await _converge():
 		print("RESULT ", r)
+	print("RESULT ", await _recover())
 	print("RESULT ", _remote())
 	_finish()
 
@@ -235,11 +239,13 @@ func _respond() -> Array:
 func _converge() -> Array:
 	var s := _own()
 	s._hist.errs.clear()
-	await _frames(30)                   # keep thrusting (started in _respond): climb
+	await _frames(6)                    # keep thrusting (started in _respond): a gentle hop, no crash
 	_hold(["thrust", "left"])
-	await _frames(12)
+	await _frames(6)
 	_hold(["thrust", "right"])
-	await _frames(12)
+	await _frames(6)
+	_hold(["thrust"])
+	await _frames(4)
 	_hold([])
 	var flying: Array = s._hist.errs.duplicate()
 	var t := 0
@@ -254,9 +260,25 @@ func _converge() -> Array:
 	var last: Array = s._hist.errs.slice(-20)
 	last.sort()
 	return [
-		_check(flying.size() > 20 and med < 3.0 and worst < 40.0, "prediction error while flying: median %.2f px, worst %.1f px over %d snapshots" % [med, worst, flying.size()]),
-		_check(s.alive and off < 5.0 and not last.is_empty() and last[-1] < 1.0, "settled: %.2f px from the host's ship, last errors <= %.2f px" % [off, last[-1] if not last.is_empty() else -1.0]),
+		_check(flying.size() > 10 and med < 3.0 and worst < 40.0, "prediction error while flying: median %.2f px, worst %.1f px over %d snapshots" % [med, worst, flying.size()]),
+		_check(s.alive and off < 5.0 and not last.is_empty() and last[-1] < 1.0, "settled: alive=%s, %.2f px from the host's ship, last errors <= %.2f px" % [s.alive, off, last[-1] if not last.is_empty() else -1.0]),
 	]
+
+
+func _recover() -> String:
+	## knock our ship 24 px off where the host has it (a missed bump, say): it must glide back, not jump
+	var s := _own()
+	var home: Vector2 = s.position
+	s._teleport = home + Vector2(24, -8)
+	var biggest := 0.0
+	var prev := home + Vector2(24, -8)
+	await _frames(2)
+	for f in 45:
+		await get_tree().physics_frame
+		biggest = maxf(biggest, s.position.distance_to(prev))
+		prev = s.position
+	var off: float = s.position.distance_to(s.net_pos)
+	return _check(off < 3.0 and biggest < 8.0, "a 25 px error is smoothed away: %.2f px off after 0.75 s, biggest step %.2f px/tick" % [off, biggest])
 
 
 func _track() -> void:
