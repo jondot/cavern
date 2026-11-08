@@ -101,8 +101,9 @@ func _build_post() -> void:
 
 
 func _apply_post() -> void:
-	# in a match each split-screen cell runs its own post pass (see game.gd)
-	post.visible = not (current is GameScript)
+	# in a match each split-screen cell runs its own post pass (see game.gd); the menu runs one on its
+	# live preview only, under the words (menu.gd)
+	post.visible = not (current is GameScript or current is MenuScript)
 	Post.apply(post, true)
 
 

@@ -31,11 +31,8 @@ static func build(menu: Control, stack: Node) -> void:
 	p.add_child(d)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
-	var back := Ui.button("‹  BACK", func(): menu.show_page("title"))
-	back.custom_minimum_size = Vector2(150, 54)
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_child(back)
-	var go := Ui.big_button("GO!  ▶", "", func(): _go(menu))
+	h.add_child(Ui.back(func(): menu.show_page("title")))
+	var go := Ui.primary("START", func(): _go(menu))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(go)
 	p.add_child(h)
@@ -66,6 +63,7 @@ static func refresh(menu: Control) -> void:
 
 static func _tile(menu: Control, d: Dictionary, open: bool, group: ButtonGroup) -> Button:
 	var b := Button.new()
+	b.theme_type_variation = "Tile"
 	b.toggle_mode = true
 	b.button_group = group
 	b.custom_minimum_size = TILE
@@ -92,13 +90,13 @@ static func _tile(menu: Control, d: Dictionary, open: bool, group: ButtonGroup) 
 		lock.offset_bottom = -14
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		th.add_child(lock)
-	var l := Ui.label(str(d["name"]), 16)   # translates itself (l10n.gd)
+	var l := Ui.label(str(d["name"]), 14)   # translates itself (l10n.gd)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(l)
 	var n: int = Records.mission_best(str(d["id"]))["stars"]
-	var s := Ui.label("★".repeat(n) + "☆".repeat(3 - n) if open else "LOCKED", 20 if open else 12, 1.0 if open else 0.6)
+	var s := Ui.label("★".repeat(n) + "☆".repeat(3 - n), 16) if open else Ui.caption("LOCKED", 11)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if open:
 		s.add_theme_color_override("font_color", App.col("ui.accent", Color(1, 0.8, 0.2)))

@@ -36,6 +36,8 @@ var _crate_areas := {}               # idx -> Area2D
 var hazards: Node2D                  # environment: zones, turrets, gates (hazards.gd)
 
 var _polys: Array[PackedVector2Array] = []   # solids in px
+var foreground := true               # false: skip style layers in front of the play plane (menu preview:
+                                     # a free-roaming camera sees them as big black blocks)
 var _vis: Node3D
 var _building := false
 var _dirty := false
@@ -205,6 +207,8 @@ func _rebuild_visuals() -> void:
 		var L: Dictionary = layers[i]
 		var grown := _grow(_polys, float(L.get("grow", 0.0)))
 		var z := float(L.get("z", -2.0))
+		if z > front and not foreground:
+			continue
 		jobs.append([_slab(_plane_polys(grown), z, z - float(L.get("depth", 0.5))), Look.material("layer%d" % i), L.get("shadows", false)])
 
 	var trim: Dictionary = App.style().get("trim", {})

@@ -17,9 +17,9 @@ class_name L10n
 ##    tr() calls and `text = "..."` assignments and has no command line, so tools/gen_pot.py does the
 ##    same scan plus our Ui.* helper calls and the map / mission JSON, and merges the .po files
 ##    (msgmerge-style, keeps translations). GNU gettext / Poedit / Weblate read the files as they are.
-##  - Fonts: Fredoka (fonts/Fredoka.ttf, by Hafontia, a Hebrew type foundry) already carries the
-##    Hebrew alphabet and the Latin accents Spanish / German / French need; tests/locale_test.gd
-##    checks every translated letter is in it.
+##  - Fonts (ui.gd): Heebo (text) carries the Hebrew alphabet and the Latin accents Spanish / German /
+##    French need; Cinzel (titles) has the Latin ones and falls back to Frank Ruhl Libre for Hebrew.
+##    tests/locale_test.gd checks every translated letter is in them.
 ##
 ## Rules for code:
 ##  - Plain literal text on a Control: just set it (auto-translated, live).

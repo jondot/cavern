@@ -229,7 +229,7 @@ func start() -> void:
 	for i in int(b.get("count", 0)):
 		var brain: RefCounted = game.add_bot(BotScript.level_name(b.get("level", "normal")))
 		brain.is_enemy = func(s: Node) -> bool: return is_human(s)
-	game._rematch_btn.text = "↺  TRY AGAIN"
+	game._rematch_btn.text = "TRY AGAIN"
 	if kind == "tutorial":   # skippable: one step at a time from the pause menu
 		var pv: VBoxContainer = game.pause_ui.get_child(0)
 		var skip := Ui.button("»  SKIP THIS STEP", skip_step)
@@ -539,7 +539,7 @@ func results_extra(list: VBoxContainer) -> void:
 			list.add_child(nl)
 		var nxt := next_of(str(m["id"]))
 		if not nxt.is_empty():
-			list.add_child(Ui.button(tr("▶  NEXT MISSION: %s") % tr(str(nxt["name"])).to_upper(), func(): _play(nxt)))
+			list.add_child(Ui.button(tr("NEXT MISSION: %s") % tr(str(nxt["name"])).to_upper(), func(): _play(nxt)))
 	elif state == "lost":
 		list.add_child(Ui.label("So close! Have another go.", 18))
 

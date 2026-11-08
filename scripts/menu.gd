@@ -32,7 +32,12 @@ var url_edit: LineEdit
 var status: Label               # online page status (also used by main.gd --fetch)
 var style_note: Label
 var title: Label
+var title_rule: TextureRect      # the hairline under the logo
 var tagline: Label
+var _gap: Control                # logo to page
+var _scrim_k := 0.0              # 0 front page .. 1 sub-pages (darker, wider)
+var scrim: TextureRect           # darkens the menu side of the live preview (_restyle)
+var preview_post: ColorRect      # the style's post-FX on the live preview only, so the words stay crisp
 var key_buttons := {}           # Vector2i(pilot, action) -> Button
 var _rebinding := Vector2i(-1, -1)
 var http: HTTPRequest
@@ -48,6 +53,7 @@ var _lan: Node                    # lan.gd looking while the online page shows
 var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
 var language_pills: Container    # Options: Auto + each language (l10n.gd)
 var _ver: Label
+var _title_foot: Control         # credits + version, front page only
 
 
 func _ready() -> void:
@@ -57,23 +63,39 @@ func _ready() -> void:
 	theme = Ui.theme()
 	_build_preview()
 
+	scrim = TextureRect.new()   # the menu side of the screen darkens; the live cave stays clear beside it
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
-	margin.add_theme_constant_override("margin_left", 44)
-	margin.add_theme_constant_override("margin_right", 44)   # the edge the column sits on in Hebrew (RTL)
+	margin.add_theme_constant_override("margin_top", 44)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_right", 72)   # the edge the column sits on in Hebrew (RTL)
 	add_child(margin)
 	var colm := VBoxContainer.new()
 	colm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	colm.custom_minimum_size.x = 620
-	colm.add_theme_constant_override("separation", 8)
+	colm.custom_minimum_size.x = 640
+	colm.add_theme_constant_override("separation", 6)
 	margin.add_child(colm)
-	title = Ui.heading("CAVERN", 64)
+	title = Ui.label("CAVERN", 80)
+	title.add_theme_font_override("font", Ui.logo(16.0))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 0)
+	title.add_theme_constant_override("shadow_outline_size", 14)
 	colm.add_child(title)
-	tagline = Ui.label("Fly your little ship through the caves!", 18, 0.85)
+	title_rule = Ui.fade_line(Color.WHITE, 300.0)
+	colm.add_child(title_rule)
+	tagline = Ui.caption("A cave flyer for one to four pilots", 13)
 	colm.add_child(tagline)
+	_gap = Control.new()
+	colm.add_child(_gap)
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # no box: the scrim carries the page
 	colm.add_child(panel)
 	_scroll = ScrollContainer.new()   # pages scroll when they don't fit (Huge words): access.gd
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -95,8 +117,16 @@ func _ready() -> void:
 	AccessMenu.build(self, stack)       # Helpers page: words size, colours, assists (access_menu.gd)
 	MissionMenu.build(self, stack)      # Missions page (mission_menu.gd)
 
-	style_note = Ui.label("", 14, 0.7)
-	colm.add_child(style_note)
+	var spring := Control.new()          # pushes the style note to the bottom edge
+	spring.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colm.add_child(spring)
+	var bottom := HBoxContainer.new()   # style note, then (front page) credits + version
+	bottom.add_theme_constant_override("separation", 24)
+	colm.add_child(bottom)
+	style_note = Ui.caption("", 11)
+	style_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(style_note)
+	bottom.add_child(_title_foot)
 
 	http = HTTPRequest.new()
 	http.body_size_limit = MapLimits.MAX_BYTES   # [release] untrusted servers: cap downloads
@@ -123,7 +153,7 @@ func _fit_page() -> void:
 	var want := (_scroll.get_child(0) as Control).get_combined_minimum_size().y
 	var colm := _scroll.get_parent().get_parent() as Control
 	var others := colm.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	_scroll.custom_minimum_size.y = minf(want, size.y - 64.0 - others)
+	_scroll.custom_minimum_size.y = minf(want, size.y - 72.0 - others)
 	_scroll.scroll_vertical = 0
 	_scroll.set_deferred("scroll_vertical", 0)   # after follow_focus ran against the old size
 	if page in ["local", "host"]:
@@ -147,15 +177,22 @@ func show_page(n: String) -> void:
 	for k in pages:
 		pages[k].visible = k == n
 	# the big logo only on the front page; sub-pages need the room
-	title.add_theme_font_size_override("font_size", 64 if n == "title" else 40)
-	tagline.visible = n == "title"
+	var front := n == "title"
+	title.add_theme_font_size_override("font_size", 80 if front else 34)
+	title.add_theme_font_override("font", Ui.logo(16.0 if front else 8.0))
+	title_rule.custom_minimum_size.x = 300.0 if front else 180.0
+	tagline.visible = front
+	_gap.custom_minimum_size.y = 18.0 if front else 6.0
 	style_note.visible = n in ["title", "settings"]
+	_title_foot.visible = front
+	_scrim_to(0.0 if front else 1.0)
 	if n == "missions":
 		MissionMenu.refresh(self)   # stars and locks
 	_sync_widgets()
 	Access.scale_text(self)   # words size (access.gd)
 	_fit_page.call_deferred()
 	_lan_look(n == "online")
+	Ui.reveal(pages[n])
 	Ui.first_focus(pages[n])
 	if n in ["local", "host"]:
 		_focus_selected_tile.call_deferred(n)
@@ -163,41 +200,32 @@ func show_page(n: String) -> void:
 
 func _page_title(stack: Node) -> void:
 	var p := _new_page(stack, "title")
-	p.add_child(Ui.big_button("▶  PLAY", "Up to 4 pilots on one screen", func(): show_page("local")))
-	p.add_child(Ui.big_button("★  MISSIONS", "Learn to fly, then win stars, alone or with a friend", func(): show_page("missions")))
+	p.add_theme_constant_override("separation", 2)
+	p.add_child(Ui.big_button("PLAY", "Up to 4 pilots on one screen", func(): show_page("local")))
+	p.add_child(Ui.big_button("MISSIONS", "Learn to fly, then win stars, alone or with a friend", func(): show_page("missions")))
 	# [release] browsers can't do ENet (UDP): online stays visible but greyed, with a friendly why
 	var online := Release.online_available()
-	var b_online := Ui.big_button("◆  PLAY ONLINE", "Fly with friends on other computers" if online
+	var b_online := Ui.big_button("PLAY ONLINE", "Fly with friends on other computers" if online
 		else "Download Cavern to fly online (not in the browser)", func(): show_page("online"))
 	b_online.disabled = not online
 	p.add_child(b_online)
-	p.add_child(Ui.big_button("✎  MAKE A LEVEL", "Dig your own cave", func(): editor_requested.emit()))
-	p.add_child(Ui.big_button("⚙  OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
-	var last := HBoxContainer.new()   # Records next to Quit keeps the front page short
-	last.add_theme_constant_override("separation", 10)
-	var rec := Ui.big_button("★  RECORDS", "", func(): show_page("records"))
-	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	last.add_child(rec)
+	p.add_child(Ui.big_button("MAKE A LEVEL", "Dig your own cave", func(): editor_requested.emit()))
+	p.add_child(Ui.big_button("OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
+	p.add_child(Ui.big_button("RECORDS", "Best laps and races, pilot totals", func(): show_page("records")))
 	if not OS.has_feature("web"):   # a browser tab can't quit itself
-		var quit := Ui.big_button("✕  QUIT", "", func(): Sound.quit())
-		quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		last.add_child(quit)
-	p.add_child(last)
-	var foot := HBoxContainer.new()   # [release] credits link + version
-	var b_credits := Ui.button("★  Thank you!", func(): show_page("credits"))
-	b_credits.add_theme_font_size_override("font_size", 15)
+		p.add_child(Ui.big_button("QUIT", "", func(): Sound.quit()))
+	var foot := HBoxContainer.new()   # [release] credits link + version; sits in the bottom line (_ready)
+	foot.add_theme_constant_override("separation", 16)
+	var b_credits := Ui.item("CREDITS", func(): show_page("credits"))
+	b_credits.add_theme_font_size_override("font_size", 13)
+	b_credits.custom_minimum_size.y = 34
 	b_credits.tooltip_text = "Who made Cavern, and the music, sounds and engine"
 	foot.add_child(b_credits)
-	var ver := Ui.label(tr("version %s") % Release.version(), 13, 0.6)
+	var ver := Ui.caption(tr("version %s") % Release.version(), 11)
 	_ver = ver
-	ver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ver.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(ver)
-	p.add_child(foot)
-	p.add_child(HSeparator.new())
-	p.add_child(Ui.heading("How to fly", 20))
-	p.add_child(Ui.label("Turn left and right, hold thrust to fly up. Gravity pulls you down!\nLand softly on a pad to fill up your fuel and fix your ship.\nShoot the other pilots! Some pads give you more bullets or homing missiles.\nFly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!", 16, 0.85, true))
+	_title_foot = foot
 
 
 func _page_play(stack: Node, mode: String) -> void:
@@ -243,12 +271,9 @@ func _page_play(stack: Node, mode: String) -> void:
 	p.add_child(ModeMenu.laps_row(self))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
-	var back := Ui.button("‹  BACK", func(): show_page(_back[mode]))
-	back.custom_minimum_size = Vector2(150, 54)
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_child(back)
+	h.add_child(Ui.back(func(): show_page(_back[mode])))
 	h.add_child(ModeMenu.rules_button(self, mode))
-	var go := Ui.big_button("GO!  ▶" if mode == "local" else "START HOSTING  ▶", "", func(): start_requested.emit(mode))
+	var go := Ui.primary("START" if mode == "local" else "START HOSTING", func(): start_requested.emit(mode))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(go)
 	p.add_child(h)
@@ -306,6 +331,7 @@ func _bot_row() -> HBoxContainer:
 
 func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
 	var b := Button.new()
+	b.theme_type_variation = "Tile"
 	b.toggle_mode = true
 	b.button_group = group
 	b.custom_minimum_size = Vector2(186, 148)
@@ -320,8 +346,8 @@ func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
 	th.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	th.setup(_map_data(m["id"]))
 	v.add_child(th)
-	var mark: String = "  ⬇" if m["source"] == "downloaded" else ("  ✎" if m["source"] == "made" else "")
-	var l := Ui.label(m["name"] if mark == "" else "%s%s" % [m["name"], mark], 16)   # a bare name translates itself (l10n.gd)
+	var mark: String = "  ↓" if m["source"] == "downloaded" else ("  ✎" if m["source"] == "made" else "")
+	var l := Ui.label(m["name"] if mark == "" else "%s%s" % [m["name"], mark], 14)   # a bare name translates itself (l10n.gd)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -353,14 +379,14 @@ func _page_online(stack: Node) -> void:
 	name_edit.max_length = 12
 	name_edit.text_changed.connect(func(t): App.settings["name"] = t)
 	p.add_child(Ui.row("Your name", name_edit, 170))
-	p.add_child(Ui.big_button("◆  HOST A GAME", "Pick a cave, then friends join you", func(): show_page("host")))
+	p.add_child(Ui.big_button("HOST A GAME", "Pick a cave, then friends join you", func(): show_page("host")))
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.label("Games near you", 16, 0.85))
+	p.add_child(Ui.caption("Games near you", 13))
 	lan_list = VBoxContainer.new()
 	lan_list.add_theme_constant_override("separation", 6)
 	p.add_child(lan_list)
 	_fill_lan()
-	p.add_child(Ui.label("Or join a friend: type their address", 16, 0.85))
+	p.add_child(Ui.caption("Or join a friend: type their address", 13))
 	var addr_edit := LineEdit.new(); addr_edit.text = App.settings["address"]
 	addr_edit.text_changed.connect(func(t): App.settings["address"] = t)
 	addr_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -371,29 +397,27 @@ func _page_online(stack: Node) -> void:
 	port_edit.text_changed.connect(func(t): App.settings["port"] = int(t))
 	var hb := HBoxContainer.new()
 	hb.add_child(addr_edit); hb.add_child(port_edit)
-	var b_join := Ui.button("JOIN  ➜", func(): start_requested.emit("client"))
+	var b_join := Ui.button("JOIN", func(): start_requested.emit("client"))
 	b_join.custom_minimum_size.x = 130
 	b_join.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hb.add_child(b_join)
 	p.add_child(hb)
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.label("Get more caves from the internet", 16, 0.85))
+	p.add_child(Ui.caption("Get more caves from the internet", 13))
 	url_edit = LineEdit.new(); url_edit.text = App.settings["maps_url"]
 	url_edit.text_changed.connect(func(t): App.settings["maps_url"] = t)
 	url_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var dl := HBoxContainer.new()
 	dl.add_child(url_edit)
-	var b_dl := Ui.button("⬇  GET", _download_maps)
+	var b_dl := Ui.button("GET", _download_maps)
 	b_dl.custom_minimum_size.x = 130
 	b_dl.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dl.add_child(b_dl)
 	p.add_child(dl)
 	status = Ui.label("", 14, 0.8, true)
 	p.add_child(status)
-	var back := Ui.button("‹  BACK", func(): show_page("title"))
-	back.custom_minimum_size = Vector2(150, 0)
+	var back := Ui.back(func(): show_page("title"))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(back)
 
 
@@ -421,7 +445,7 @@ func _fill_lan() -> void:
 		return
 	for g in found.slice(0, 4):
 		var hint := tr_n("%s · %d pilot", "%s · %d pilots", g["players"]) % [tr(g["map"]), g["players"]]
-		var b := Ui.big_button(tr("▶  FLY WITH %s") % g["name"].to_upper(), hint, _join_lan.bind(g))
+		var b := Ui.big_button(tr("FLY WITH %s") % g["name"].to_upper(), hint, _join_lan.bind(g))
 		lan_list.add_child(b)
 	if had_focus:
 		lan_list.get_child(0).grab_focus()
@@ -436,7 +460,7 @@ func _join_lan(g: Dictionary) -> void:
 func _page_settings(stack: Node) -> void:
 	var p := _new_page(stack, "settings")
 	p.add_child(Ui.heading("Options", 24))
-	for v in [["🔊 Volume", "vol_master"], ["♪ Music", "vol_music"], ["💥 Sounds", "vol_sfx"]]:  # i18n
+	for v in [["Volume", "vol_master"], ["Music", "vol_music"], ["Sounds", "vol_sfx"]]:  # i18n
 		var key: String = v[1]
 		p.add_child(Ui.row(v[0], Ui.slider(float(App.settings[key]), func(x): App.set_setting(key, x))))
 	p.add_child(Ui.row("Full screen", Ui.pills(["Off", "On"], 1 if App.settings["fullscreen"] else 0,
@@ -462,15 +486,12 @@ func _page_settings(stack: Node) -> void:
 	p.add_child(HSeparator.new())
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
-	var back := Ui.button("‹  BACK", func(): show_page("title"))
-	back.custom_minimum_size = Vector2(150, 0)
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_child(back)
-	var keys := Ui.button("🎮  CHANGE KEYS", func(): show_page("controls"))
+	h.add_child(Ui.back(func(): show_page("title")))
+	var keys := Ui.button("CHANGE KEYS", func(): show_page("controls"))
 	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keys.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(keys)
-	var helpers := Ui.button("♥  HELPERS", func(): show_page("helpers"))   # access_menu.gd
+	var helpers := Ui.button("HELPERS", func(): show_page("helpers"))   # access_menu.gd
 	helpers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	helpers.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	helpers.tooltip_text = "Bigger words, easy colours, slower game, flying helpers"
@@ -492,7 +513,7 @@ func _page_controls(stack: Node) -> void:
 	g.add_theme_constant_override("v_separation", 6)
 	g.add_child(Label.new())
 	for a in ACTION_NAMES:
-		var l := Ui.label(a, 14, 0.8)
+		var l := Ui.caption(a, 11)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		g.add_child(l)
 	for pi in App.MAX_LOCAL:
@@ -510,13 +531,13 @@ func _page_controls(stack: Node) -> void:
 			g.add_child(b)
 	p.add_child(g)
 	p.add_child(Ui.label("Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses", 15, 0.8, true))
+	p.add_child(HSeparator.new())
+	p.add_child(Ui.caption("How to fly", 13))
+	p.add_child(Ui.label("Turn left and right, and hold thrust to climb against gravity.\nLand gently on a pad to refuel and repair. Some pads restock bullets or homing missiles.\nFly into a crate to collect it: a parachute slows your fall, a shield protects you for 5 seconds. Use it when you like.", 15, 0.8, true))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
-	var back := Ui.button("‹  BACK", func(): show_page("settings"))
-	back.custom_minimum_size = Vector2(150, 0)
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_child(back)
-	var rs := Ui.button("↺  START OVER", _reset_keys)
+	h.add_child(Ui.back(func(): show_page("settings")))
+	var rs := Ui.button("START OVER", _reset_keys)
 	rs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rs.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(rs)
@@ -612,8 +633,42 @@ func _restyle() -> void:
 	Ui.restyle()
 	var pick := str(App.settings["style_pick"])
 	Ui.set_pill(style_pills, 0 if pick == "level" else App.style_id_index(pick) + 1)
-	title.add_theme_color_override("font_color", App.col("ui.accent", App.col("ui.fg", Color.WHITE)))
+	var fg := App.col("ui.fg", Color.WHITE)
+	var accent := App.col("ui.accent", fg)
+	title.add_theme_color_override("font_color", fg.lerp(accent, 0.25))
+	title.add_theme_color_override("font_shadow_color", Color(accent, 0.16))
+	title_rule.modulate = accent
+	_paint_scrim()
+	Post.apply(preview_post, true)
 	style_note.text = tr("World look: %s   ·   F1–F5 to try another") % App.style()["name"]
+
+
+func _paint_scrim() -> void:
+	## a soft dark (or, for paper, light) wash from the menu edge that fades out over the live cave
+	var bg := App.col("ui.bg", Color(0.05, 0.05, 0.08))
+	var k := _scrim_k
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, lerpf(0.30, 0.48, k), lerpf(0.62, 0.78, k), 1.0])
+	g.colors = PackedColorArray([Color(bg, lerpf(0.88, 0.92, k)), Color(bg, lerpf(0.74, 0.86, k)), Color(bg, 0.0), Color(bg, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 1
+	scrim.texture = gt
+	scrim.flip_h = L10n.is_rtl()
+
+
+func _scrim_to(k: float) -> void:
+	if not is_node_ready() or is_equal_approx(k, _scrim_k):
+		_scrim_k = k
+		_paint_scrim()
+		return
+	create_tween().tween_method(_set_scrim, _scrim_k, k, 0.3)
+
+
+func _set_scrim(x: float) -> void:
+	_scrim_k = x
+	_paint_scrim()
 
 
 func _notification(what: int) -> void:
@@ -658,6 +713,11 @@ func _build_preview() -> void:
 	preview_cam.far = 80.0
 	preview_vp.add_child(preview_cam)
 	preview_cam.make_current()
+	var bb := BackBufferCopy.new()   # the style's post-FX (post.gd) reads the preview only, not the words
+	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(bb)
+	preview_post = Post.make_rect()
+	add_child(preview_post)
 
 
 func _preview_map(id: String) -> void:
@@ -668,6 +728,7 @@ func _preview_map(id: String) -> void:
 		preview_level.queue_free()
 	App.use_map(d)
 	preview_level = LevelScript.new()
+	preview_level.foreground = false
 	preview_vp.add_child(preview_level)
 	preview_level.build(d)
 	preview_stage.build(preview_level.size)
@@ -681,6 +742,10 @@ func _process(delta: float) -> void:
 	var target := sz / 2.0 + Vector2(cos(_pan) * sz.x * 0.3, sin(_pan * 0.73) * sz.y * 0.28)
 	var d := Look.cam_distance()
 	var view_h := 820.0
+	# keep the view inside the cave's rectangle: past its edge there is only the far backdrop (black bands)
+	var half := Vector2(view_h * size.x / maxf(size.y, 1.0), view_h) / 2.0 + Vector2(80, 80)
+	target.x = sz.x / 2.0 if sz.x <= half.x * 2.0 else clampf(target.x, half.x, sz.x - half.x)
+	target.y = sz.y / 2.0 if sz.y <= half.y * 2.0 else clampf(target.y, half.y, sz.y - half.y)
 	var pitch := deg_to_rad(App.num("camera.pitch", 0.0) + 4.0)
 	preview_cam.fov = rad_to_deg(2.0 * atan(view_h * Look.K / (2.0 * d)))
 	var p := Look.to3(target)
