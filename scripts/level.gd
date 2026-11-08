@@ -33,6 +33,8 @@ var crates: Array[Dictionary] = []   # {idx, pos (bottom centre), kind, respawn,
 var _crate_nodes := {}               # idx -> Node3D
 var _crate_areas := {}               # idx -> Area2D
 
+var hazards: Node2D                  # environment: zones, turrets, gates (hazards.gd)
+
 var _polys: Array[PackedVector2Array] = []   # solids in px
 var _vis: Node3D
 var _building := false
@@ -88,6 +90,12 @@ func build(map: Dictionary) -> void:
 
 	for c in map.get("crates", []):
 		add_crate(c)
+
+	# water / wind / lava zones, turrets and gates (optional map fields): see hazards.gd
+	hazards = preload("res://scripts/hazards.gd").new()
+	hazards.name = "Hazards"
+	add_child(hazards)
+	hazards.build(map, self)
 
 	App.style_changed.connect(_rebuild_visuals)
 	_rebuild_visuals()

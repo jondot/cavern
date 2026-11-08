@@ -47,6 +47,12 @@ func _ready() -> void:
 		for i in 23:                     # the charge, then the beam fires...
 			await get_tree().physics_frame
 		get_tree().paused = true         # ...and the frame holds still for the snap (its timer still runs)
+	elif what.begins_with("at:"):   # at:x,y — pilot 1 hovers there (environment shots: water, lava, turrets)
+		await get_tree().create_timer(2.0).timeout
+		var xy := what.trim_prefix("at:").split(",")
+		var a = cur.get_ship("Ship_1_0")
+		a.gravity_scale = 0.0
+		a.place(Vector2(float(xy[0]), float(xy[1])))
 	elif what == "countdown":
 		await get_tree().create_timer(0.6).timeout
 	elif what == "race":

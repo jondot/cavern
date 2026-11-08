@@ -232,6 +232,7 @@ func validate_map(d: Variant) -> bool:
 		if not (d["modes"] is Array): return false
 		for m in d["modes"]:
 			if not (m is String): return false
+	if not load("res://scripts/hazards.gd").validate(d): return false   # zones, turrets, gates
 	return true
 
 

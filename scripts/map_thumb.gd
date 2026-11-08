@@ -3,6 +3,8 @@ extends Control
 ## A little picture of a level for the level picker: the cave drawn from the map JSON's
 ## polygons in the colours of the level's own style, with its pads marked.
 
+const HazardsScript := preload("res://scripts/hazards.gd")
+
 var map: Dictionary
 var _style: Dictionary
 
@@ -38,6 +40,7 @@ func _draw() -> void:
 	var xf := Transform2D(0.0, Vector2(sc, sc), 0.0, off)
 	draw_set_transform_matrix(xf)
 	var rock := _col("rock.cap", Color(0.2, 0.2, 0.25)).lerp(_col("rock.wall", Color.GRAY), 0.4)
+	HazardsScript.draw_zones(self, map, _col)   # water / lava / wind, under the rock
 	for s in map.get("solids", []):
 		var pts := PackedVector2Array()
 		for k in range(0, s.size() - 1, 2):
@@ -72,4 +75,5 @@ func _draw() -> void:
 		var cpos := Vector2(float(cr["pos"][0]), float(cr["pos"][1]) - 15.0)
 		var hs := 5.0 / sc
 		draw_rect(Rect2(cpos - Vector2(hs, hs), Vector2(hs * 2.0, hs * 2.0)), cc)
+	HazardsScript.draw_static(self, map, _col, 1.0 / sc)   # gates, switches, turrets
 	draw_set_transform_matrix(Transform2D.IDENTITY)

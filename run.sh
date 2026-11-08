@@ -13,6 +13,7 @@
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
 #   ./run.sh test                 headless gameplay tests (every tests/*_test.gd)
 #   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
+#   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; environment)
 #
 # Override the engine with GODOT=/path/to/godot ./run.sh
 set -euo pipefail
@@ -154,6 +155,19 @@ case "$cmd" in
       grep -E "RESULT|TEST" $LOGS/cavern-$t.log
       grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$t.log || exit 1
+    done
+    echo "-- environment_test (loopback: gates mirrored to a client, late-join sync)"
+    EPORT=$(( ${CAVERN_PORT:-7777} + 1 ))
+    "$G" --headless --path . -- --host --port=$EPORT --players=1 --map=turret-fortress \
+      --test=res://tests/environment_test.gd >$LOGS/cavern-env-host.log 2>&1 &
+    sleep 2
+    "$G" --headless --path . -- --join=127.0.0.1 --port=$EPORT --players=1 \
+      --test=res://tests/environment_test.gd >$LOGS/cavern-env-client.log 2>&1 || true
+    wait
+    for l in env-host env-client; do
+      grep -E "RESULT|TEST" $LOGS/cavern-$l.log
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
+      grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1
     done ;;
   export)
     # Export templates are pinned to the engine version and fetched once (~1.3 GB .tpz; only the

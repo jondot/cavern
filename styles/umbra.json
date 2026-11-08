@@ -165,6 +165,13 @@
   "mines": "#ff8a3d", "spread": "#f0e070", "laser": "#ff5ad0", "bomb": "#9ef06a", "mystery": "#b48cff",
   "reverse": "#ff9a2e", "heavy": "#8a8f9e", "floaty": "#a8d8ff", "sputter": "#d8c48a"
  },
+ "zone": {
+  "water": "#3a5a6a66", "water_surface": "#e8f4f0", "water_emission": 0.15,
+  "lava": "#d02a10", "lava_glow": "#ff7030", "lava_emission": 1.1, "lava_light": 2.0,
+  "wind": "#e8ecea38"
+ },
+ "turret": { "body": "#1c1e1f", "barrel": "#0b0c0c", "eye": "#ff4a2a" },
+ "gate": { "bar": "#d8d0b8", "switch_off": "#e0392b", "switch_on": "#9cf0c0" },
  "explosion": [
   "#ffffff",
   "#ffe8b8",

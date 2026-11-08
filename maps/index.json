@@ -192,6 +192,30 @@
    "name": "Treasure Hunt",
    "file": "treasure-hunt.json",
    "version": 1
+  },
+  {
+   "id": "flooded-grotto",
+   "name": "Flooded Grotto",
+   "file": "flooded-grotto.json",
+   "version": 1
+  },
+  {
+   "id": "wind-tunnel",
+   "name": "Wind Tunnel",
+   "file": "wind-tunnel.json",
+   "version": 1
+  },
+  {
+   "id": "lava-lake",
+   "name": "Lava Lake",
+   "file": "lava-lake.json",
+   "version": 1
+  },
+  {
+   "id": "turret-fortress",
+   "name": "Turret Fortress",
+   "file": "turret-fortress.json",
+   "version": 1
   }
  ]
 }
