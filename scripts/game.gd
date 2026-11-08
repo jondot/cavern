@@ -71,6 +71,8 @@ func _ready() -> void:
 	local_count = clampi(int(App.settings["local_players"]), 1, App.MAX_LOCAL)
 	if App.mode == "client":
 		local_count = clampi(local_count, 1, 2)
+	if App.mode == "local" and App.test_map != "":
+		local_count = 1          # level editor "Test fly": one pilot
 	_build_views()
 
 	spawner = MultiplayerSpawner.new()
@@ -87,7 +89,9 @@ func _ready() -> void:
 	match App.mode:
 		"local":
 			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-			_load_map_text(App.map_text(App.settings["map_id"]))
+			if App.test_map != "":   # level editor "Test fly": the map being made, free play
+				score_limit = 0
+			_load_map_text(App.test_map if App.test_map != "" else App.map_text(App.settings["map_id"]))
 			for i in local_count:
 				_host_add_player(1, i, "P%d" % (i + 1))
 			_begin_round()

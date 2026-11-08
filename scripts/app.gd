@@ -34,6 +34,7 @@ var settings := {
 
 var mode := "local"          # local | host | client
 var pending_map_text := ""    # map JSON text, used when the host streams a map to us
+var test_map := ""            # level editor "Test fly": the map JSON being made (editor.gd); "" = none
 
 
 func _ready() -> void:
@@ -164,7 +165,9 @@ func _register_map(path: String, source: String) -> void:
 			maps.remove_at(i)   # e.g. a downloaded v3 overrides the built-in v2
 			break
 	maps.append({
-		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "source": source, "version": ver,
+		# "made" = saved by the level editor (editor.gd / CaveDoc.AUTHOR)
+		"id": d["id"], "name": d.get("name", d["id"]), "path": path, "version": ver,
+		"source": "made" if source == "downloaded" and d.get("author", "") == "cavern-editor" else source,
 		"players": d.get("players", [2, 4]), "description": d.get("description", ""),
 	})
 

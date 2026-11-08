@@ -3,6 +3,7 @@ extends Node
 
 const MenuScript := preload("res://scripts/menu.gd")
 const GameScript := preload("res://scripts/game.gd")
+const LevelEditorScript := preload("res://scripts/editor.gd")
 
 var post: ColorRect
 var current: Node
@@ -22,6 +23,8 @@ func _ready() -> void:
 	elif args.has("join"):
 		if args["join"] != "1": App.settings["address"] = args["join"]
 		start_game("client")
+	elif args.has("editor"):   # --editor (start page) or --editor=<map id> (a copy of that level)
+		open_editor(args["editor"] if args["editor"] != "1" else "")
 	elif args.has("autostart") or args.has("shots"):
 		start_game("local")
 	else:
@@ -53,9 +56,14 @@ func _swap(n: Node) -> void:
 
 
 func show_menu() -> void:
+	if App.test_map != "":     # leaving an editor "Test fly" goes back to the editor
+		App.test_map = ""
+		open_editor()
+		return
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	var m: Control = MenuScript.new()
 	m.start_requested.connect(start_game)
+	m.editor_requested.connect(open_editor)
 	_swap(m)
 	_apply_post()
 
@@ -68,6 +76,17 @@ func start_game(mode: String) -> void:
 	g.demo = args.has("demo") or args.has("shots")
 	g.quit_to_menu.connect(show_menu)
 	_swap(g)
+	_apply_post()
+
+
+func open_editor(copy_id := "") -> void:
+	## the level editor (editor.gd); copy_id = start as a copy of that map
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	var e: Control = LevelEditorScript.new()
+	e.start_copy = copy_id
+	e.back_requested.connect(show_menu)
+	e.test_requested.connect(start_game.bind("local"))
+	_swap(e)
 	_apply_post()
 
 
