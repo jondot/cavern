@@ -10,6 +10,7 @@
 #   ./run.sh maps                 serve ./maps on :8000 to try FETCH MAPS in the menu
 #   ./run.sh editor               open the project in the Godot editor
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
+#   ./run.sh thumbs               render the level-picker pictures (maps/thumbs/); rerun after changing a map
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
 #   ./run.sh test                 headless gameplay tests (every tests/*_test.gd)
 #   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
@@ -94,6 +95,13 @@ case "$cmd" in
     echo "Serving maps on http://127.0.0.1:8000/index.json (Ctrl-C to stop)"
     cd maps && exec python3 -m http.server 8000 ;;
   editor) exec "$G" --path . --editor ;;
+  thumbs)
+    if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then X="xvfb-run -a -s \"-screen 0 1280x720x24\""; else X=""; fi
+    rm -f maps/thumbs/*.webp
+    eval $X '"$G"' --path . -- --test=res://tests/thumb_shot.gd
+    "$G" --headless --path . --import >/dev/null 2>&1 || true
+    sed -i.bak 's/^mipmaps\/generate=false/mipmaps\/generate=true/' maps/thumbs/*.import && rm -f maps/thumbs/*.bak   # drawn small: mipmaps
+    "$G" --headless --path . --import >/dev/null 2>&1 || true ;;
   shots)
     out="$(cd "$(dirname "${1:-docs}")" && pwd)/$(basename "${1:-docs}")"
     run() { if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then

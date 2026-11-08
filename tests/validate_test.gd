@@ -21,6 +21,13 @@ func _ready() -> void:
 		if m["source"] == "built-in":
 			n_builtin += 1
 	_check(n_builtin == idx["maps"].size(), "every built-in map passes the limits (%d/%d)" % [n_builtin, idx["maps"].size()])
+	var no_pic := []
+	for m in App.maps:
+		if m["source"] == "built-in":
+			var md: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(m["path"]))
+			if not ResourceLoader.exists(MapThumb.THUMBS % [md["id"], int(md.get("version", 1))]):
+				no_pic.append(md["id"])
+	_check(no_pic.is_empty(), "every built-in map has its picture (./run.sh thumbs), missing: %s" % [no_pic])
 
 	var base: Dictionary = JSON.parse_string(App.map_text("low-g-arena"))
 	_check(App.validate_map(base), "a normal map is accepted")

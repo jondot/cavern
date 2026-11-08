@@ -1,12 +1,16 @@
 class_name MapThumb
 extends Control
 ## A little picture of a level for the level picker: the cave drawn from the map JSON's
-## polygons in the colours of the level's own style, with its pads marked.
+## polygons in the colours of the level's own style, with its pads marked. Built-in levels have a
+## real 3D picture instead (`maps/thumbs/<id>-v<version>.webp`, made by `./run.sh thumbs`).
+
+const THUMBS := "res://maps/thumbs/%s-v%d.webp"
 
 const HazardsScript := preload("res://scripts/hazards.gd")
 
 var map: Dictionary
 var _style: Dictionary
+var _shot: Texture2D   # the rendered picture, when this exact map version has one
 
 
 func setup(d: Dictionary) -> void:
@@ -14,6 +18,12 @@ func setup(d: Dictionary) -> void:
 	var i := App.style_id_index(str(d.get("style", "")))
 	_style = App.styles[i] if i >= 0 else App.style()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the picture is drawn ~3x smaller
+	_shot = null
+	if d.get("id") is String and str(d["id"]).is_valid_filename():
+		var p := THUMBS % [d["id"], int(d.get("version", 1))]
+		if ResourceLoader.exists(p):
+			_shot = load(p)
 	queue_redraw()
 
 
@@ -34,6 +44,14 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
 		PackedColorArray([top, top, bottom, bottom]))
+	if _shot:   # the picture keeps its shape: fills the tile, cropping at most a little of a very tall or wide cave
+		var ts := _shot.get_size()
+		var k := minf(maxf(size.x / ts.x, size.y / ts.y), minf(size.x / ts.x, size.y / ts.y) * 1.3)
+		var dst := Rect2((size - ts * k) / 2.0, ts * k)
+		var vis := dst.intersection(Rect2(Vector2.ZERO, size))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03))
+		draw_texture_rect_region(_shot, vis, Rect2((vis.position - dst.position) / k, vis.size / k))
+		return
 	var msz := Vector2(float(map["size"][0]), float(map["size"][1]))
 	var sc := minf(size.x / msz.x, size.y / msz.y)
 	var off := (size - msz * sc) / 2.0

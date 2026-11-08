@@ -26,7 +26,7 @@ Nothing is installed system-wide.
 - If Cavern crashes, the menu offers to open the log folder next time.
 
 The menus use plain words and big targets (no dropdowns), in a quiet column over a live view of the cave:
-- **Play**: pick a cave from a grid of picture tiles (each drawn from the map in its own look), choose 1–4
+- **Play**: pick a cave from a grid of picture tiles (each a real picture of the whole level in its own look), choose 1–4
   split-screen pilots and how many wins it takes, then **Start**
 - **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by

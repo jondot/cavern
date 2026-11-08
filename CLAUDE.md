@@ -35,7 +35,9 @@ Read this file fully before changing anything; README.md is the player-facing do
   + accent bar on the focused line, short Tween motion (`Ui.reveal`, `_motion`), no emoji-like glyphs on buttons.
   Avoid Cinzel for numbers or names (its 1 reads as I): results title and countdown use `Ui.caps`.
   Pages: title / local / host / online / settings / controls (`menu.gd`, shared theme in `ui.gd`).
-  Levels are picked from **picture tiles** (`map_thumb.gd` draws each map JSON in its own style's colours).
+  Levels are picked from **picture tiles**: built-ins show a real 3D render of the whole level in its style
+  (`maps/thumbs/<id>-v<version>.webp`, made by `./run.sh thumbs` = `tests/thumb_shot.gd`; rerun after changing or adding
+  a map, `validate_test` fails otherwise); other maps fall back to `map_thumb.gd` drawing the JSON in its style's colours.
   Key rebinding, full screen/vsync/graphics/shake, pause, countdown → play → results with score limit + rematch.
 - **GTA-style minimap** per pilot (`minimap.gd`): round, north-up, ship-centred radar; pads, pilots
   (rim arrows when out of range), missiles, home "H" on the rim.
@@ -156,7 +158,7 @@ scripts/
   view3d.gd          class_name View3D: a 3D view (match cell, menu preview) rendered at real screen pixels + render_scale
   ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours (type variations MenuItem,
                      Primary, Pill, Tile, Caption, Heading), fonts (font/caps/display/logo), big_button/item/primary/back/pills
-  map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
+  map_thumb.gd       class_name MapThumb: level-picker tile: the rendered picture (maps/thumbs) or a drawing of the map JSON
   minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
   game.gd            match: hidden Sim viewport + split-screen 3D cells, MultiplayerSpawner, input, weapons, RPCs
   look.gd            class_name Look: 2D px <-> 3D mapping (K), shared style-driven materials/meshes, env/light config
@@ -313,6 +315,8 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
   Besides the style shots it renders menu pages and the pause/results overlays through `tests/ui_shot.gd`
   (`SHOT=menu:<page>|pause|results|countdown`, plus `--test=` and `--snap=`).
 - Show visual changes to the owner as screenshots; he picks styles by looking.
+- Level pictures: `./run.sh thumbs` (xvfb on Linux). Thumbnails seen from far back need volumetric fog off (it builds up
+  over the camera distance and washed every level out); `thumb_shot.gd` does that and refits fog to its distance.
 
 ## Gotchas already hit
 
