@@ -14,6 +14,7 @@ const MISSILE_RATE := 1.0       # s per missile while landed at a depot
 const CRASH_THRESHOLD := 135.0  # px/s of velocity change before a bump hurts
 const LAYER_SHIP := 2
 const SHIELD_TIME := 5.0         # s of invulnerability per shield crate
+const HULL_LAYER_BIT := 1 << 15   # render layer 16: model hulls (ship.models), not lit by ship glow lights
 const CHUTE_DAMP := 3.5          # linear damp under canopy: fall settles near gravity / damp px/s
 const CHUTE_MAX := 14.0          # s before a canopy that never touched down is cut away
 const CRATE_AMMO := 30           # rounds in an ammo crate
@@ -79,6 +80,9 @@ var _ammo_acc := 0.0
 var _missile_acc := 0.0
 var _vis: Node3D          # 2.5D visual root, follows the 2D body
 var _bank: Node3D         # rolls around the nose axis when turning
+var _hull_vis: Node3D     # the hull model under _bank (style model or built-in shapes)
+var _hull_key := ""       # which model spec _hull_vis was built from
+static var _models := {}  # res:// path -> PackedScene (null if missing)
 var _glow: OmniLight3D
 var _head: SpotLight3D
 var _flame: CPUParticles3D
@@ -514,49 +518,13 @@ func _build_visual() -> void:
 	_bank = Node3D.new()
 	_vis.add_child(_bank)
 
-	var hd := ArsenalScript.hull(hull)
 	_bank.scale = Vector3.ONE * hull_scale
-	var body := CSGPolygon3D.new()   # the hull's outline (arsenal.gd HULLS), extruded
-	var pts := PackedVector2Array()
-	for v in hd["outline"]:
-		pts.append(Look.plane(v))
-	body.polygon = pts
-	body.depth = 0.08 if hull != "tank" else 0.11
-	body.position.z = body.depth / 2.0
-	body.material = Look.material("ship%d" % (slot % 4))
-	_bank.add_child(body)
-	_hull_extras()
-
-	var ridge := MeshInstance3D.new()   # dorsal spine facing the camera
-	var pm := PrismMesh.new()
-	pm.size = Vector3(0.09, 0.07, 0.2)
-	ridge.mesh = pm
-	ridge.rotation.x = PI / 2
-	ridge.position = Vector3(0, 0.0, 0.06)
-	ridge.material_override = Look.material("ship%d" % (slot % 4))
-	_bank.add_child(ridge)
-
-	var canopy := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.03; sm.height = 0.06; sm.radial_segments = 12; sm.rings = 6
-	canopy.mesh = sm
-	canopy.scale = Vector3(0.9, 1.6, 0.9)
-	canopy.position = Vector3(0, 0.03, 0.085)
-	canopy.material_override = Look.material("canopy")
-	_bank.add_child(canopy)
-
-	for sx in [-1.0, 1.0]:
-		var eng := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.022; cm.bottom_radius = 0.028; cm.height = 0.07; cm.radial_segments = 10; cm.rings = 1
-		eng.mesh = cm
-		eng.position = Vector3(sx * 0.055, -0.075, 0.0)
-		eng.material_override = Look.material("trim_dark")
-		_bank.add_child(eng)
+	# the hull itself (a model from the style, or the built-in shapes) is built in _style_visual
 
 	_glow = OmniLight3D.new()
 	_glow.position = Vector3(0, 0, 0.35)
 	_glow.shadow_enabled = false
+	_glow.light_cull_mask = ~HULL_LAYER_BIT
 	_vis.add_child(_glow)
 
 	_head = SpotLight3D.new()
@@ -636,7 +604,153 @@ func _build_visual() -> void:
 	_style_visual()
 
 
-func _hull_extras() -> void:
+func _build_hull() -> void:
+	## (re)build the hull when the style's model for it changes (F1-F5 switch styles live)
+	var spec := _model_spec()
+	var key := str(spec)
+	if _hull_vis != null and key == _hull_key:
+		return
+	if _hull_vis != null:
+		_hull_vis.free()
+	_hull_key = key
+	_hull_vis = Node3D.new()
+	_hull_vis.name = "Hull"
+	_bank.add_child(_hull_vis)
+	var tail := -0.11 / hull_scale   # where the procedural hull's engines end
+	if spec.is_empty() or not _model_hull(_hull_vis, spec):
+		_procedural_hull(_hull_vis)
+	else:
+		tail = float(_hull_vis.get_meta("tail", tail))
+	_flame.position = Vector3(0, tail * hull_scale, 0)
+	_flame_light.position = Vector3(0, tail * hull_scale - 0.09, 0.15)
+
+
+func _model_spec() -> Dictionary:
+	## style `ship.models[hull]`: a res:// path or {path, rotation, scale, offset}; {} = procedural hull
+	var ship_d: Dictionary = App.style().get("ship", {})
+	var models: Variant = ship_d.get("models", {})
+	if not models is Dictionary or not models.has(hull):
+		return {}
+	var m: Variant = models[hull]
+	var spec: Dictionary = {"path": m} if m is String else (m as Dictionary).duplicate() if m is Dictionary else {}
+	if not str(spec.get("path", "")).begins_with("res://"):   # styles ship with the game; only packed models
+		return {}
+	for k in ["rotation", "scale", "parts"]:
+		if not spec.has(k) and ship_d.has("model_" + k):
+			spec[k] = ship_d["model_" + k]
+	return spec
+
+
+static func _model_scene(path: String) -> PackedScene:
+	if not _models.has(path):
+		_models[path] = load(path) if ResourceLoader.exists(path, "PackedScene") else null
+		if _models[path] == null:
+			push_warning("ship model missing: " + path)
+	return _models[path]
+
+
+func _model_hull(root: Node3D, spec: Dictionary) -> bool:
+	## an imported glTF hull, turned nose-up, fitted to the hull's footprint and recoloured from the style:
+	## each glTF material name maps (spec.parts) to a Look material; "ship"/"hull" are this pilot's colour
+	var ps := _model_scene(str(spec["path"]))
+	if ps == null:
+		return false
+	var model := ps.instantiate() as Node3D
+	if model == null:
+		return false
+	var rot: Variant = spec.get("rotation", [-90, 180, 0])   # glTF is y-up, z-forward; ours is z to the camera, y the nose
+	var r := Vector3(float(rot[0]), float(rot[1]), float(rot[2])) if rot is Array and rot.size() == 3 else Vector3(-90, 180, 0)
+	var pivot := Node3D.new()
+	pivot.rotation_degrees = r
+	pivot.add_child(model)
+	root.add_child(pivot)
+	var parts: Dictionary = spec.get("parts", {}) if spec.get("parts", {}) is Dictionary else {}
+	var box := AABB()
+	var first := true
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		mi.layers = HULL_LAYER_BIT   # out of reach of the pilots' glow lights, which would wash the shading flat
+		for i in mesh.get_surface_count():
+			var src: Material = mesh.surface_get_material(i)
+			var role := str(parts.get(src.resource_name if src else "", parts.get("*", "ship")))
+			if role == "ship" or role == "hull":   # tinted with this pilot's colour
+				role += str(slot % 4)
+			mi.set_surface_override_material(i, Look.material(role))
+		var to_root: Transform3D = pivot.transform * model.transform
+		var n: Node = mi
+		var chain := Transform3D.IDENTITY
+		while n != model:
+			chain = (n as Node3D).transform * chain
+			n = n.get_parent()
+		var b: AABB = (to_root * chain) * mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first or box.size.x <= 0.0 or box.size.y <= 0.0:
+		return true
+	# same footprint as the 2D hull: match the area of the outline's bounding box (silhouettes differ in shape)
+	var hd := ArsenalScript.hull(hull)
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for v in hd["outline"]:
+		var q := Look.plane(v)
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var k := sqrt((hi.x - lo.x) * (hi.y - lo.y) / (box.size.x * box.size.y)) * float(spec.get("scale", 1.0))
+	var c := box.get_center()
+	var off: Variant = spec.get("offset", [0, 0, 0])
+	var o := Vector3(float(off[0]), float(off[1]), float(off[2])) if off is Array and off.size() == 3 else Vector3.ZERO
+	root.scale = Vector3.ONE * k
+	# centre it on the outline's middle, mid-depth on the play plane
+	root.position = Vector3(-c.x * k, (lo.y + hi.y) * 0.5 - c.y * k, -c.z * k) + o
+	root.set_meta("tail", root.position.y + box.position.y * k)
+	return true
+
+
+func _procedural_hull(root: Node3D) -> void:
+	## the built-in hull, for styles without models: the outline extruded, a spine, canopy and engines
+	var hd := ArsenalScript.hull(hull)
+	var body := CSGPolygon3D.new()   # the hull's outline (arsenal.gd HULLS), extruded
+	var pts := PackedVector2Array()
+	for v in hd["outline"]:
+		pts.append(Look.plane(v))
+	body.polygon = pts
+	body.depth = 0.08 if hull != "tank" else 0.11
+	body.position.z = body.depth / 2.0
+	body.material = Look.material("ship%d" % (slot % 4))
+	root.add_child(body)
+	_hull_extras(root)
+
+	var ridge := MeshInstance3D.new()   # dorsal spine facing the camera
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.09, 0.07, 0.2)
+	ridge.mesh = pm
+	ridge.rotation.x = PI / 2
+	ridge.position = Vector3(0, 0.0, 0.06)
+	ridge.material_override = Look.material("ship%d" % (slot % 4))
+	root.add_child(ridge)
+
+	var canopy := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.03; sm.height = 0.06; sm.radial_segments = 12; sm.rings = 6
+	canopy.mesh = sm
+	canopy.scale = Vector3(0.9, 1.6, 0.9)
+	canopy.position = Vector3(0, 0.03, 0.085)
+	canopy.material_override = Look.material("canopy")
+	root.add_child(canopy)
+
+	for sx in [-1.0, 1.0]:
+		var eng := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.022; cm.bottom_radius = 0.028; cm.height = 0.07; cm.radial_segments = 10; cm.rings = 1
+		eng.mesh = cm
+		eng.position = Vector3(sx * 0.055, -0.075, 0.0)
+		eng.material_override = Look.material("trim_dark")
+		root.add_child(eng)
+
+
+func _hull_extras(root: Node3D) -> void:
 	## what makes each hull read at a glance: the Dart's swept canards, the Tank's armour pods
 	match hull:
 		"dart":
@@ -648,7 +762,7 @@ func _hull_extras() -> void:
 				fin.position = Vector3(sx * 0.06, 0.02, 0.0)
 				fin.rotation.z = -sx * 0.9
 				fin.material_override = Look.material("trim_dark")
-				_bank.add_child(fin)
+				root.add_child(fin)
 		"tank":
 			for sx in [-1.0, 1.0]:
 				var pod := MeshInstance3D.new()
@@ -657,7 +771,7 @@ func _hull_extras() -> void:
 				pod.mesh = bm
 				pod.position = Vector3(sx * 0.115, -0.04, 0.05)
 				pod.material_override = Look.material("trim_dark")
-				_bank.add_child(pod)
+				root.add_child(pod)
 			var plate := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
 			cm.top_radius = 0.05; cm.bottom_radius = 0.06; cm.height = 0.03; cm.radial_segments = 6; cm.rings = 1
@@ -665,7 +779,7 @@ func _hull_extras() -> void:
 			plate.rotation.x = PI / 2
 			plate.position = Vector3(0, -0.01, 0.12)
 			plate.material_override = Look.material("ship%d" % (slot % 4))
-			_bank.add_child(plate)
+			root.add_child(plate)
 
 
 func _build_curse_visual() -> void:
@@ -712,6 +826,7 @@ func _update_curse_visual() -> void:
 
 
 func _style_visual() -> void:
+	_build_hull()
 	var c := App.ship_color(slot)
 	_num.modulate = c
 	_num.outline_modulate = Color(0, 0, 0, 0.85)

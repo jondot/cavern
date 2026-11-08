@@ -88,12 +88,16 @@ static func _configure(key: String, m: Material) -> void:
 		m.set_shader_parameter("clouds", float(b.get("clouds", 0.0)))
 		m.set_shader_parameter("stars", float(b.get("stars", 0.0)))
 		m.set_shader_parameter("energy", float(b.get("energy", 1.0)))
-	elif key.begins_with("ship"):
-		var c := App.ship_color(int(key.trim_prefix("ship")))
+	elif key.begins_with("ship") or key.begins_with("hull"):
+		# ship<slot>: the built-in hull; hull<slot>: a model's body (ship.models), which may glow less
+		# so its shape and shading read
+		var c := App.ship_color(int(key.substr(4)))
 		_std(m, c, App.num("ship.metallic", 0.3), App.num("ship.roughness", 0.4))
 		m.emission_enabled = true
 		m.emission = c
 		m.emission_energy_multiplier = App.num("ship.emission", 0.2)
+		if key.begins_with("hull"):
+			m.emission_energy_multiplier = App.num("ship.model_emission", m.emission_energy_multiplier)
 		m.rim_enabled = App.num("ship.rim", 0.0) > 0.0
 		m.rim = App.num("ship.rim", 0.0)
 		m.rim_tint = 0.6
