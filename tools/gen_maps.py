@@ -25,6 +25,10 @@ COMFORT = 55       # informational: are pads still connected with roomier (110 p
 LIFT = 25          # a ship may rise this far off its pad before it needs full clearance
 POCKET_MAX = 400   # largest air piece (px^2) a ship can't sweep into before check_map complains
 CRATE_KINDS = ("parachute", "shield", "ammo", "missiles")
+# environment (scripts/hazards.gd): water / wind / lava zones, turrets, switch-operated gates
+GATE_THICK = 26    # px, as in hazards.gd
+SHOT_RANGE = 450   # a switch counts as usable if it can be shot from reachable air this close
+FLOW_MAX = 300     # px/s^2: currents and wind stay below thrust - gravity, so you can always fight them
 
 
 def polys(g):
@@ -134,6 +138,45 @@ def crate(x, y, kind, **kw):
     return dict(pos=[x, y], kind=kind, **kw)
 
 
+def turret(x, y, angle, **kw):
+    """Spec helper: a gun turret at (x, y) whose mount faces `angle` degrees (screen coords: 0 = right,
+    -90 = up, 90 = down). The generator adds a rock mount behind it and clears air in front."""
+    return dict(pos=[x, y], angle=angle, **kw)
+
+
+def _normal(t):
+    a = math.radians(t["angle"])
+    return math.cos(a), math.sin(a)
+
+
+def _along(t, d):
+    nx, ny = _normal(t)
+    return t["pos"][0] + nx * d, t["pos"][1] + ny * d
+
+
+def zone_json(z):
+    """Spec zone -> map zone: rect=(x0, y0, x1, y1) or poly=[(x, y), ...]; flow (px/s^2), damp, buoyancy."""
+    pts = z.get("poly") or [(z["rect"][0], z["rect"][1]), (z["rect"][2], z["rect"][1]),
+                            (z["rect"][2], z["rect"][3]), (z["rect"][0], z["rect"][3])]
+    out = {"kind": z["kind"], "polygon": [round(float(v), 1) for xy in pts for v in xy]}
+    for k in ("flow", "damp", "buoyancy"):
+        if k in z:
+            out[k] = list(z[k]) if k == "flow" else z[k]
+    return out
+
+
+def turret_json(t):
+    out = {"pos": list(t["pos"]), "angle": t["angle"]}
+    for k in ("range", "hp", "respawn"):
+        if k in t:
+            out[k] = t[k]
+    return out
+
+
+def gate_json(g):
+    return {"a": list(g["a"]), "b": list(g["b"]), "switch": list(g["switch"]), "open_time": g.get("open_time", 6)}
+
+
 def seal_pockets(solid, W, H, seeds):
     """Turn air the ship can't get into (sealed bubbles, crevices narrower than its clearance) into rock,
     so no level has a hole you can see but never reach."""
@@ -167,6 +210,8 @@ def build(spec):
     for c in spec.get("crates", []):
         x, y = c["pos"]
         pad_rooms.append(box(x - 45, y - 100, x + 45, y))
+    for r in spec.get("pits", []):          # boxy dips carved after roughening (lava pools), no rng used
+        pad_rooms.append(box(*r))
     for t in spec.get("extra_tunnels", []):   # added to older maps later; own rng keeps the rest unchanged
         r2 = np.random.default_rng(spec["seed"] + 1000)
         pad_rooms.append(roughen(noisy_line(t["path"], r2, t.get("wobble", 25)).buffer(t["width"] / 2, quad_segs=6)
@@ -206,6 +251,14 @@ def build(spec):
         islands.append(box(x - lw / 2, y, x + lw / 2, y + c.get("plinth", 40 if "perch" in c else 50)))
     if islands:
         solid = unary_union([solid] + islands)
+    # environment: a rock mount behind each turret, a socket at each end of a gate; air in front of turrets
+    env_rock = [Point(*_along(t, -24)).buffer(24, quad_segs=8) for t in spec.get("turrets", [])]
+    env_rock += [Point(*g[k]).buffer(18, quad_segs=8) for g in spec.get("gates", []) for k in ("a", "b")]
+    if env_rock:
+        solid = unary_union([solid] + env_rock)
+    env_air = [Point(*_along(t, 34)).buffer(32, quad_segs=8) for t in spec.get("turrets", [])]
+    if env_air:
+        solid = solid.difference(unary_union(env_air))
     # crates need their air even when they sit on a roughened rock (dune, pillar, bumper)
     crate_air = [box(c["pos"][0] - 40, c["pos"][1] - 80, c["pos"][0] + 40, c["pos"][1]) for c in spec.get("crates", [])]
     if crate_air:
@@ -248,6 +301,9 @@ def build(spec):
         "physics": spec["physics"],
         "pads": [pad_json(p) for p in spec["pads"]],
         **({"crates": [crate_json(c) for c in spec["crates"]]} if spec.get("crates") else {}),
+        **({"zones": [zone_json(z) for z in spec["zones"]]} if spec.get("zones") else {}),
+        **({"turrets": [turret_json(t) for t in spec["turrets"]]} if spec.get("turrets") else {}),
+        **({"gates": [gate_json(g) for g in spec["gates"]]} if spec.get("gates") else {}),
         "solids": solids,
         "edges": edges,
     }
@@ -398,6 +454,7 @@ SPECS = [
         ],
         "chambers": [(1400, 1300, 270, 200)],
         "crates": [crate(850, 1360, "shield"), crate(1950, 1360, "missiles")],
+        "turrets": [turret(1400, 1105, 90, range=600)],
         "pads": [
             {"pos": [420, 520], "width": 110, "home": 0},
             {"pos": [2380, 2260], "width": 110, "home": 1},
@@ -777,6 +834,7 @@ SPECS += [
         ],
         "chambers": [(1000, 380, 540, 210), (1000, 3070, 780, 230), (290, 1910, 170, 130), (1710, 1110, 170, 130)],
         "crates": [crate(790, 560, "shield"), crate(1210, 560, "parachute"), crate(1000, 1580, "missiles")],
+        "zones": [{"kind": "wind", "rect": (1270, 700, 1530, 2950), "flow": (0, -110)}],   # updraft: the fast lane
         "pads": [
             {"pos": [420, 3270], "width": 110, "home": 0},
             {"pos": [1580, 3270], "width": 110, "home": 1},
@@ -831,6 +889,7 @@ SPECS += [
         "chambers": [(1500, 1130, 560, 350)],
         "crates": [crate(1180, 1410, "shield"), crate(1820, 1410, "missiles"),
                    crate(1240, 1060, "ammo", perch=40), crate(1760, 1060, "missiles", perch=40)],
+        "turrets": [turret(948, 1150, 0, range=650), turret(2052, 1150, 180, range=650)],
         "pads": [
             {"pos": [470, 1960], "width": 120, "home": 0},
             {"pos": [2530, 1960], "width": 120, "home": 1},
@@ -900,6 +959,8 @@ SPECS += [
         "rocks": [[(620, 1400), (840, 1060), (960, 1060), (1180, 1400)],
                   [(2220, 1400), (2440, 1060), (2560, 1060), (2780, 1400)]],
         "crates": [crate(900, 1060, "shield"), crate(2500, 1060, "shield"), crate(1700, 380, "ammo")],
+        "zones": [{"kind": "wind", "rect": (480, 820, 1420, 1300), "flow": (70, 0)},
+                  {"kind": "wind", "rect": (1980, 820, 2920, 1300), "flow": (-70, 0)}],
         "pads": [
             {"pos": [330, 1080], "width": 110, "home": 0},
             {"pos": [3070, 1080], "width": 110, "home": 1},
@@ -957,6 +1018,9 @@ SPECS += [
         ],
         "chambers": [],
         "crates": [crate(1050, 555, "parachute"), crate(1550, 555, "parachute"), crate(1560, 1755, "shield")],
+        "pits": [(1450, 1100, 1650, 1225), (980, 1700, 1160, 1825)],
+        "zones": [{"kind": "lava", "rect": (1440, 1172, 1660, 1240)},
+                  {"kind": "lava", "rect": (970, 1772, 1170, 1840)}],
         "pads": [
             {"pos": [800, 2355], "width": 110, "home": 0},
             {"pos": [1800, 2355], "width": 110, "home": 1},
@@ -1041,6 +1105,8 @@ SPECS += [
             (3400 - 1180, 1450, 3400 - 860, 1620), (3400 - 1130, 820, 3400 - 640, 960), (3400 - 620, 460, 3400 - 480, 700),
         ],
         "crates": [crate(1000, 480, "parachute"), crate(2400, 480, "parachute"), crate(1700, 1100, "shield", perch=55)],
+        "gates": [{"a": (1120, 1425), "b": (1120, 1645), "switch": (1260, 1400), "open_time": 8},
+                  {"a": (2280, 1425), "b": (2280, 1645), "switch": (2140, 1400), "open_time": 8}],
         "pads": [
             {"pos": [380, 1620], "width": 110, "home": 0},
             {"pos": [3020, 1620], "width": 110, "home": 1},
@@ -1175,6 +1241,185 @@ SPECS += [
 ]
 
 
+
+# Levels 33-36: the environment (scripts/hazards.gd): water with currents, wind, lava, turrets, gates.
+SPECS += [
+    {
+        "id": "flooded-grotto", "version": 1, "name": "Flooded Grotto", "style": "luminara", "seed": 301,
+        "players": [2, 4],
+        "description": "Half the cave is flooded: dive in to sneak around, but the current pushes you along.",
+        "size": [3000, 2300],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(350, 420), (1500, 400), (2650, 420)], "width": 240, "wobble": 25},
+            {"path": [(350, 1850), (1500, 1870), (2650, 1850)], "width": 260, "wobble": 25},
+            {"path": [(350, 420), (350, 1850)], "width": 220, "wobble": 25},
+            {"path": [(2650, 420), (2650, 1850)], "width": 220, "wobble": 25},
+            {"path": [(1500, 420), (1500, 950)], "width": 180, "wobble": 15},
+        ],
+        "chambers": [(1500, 1300, 650, 400)],
+        "zones": [{"kind": "water", "rect": (60, 1450, 2940, 2240), "flow": (110, 0)}],
+        "crates": [crate(1500, 1150, "missiles", perch=50), crate(700, 1985, "shield"), crate(2300, 1985, "parachute")],
+        "pads": [
+            {"pos": [550, 540], "width": 110, "home": 0},
+            {"pos": [2450, 540], "width": 110, "home": 1},
+            {"pos": [850, 535], "width": 110, "home": 2},
+            {"pos": [2150, 535], "width": 110, "home": 3},
+            {"pos": [1150, 530], "width": 110, "kind": "ammo"},
+            {"pos": [1850, 530], "width": 110, "kind": "fuel"},
+            {"pos": [1000, 1990], "width": 110, "kind": "ammo"},
+            {"pos": [1500, 2000], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "wind-tunnel", "version": 1, "name": "Wind Tunnel", "style": "voxel-storm", "seed": 302,
+        "players": [2, 4],
+        "description": "Giant fans blow through the long tunnels: ride the wind one way, fight it the other.",
+        "size": [3400, 2100],
+        "physics": {"gravity": 150, "linear_damp": 0.1},
+        "tunnels": [
+            {"path": [(300, 600), (1700, 580), (3100, 600)], "width": 260, "wobble": 20},
+            {"path": [(300, 1500), (1700, 1520), (3100, 1500)], "width": 260, "wobble": 20},
+            {"path": [(300, 600), (300, 1500)], "width": 240, "wobble": 20},
+            {"path": [(3100, 600), (3100, 1500)], "width": 240, "wobble": 20},
+            {"path": [(1700, 600), (1700, 1500)], "width": 200, "wobble": 15},
+        ],
+        "zones": [{"kind": "wind", "rect": (480, 420, 2920, 760), "flow": (150, 0)},
+                  {"kind": "wind", "rect": (480, 1340, 2920, 1680), "flow": (-150, 0)},
+                  {"kind": "wind", "rect": (1580, 760, 1820, 1340), "flow": (0, -110)}],
+        "crates": [crate(950, 1630, "shield"), crate(2450, 730, "missiles"), crate(2900, 1630, "parachute")],
+        "pads": [
+            {"pos": [700, 725], "width": 110, "home": 0},
+            {"pos": [2700, 1630], "width": 110, "home": 1},
+            {"pos": [700, 1630], "width": 110, "home": 2},
+            {"pos": [2700, 730], "width": 110, "home": 3},
+            {"pos": [1200, 720], "width": 110, "kind": "fuel"},
+            {"pos": [2200, 1630], "width": 110, "kind": "fuel"},
+            {"pos": [2200, 730], "width": 110, "kind": "ammo"},
+            {"pos": [1200, 1640], "width": 110, "kind": "ammo"},
+            {"pos": [1700, 1640], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "lava-lake", "version": 1, "name": "Lava Lake", "style": "umbra", "seed": 303,
+        "players": [2, 4],
+        "description": "A glowing lava lake fills the middle: hop across on the rocks, and never touch the lava!",
+        "size": [3200, 2000],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [],
+        "rooms": [(150, 330, 3050, 1880)],
+        "islands": [(1600, 720, 170)],
+        "rocks": [[(60, 1360), (640, 1360), (760, 1950), (60, 1950)],
+                  [(3140, 1360), (2560, 1360), (2440, 1950), (3140, 1950)],
+                  floor_pillar(1050, 1310, 230, 1950), floor_pillar(1600, 1265, 250, 1950),
+                  floor_pillar(2150, 1310, 230, 1950)],
+        "zones": [{"kind": "lava", "rect": (60, 1460, 3140, 1940)}],
+        "crates": [crate(1330, 1050, "shield", perch=45), crate(1870, 1050, "parachute", perch=45)],
+        "pads": [
+            {"pos": [260, 1360], "width": 110, "home": 0},
+            {"pos": [2940, 1360], "width": 110, "home": 1},
+            {"pos": [500, 1360], "width": 110, "home": 2},
+            {"pos": [2700, 1360], "width": 110, "home": 3},
+            {"pos": [1050, 1290], "width": 110, "kind": "ammo"},
+            {"pos": [2150, 1290], "width": 110, "kind": "fuel"},
+            {"pos": [1600, 1245], "width": 120, "kind": "missiles", "stock": 3},
+        ],
+    },
+    {
+        "id": "turret-fortress", "version": 1, "name": "Turret Fortress", "style": "steel-abyss", "seed": 304,
+        "players": [2, 4],
+        "description": "A fortress of guard turrets: shoot the switch to open the gate and grab the missiles inside.",
+        "size": [3200, 2250],
+        "physics": {"gravity": 150, "linear_damp": 0.12},
+        "tunnels": [
+            {"path": [(350, 400), (1600, 390), (2850, 400)], "width": 240, "wobble": 20},
+            {"path": [(350, 1850), (1600, 1860), (2850, 1850)], "width": 260, "wobble": 20},
+            {"path": [(350, 400), (350, 1850)], "width": 220, "wobble": 25},
+            {"path": [(2850, 400), (2850, 1850)], "width": 220, "wobble": 25},
+            {"path": [(1600, 400), (1600, 900)], "width": 170, "wobble": 10},
+            {"path": [(1600, 1400), (1600, 1850)], "width": 170, "wobble": 10},
+        ],
+        "chambers": [(1600, 1150, 450, 300)],
+        "turrets": [turret(1330, 282, 90, range=550), turret(1870, 282, 90, range=550),
+                    turret(1162, 1150, 0, range=600), turret(2038, 1150, 180, range=600)],
+        "gates": [{"a": (1480, 700), "b": (1720, 700), "switch": (1600, 330), "open_time": 7},
+                  {"a": (1480, 1620), "b": (1720, 1620), "switch": (1600, 1010), "open_time": 7}],
+        "crates": [crate(1900, 1395, "missiles"), crate(900, 1980, "shield")],
+        "pads": [
+            {"pos": [650, 1980], "width": 110, "home": 0},
+            {"pos": [2550, 1980], "width": 110, "home": 1},
+            {"pos": [1150, 1985], "width": 110, "home": 2},
+            {"pos": [2050, 1985], "width": 110, "home": 3},
+            {"pos": [650, 520], "width": 110, "kind": "fuel"},
+            {"pos": [2550, 520], "width": 110, "kind": "ammo"},
+            {"pos": [1600, 1990], "width": 120, "kind": "ammo"},
+            {"pos": [1300, 1400], "width": 120, "kind": "missiles", "stock": 4},
+        ],
+    },
+]
+
+def check_environment(m, rock, problems):
+    """Zones, turrets and gates (scripts/hazards.gd), checked honestly:
+    - lava is solid for reachability: no pad, crate or loop may need a swim through lava;
+    - water and wind are passable, but their push must stay below what a ship can fight;
+    - a gate is solid until its switch target can be shot from reachable air (within SHOT_RANGE px,
+      with a clear line); opening one gate can make the next switch reachable, so iterate;
+    - a turret needs rock behind it and air in front.
+    Returns (rock as the ship must treat it, report suffix)."""
+    zones = m.get("zones", [])
+    lava = [Polygon(list(zip(z["polygon"][0::2], z["polygon"][1::2]))).buffer(0) for z in zones if z["kind"] == "lava"]
+    for k, z in enumerate(zones):
+        fx, fy = z.get("flow", [0, 0])
+        if math.hypot(fx, fy) > FLOW_MAX:
+            problems.append(f"zone {k} ({z['kind']}): flow {math.hypot(fx, fy):.0f} > {FLOW_MAX} px/s^2")
+    if lava:
+        lv = unary_union(lava)
+        for k, p in enumerate(m["pads"]):
+            if lv.distance(Point(p["pos"][0], p["pos"][1] - 30)) < CLEARANCE:
+                problems.append(f"pad {k} {p['pos']}: spawns in or next to lava")
+        for k, c in enumerate(m.get("crates", [])):
+            if lv.distance(Point(c["pos"][0], c["pos"][1] - 15)) < CLEARANCE:
+                problems.append(f"crate {k} {c['pos']}: in or next to lava")
+        rock = unary_union([rock, lv])
+    for k, t in enumerate(m.get("turrets", [])):
+        if not rock.contains(Point(*_along(t, -22))):
+            problems.append(f"turret {k} {t['pos']}: no rock behind it")
+        if rock.intersects(Point(*_along(t, 30)).buffer(12)):
+            problems.append(f"turret {k} {t['pos']}: no air in front of it")
+    gates = m.get("gates", [])
+    bars = [LineString([g["a"], g["b"]]).buffer(GATE_THICK / 2 + 2) for g in gates]
+    closed = set(range(len(gates)))
+    W, H = m["size"]
+    # ships start on home pads; any other pad may be the prize behind a gate
+    seeds = [(p["pos"][0], p["pos"][1] - 30) for p in m["pads"] if p.get("home", -1) >= 0]
+    for k, g in enumerate(gates):
+        for e in ("a", "b"):
+            if not rock.buffer(4).contains(Point(*g[e])):
+                problems.append(f"gate {k}: end {e} {g[e]} is not in rock, the gate leaks")
+    while closed:
+        solid = unary_union([rock] + [bars[i] for i in closed])
+        reach, _ = reachable(box(0, 0, W, H).difference(solid), seeds)
+        opened = []
+        for i in closed:
+            sw = Point(*gates[i]["switch"])
+            if reach.is_empty or reach.distance(sw) > SHOT_RANGE:
+                continue
+            from shapely.ops import nearest_points
+            near = nearest_points(reach, sw)[0]
+            shot = LineString([near, sw])
+            if shot.length < 1 or not solid.intersects(shot.difference(sw.buffer(14))):
+                opened.append(i)
+        if not opened:
+            break
+        closed -= set(opened)
+    for i in sorted(closed):
+        problems.append(f"gate {i}: its switch {gates[i]['switch']} can't be shot from reachable air")
+    if closed:
+        rock = unary_union([rock] + [bars[i] for i in closed])
+    n = (len(zones), len(m.get("turrets", [])), len(gates))
+    return rock, (f" env={n[0]}z/{n[1]}t/{n[2]}g" if any(n) else "")
+
+
 def check_map(m):
     """Traversability check on the map as the game sees it (its solids).
 
@@ -1188,8 +1433,9 @@ def check_map(m):
     Returns (ok, report_line, problems)."""
     W, H = m["size"]
     rock = unary_union([Polygon(list(zip(s[0::2], s[1::2]))).buffer(0) for s in m["solids"]])
-    free = box(0, 0, W, H).difference(rock)
     problems = []
+    rock, env_line = check_environment(m, rock, problems)
+    free = box(0, 0, W, H).difference(rock)
 
     def comps_of(r):
         return polys(free.buffer(-r))
@@ -1253,7 +1499,7 @@ def check_map(m):
     comfort = "yes" if len(ch) == 1 and None not in ch else "no"
     ok = not problems
     line = (f"{m['id']:<20} {'OK  ' if ok else 'FAIL'} pads={len(m['pads'])} crates={len(m.get('crates', []))} "
-            f"loops={loops} lost_air={left.area:.0f}px^2 connected@{COMFORT}px={comfort}")
+            f"loops={loops} lost_air={left.area:.0f}px^2 connected@{COMFORT}px={comfort}{env_line}")
     return ok, line, problems
 
 
