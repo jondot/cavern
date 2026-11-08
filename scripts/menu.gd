@@ -14,7 +14,7 @@ const LanScript := preload("res://scripts/lan.gd")   # games on the same network
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
 const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
 const ArsenalScript := preload("res://scripts/arsenal.gd")
-const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile", "Power-up"]
+const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile", "Power-up"]  # i18n
 
 var pages := {}                 # name -> VBoxContainer
 var page := ""
@@ -46,6 +46,8 @@ var _scroll: ScrollContainer     # around the page stack; as tall as the page, o
 var lan_list: VBoxContainer       # online page: one big JOIN button per game found on the network
 var _lan: Node                    # lan.gd looking while the online page shows
 var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
+var language_pills: Container    # Options: Auto + each language (l10n.gd)
+var _ver: Label
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _ready() -> void:
 	for side in ["left", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 32)
 	margin.add_theme_constant_override("margin_left", 44)
+	margin.add_theme_constant_override("margin_right", 44)   # the edge the column sits on in Hebrew (RTL)
 	add_child(margin)
 	var colm := VBoxContainer.new()
 	colm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -185,7 +188,8 @@ func _page_title(stack: Node) -> void:
 	b_credits.add_theme_font_size_override("font_size", 15)
 	b_credits.tooltip_text = "Who made Cavern, and the music, sounds and engine"
 	foot.add_child(b_credits)
-	var ver := Ui.label("version " + Release.version(), 13, 0.6)
+	var ver := Ui.label(tr("version %s") % Release.version(), 13, 0.6)
+	_ver = ver
 	ver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ver.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -280,7 +284,7 @@ func _cycle_hull(li: int) -> void:
 func _sync_hulls() -> void:
 	for e in hull_buttons:
 		var hd: Dictionary = ArsenalScript.hull(App.hull_for(e[1]))
-		e[0].text = "%d · %s" % [e[1] + 1, hd["name"]]
+		e[0].text = "%d · %s" % [e[1] + 1, tr(hd["name"])]
 		e[0].tooltip_text = hd["hint"]
 		e[0].modulate = Color.WHITE if e[1] < int(App.settings["local_players"]) else Color(1, 1, 1, 0.45)
 
@@ -316,7 +320,8 @@ func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
 	th.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	th.setup(_map_data(m["id"]))
 	v.add_child(th)
-	var l := Ui.label("%s%s" % [m["name"], "  ⬇" if m["source"] == "downloaded" else ("  ✎" if m["source"] == "made" else "")], 16)
+	var mark: String = "  ⬇" if m["source"] == "downloaded" else ("  ✎" if m["source"] == "made" else "")
+	var l := Ui.label(m["name"] if mark == "" else "%s%s" % [m["name"], mark], 16)   # a bare name translates itself (l10n.gd)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -415,8 +420,8 @@ func _fill_lan() -> void:
 		lan_list.add_child(Ui.label("Looking for games on your network…", 14, 0.7))
 		return
 	for g in found.slice(0, 4):
-		var hint := "%s · %d %s" % [g["map"], g["players"], "pilot" if g["players"] == 1 else "pilots"]
-		var b := Ui.big_button("▶  FLY WITH %s" % g["name"].to_upper(), hint, _join_lan.bind(g))
+		var hint := tr_n("%s · %d pilot", "%s · %d pilots", g["players"]) % [tr(g["map"]), g["players"]]
+		var b := Ui.big_button(tr("▶  FLY WITH %s") % g["name"].to_upper(), hint, _join_lan.bind(g))
 		lan_list.add_child(b)
 	if had_focus:
 		lan_list.get_child(0).grab_focus()
@@ -431,7 +436,7 @@ func _join_lan(g: Dictionary) -> void:
 func _page_settings(stack: Node) -> void:
 	var p := _new_page(stack, "settings")
 	p.add_child(Ui.heading("Options", 24))
-	for v in [["🔊 Volume", "vol_master"], ["♪ Music", "vol_music"], ["💥 Sounds", "vol_sfx"]]:
+	for v in [["🔊 Volume", "vol_master"], ["♪ Music", "vol_music"], ["💥 Sounds", "vol_sfx"]]:  # i18n
 		var key: String = v[1]
 		p.add_child(Ui.row(v[0], Ui.slider(float(App.settings[key]), func(x): App.set_setting(key, x))))
 	p.add_child(Ui.row("Full screen", Ui.pills(["Off", "On"], 1 if App.settings["fullscreen"] else 0,
@@ -446,11 +451,14 @@ func _page_settings(stack: Node) -> void:
 	p.add_child(Ui.row("Graphics", quality_pills))
 	p.add_child(Ui.row("No tearing", Ui.pills(["Off", "On"], 1 if App.settings["vsync"] else 0,
 		func(i): App.set_setting("vsync", i == 1), 90.0)))
-	var looks := ["Cave's own"]
+	var looks := ["Cave's own"]  # i18n
 	for s in App.styles:
 		looks.append(s["name"])
 	style_pills = Ui.pills(looks, 0, _on_style_pill, 90.0, true)
 	p.add_child(Ui.row("World look", style_pills))
+	language_pills = Ui.pills(L10n.pill_names(), L10n.pick_index(),   # l10n.gd: the menu re-translates live
+		func(i): App.set_setting("language", L10n.LANGS[i]), 90.0, true)
+	p.add_child(Ui.row("Language", language_pills))
 	p.add_child(HSeparator.new())
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -591,9 +599,13 @@ func _on_map(i: int) -> void:
 			if b is Button and not b.is_queued_for_deletion():
 				b.set_pressed_no_signal(b.get_meta("map_id") == m["id"])
 	_preview_map(m["id"])
+	_show_desc(m)
+
+
+func _show_desc(m: Dictionary) -> void:
 	for d in map_descs:
-		d.text = "%s — %s" % [m["name"], m["description"]]
-		d.tooltip_text = m["description"]
+		d.text = "%s — %s" % [tr(m["name"]), tr(m["description"])]
+		d.tooltip_text = tr(m["description"])
 
 
 func _restyle() -> void:
@@ -601,7 +613,30 @@ func _restyle() -> void:
 	var pick := str(App.settings["style_pick"])
 	Ui.set_pill(style_pills, 0 if pick == "level" else App.style_id_index(pick) + 1)
 	title.add_theme_color_override("font_color", App.col("ui.accent", App.col("ui.fg", Color.WHITE)))
-	style_note.text = "World look: %s   ·   F1–F5 to try another" % App.style()["name"]
+	style_note.text = tr("World look: %s   ·   F1–F5 to try another") % App.style()["name"]
+
+
+func _notification(what: int) -> void:
+	## the language changed (Options): plain texts re-translate by themselves; redo the made-up ones
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and title:
+		_relocalize.call_deferred()
+
+
+func _relocalize() -> void:
+	_ver.text = tr("version %s") % Release.version()
+	Ui.set_pill(language_pills, L10n.pick_index())
+	_restyle()
+	_sync_widgets()
+	for m in App.maps:
+		if m["id"] == App.settings["map_id"]:
+			_show_desc(m)
+	_fill_lan()
+	var credits := find_child("CreditsText", true, false)
+	if credits:
+		Credits.fill(credits)
+	if page == "missions":
+		MissionMenu.refresh(self)
+	_fit_page.call_deferred()
 
 
 # ------------------------------------------------------------------ live preview
@@ -657,14 +692,14 @@ func _process(delta: float) -> void:
 
 func _download_maps() -> void:
 	var url: String = App.settings["maps_url"]
-	status.text = "Looking for caves at %s ..." % url
+	status.text = tr("Looking for caves at %s ...") % url
 	var err := http.request(url)
 	if err != OK:
-		status.text = "Couldn't connect (%s)" % error_string(err)
+		status.text = tr("Couldn't connect (%s)") % error_string(err)
 		return
 	var res: Array = await http.request_completed
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
-		status.text = "Couldn't get the cave list (result %d, HTTP %d)" % [res[0], res[1]]
+		status.text = tr("Couldn't get the cave list (result %d, HTTP %d)") % [res[0], res[1]]
 		return
 	var idx = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
 	if not (idx is Dictionary) or not (idx.get("maps") is Array):
@@ -686,4 +721,4 @@ func _download_maps() -> void:
 				got += 1
 	App.refresh_maps()
 	_fill_maps()
-	status.text = "Got %d new cave%s! Find them under PLAY." % [got, "" if got == 1 else "s"]
+	status.text = tr_n("Got %d new cave! Find it under PLAY.", "Got %d new caves! Find them under PLAY.", got) % got
