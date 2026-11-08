@@ -27,8 +27,13 @@ Read this file fully before changing anything; README.md is the player-facing do
 - Weapons: cannon (fast bullets, gravity-affected, 60 rounds) and 3 homing missiles (proportional
   navigation, fuel-limited turn rate, gimbal + line-of-sight lock loss, so they can be evaded).
 - Pad kinds: home / fuel (fuel+repair), ammo (cannon rounds), missiles (depot with regrowing `stock`).
-- Game shell: kid-friendly menus (owner asked for "less technical, more kid-friendly"): Fredoka font,
-  big two-line buttons, toggle "pills" instead of dropdowns, plain words (Options, World look, Wins needed).
+- Game shell: friendly, plain-worded menus (owner first asked for "less technical, more kid-friendly"; then, on
+  2026-11-08, that it looked "too much like crayon childish thing, make it better"). So: plain words (Options, World
+  look, Wins needed), toggle "pills" instead of dropdowns, but a grown-up indie look (Ori / Hollow Knight / Celeste
+  menus): a left column of letter-spaced menu lines over the live 3D cave (a scrim from the menu edge, mirrored in
+  Hebrew), Cinzel word mark and page titles, Heebo text, hairline borders, small radii, translucent panels, a wash
+  + accent bar on the focused line, short Tween motion (`Ui.reveal`, `_motion`), no emoji-like glyphs on buttons.
+  Avoid Cinzel for numbers or names (its 1 reads as I): results title and countdown use `Ui.caps`.
   Pages: title / local / host / online / settings / controls (`menu.gd`, shared theme in `ui.gd`).
   Levels are picked from **picture tiles** (`map_thumb.gd` draws each map JSON in its own style's colours).
   Key rebinding, full screen/vsync/graphics/shake, pause, countdown → play → results with score limit + rematch.
@@ -131,7 +136,8 @@ scripts/
   arsenal.gd, modes.gd, bot.gd, breakable.gd, hazards.gd, missions.gd   Game children / level parts (see "Added")
   netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
   access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
-  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
+  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours (type variations MenuItem,
+                     Primary, Pill, Tile, Caption, Heading), fonts (font/caps/display/logo), big_button/item/primary/back/pills
   map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
   minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
   game.gd            match: hidden Sim viewport + split-screen 3D cells, MultiplayerSpawner, input, weapons, RPCs
@@ -147,7 +153,7 @@ scripts/
   sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
 shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
-fonts/               Fredoka.ttf (variable, OFL) + licence
+fonts/               Cinzel (titles), Frank Ruhl Libre (Hebrew titles), Heebo (text, Latin + Hebrew): variable, OFL + licences
 audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
 missions/*.json      tutorial + 8 missions (format cavern-mission/1)
@@ -201,8 +207,10 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
 - **Quality**: `settings.quality` high/low; low drops volumetric fog, SSAO, SSIL, DOF, spot shadows, MSAA.
   Applied in `Look` — styles never branch on it.
 - **Post-FX per cell**: each split-screen cell has `BackBufferCopy` + its own post `ColorRect`, so
-  vignette/grain is per screen and the HUD (drawn after) stays readable. The menu uses a global post
-  layer with resolution-eating effects (pixelate, palette levels) disabled.
+  vignette/grain is per screen and the HUD (drawn after) stays readable. The menu does the same for its
+  live preview only (`menu.preview_post`), so menu text stays crisp; main.gd's global post layer is off
+  for the menu and the game. The preview camera is clamped inside the map and the preview Level skips
+  style layers in front of the play plane (`level.foreground = false`): both showed as big black blocks.
 - **Maps**: collision needs hole-free polygons, so `solids` are pre-split by the generator; `edges` are the
   unsplit outlines for drawing (drawing solids' outlines would show tile seams). Every pad has a solid
   plinth under it. Downloaded maps go to `user://maps/`; a map replaces a registered one with the same `id`
