@@ -260,6 +260,8 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
   - Every `.ogg` in `audio/music/` joins the playlist.
 - **Assets:** all CC0. Effects are Kenney's Sci-Fi and Interface packs; music is from OpenGameArt.
   See [`audio/CREDITS.md`](audio/CREDITS.md).
+- **Ship models:** CC0 low-poly spaceships by Quaternius, recoloured per look and pilot.
+  See [`models/CREDITS.md`](models/CREDITS.md).
 
 ## Libraries / engine services used (nothing hand-rolled)
 

@@ -173,7 +173,15 @@
   "headlight_fog": 1.5,
   "canopy": "#ffffff",
   "canopy_emission": 4.0,
-  "trim": "#20303a"
+  "trim": "#20303a",
+  "models": {
+   "dart": "res://models/ships/dart.glb",
+   "classic": "res://models/ships/classic.glb",
+   "tank": "res://models/ships/tank.glb"
+  },
+  "model_rotation": [-90, 180, 0],
+  "model_parts": {"White": "hull", "Black": "canopy", "Orange": "canopy"},
+  "model_emission": 0.3
  },
  "flame": "#ffe9a8",
  "bullet": "#fff8d8",

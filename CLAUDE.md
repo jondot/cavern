@@ -115,6 +115,13 @@ Read this file fully before changing anything; README.md is the player-facing do
   `internationalization/locale/translations`). `scripts/l10n.gd` (L10n) handles the language pick, RTL and text rules.
   `tools/gen_pot.py` extracts and merges; `--check` reports coverage and placeholder order. Setting `language`
   (auto|en|es|de|fr|he); `--lang=xx` applies for one run, and `--test=` runs use English.
+- **Ship models** (owner picked Luminara as the main look): style `ship.models` {dart|classic|tank: res:// glb or
+  {path, rotation, scale, offset}}, `model_rotation` (default [-90,180,0]: glTF +Z forward -> 2D nose), `model_parts`
+  (glTF material name -> Look material; `hull`/`ship` = pilot colour, `*` = fallback) and `model_emission`. `ship._build_hull`
+  fits the model to the hull outline's bounding-box area, centres it, puts the flame at its tail, rebuilds on style change;
+  no `models` key = the old procedural hull. Model meshes sit on render layer 16 (`HULL_LAYER_BIT`), which the ship glow
+  lights skip (they washed the shading flat). All five styles use the CC0 Quaternius ships in `models/ships/`
+  (`models/CREDITS.md`); they were FBX, converted to .glb with Godot's own GLTFDocument.
 
 ## Layout
 
@@ -138,7 +145,7 @@ scripts/
   look.gd            class_name Look: 2D px <-> 3D mapping (K), shared style-driven materials/meshes, env/light config
   stage.gd           3D set: WorldEnvironment, key light, backdrop quad, ambient dust (match + menu preview)
   level.gd           map JSON -> StaticBody2D/CollisionPolygon2D (sim) + CSG-extruded rock slabs/layers/trims + pads (3D)
-  ship.gd            RigidBody2D ship + 3D mesh/flame/lights; control in _integrate_forces; MultiplayerSynchronizer
+  ship.gd            RigidBody2D ship + 3D model (style ship.models) or built-in mesh, flame/lights; control in _integrate_forces; MultiplayerSynchronizer
   projectile.gd      RigidBody2D bullet/missile + 3D mesh/light; missile guidance; authoritative or cosmetic copy
   debris.gd          cosmetic RigidBody2D chunk drawn as a tumbling 3D mesh
   fx.gd              CPUParticles3D bursts, flash lights, debris (class_name Fx)
@@ -150,6 +157,7 @@ styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an
 fonts/               Fredoka.ttf (variable, OFL) + licence
 audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
+models/ships/*.glb   CC0 ship hulls (dart/classic/tank), recoloured per style + pilot; credits in models/CREDITS.md
 missions/*.json      tutorial + 8 missions (format cavern-mission/1)
 maps/*.json          36 built-in maps + index.json (format cavern-map/1)
 tests/               headless tests: every tests/*_test.gd runs in `./run.sh test` (+ ui_shot.gd screenshot driver)

@@ -507,27 +507,27 @@ msgstr ""
 "Fait par jondot.\n"
 "Merci d'avoir volé !"
 
-#: scripts/credits.gd:63
+#: scripts/credits.gd:66
 msgid "Letters"
 msgstr "Lettres"
 
-#: scripts/credits.gd:64
+#: scripts/credits.gd:67
 msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
 msgstr "La police Fredoka, par les Fredoka Project Authors. Libre de partage sous la SIL Open Font License 1.1."
 
-#: scripts/credits.gd:67
+#: scripts/credits.gd:70
 msgid "Game engine"
 msgstr "Moteur de jeu"
 
-#: scripts/credits.gd:68
+#: scripts/credits.gd:71
 msgid "Made with the Godot Engine (godotengine.org)."
 msgstr "Fait avec le Godot Engine (godotengine.org)."
 
-#: scripts/credits.gd:71
+#: scripts/credits.gd:74
 msgid "Parts inside the engine"
 msgstr "Les pièces du moteur"
 
-#: scripts/credits.gd:72
+#: scripts/credits.gd:75
 msgid "Godot is built from many free pieces. Here is who made them and their licences."
 msgstr "Godot est fait de plein de pièces libres. Voici qui les a faites, et leurs licences."
 
@@ -1245,7 +1245,7 @@ msgstr "Pilotes"
 msgid "Pilots here"
 msgstr "Pilotes ici"
 
-#: scripts/menu.gd:236
+#: scripts/credits.gd:63 scripts/menu.gd:236
 msgid "Ships"
 msgstr "Vaisseaux"
 
@@ -2480,3 +2480,7 @@ msgstr "Gros Chargement"
 #: missions/08-heavy-haul.json
 msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
 msgstr "Gravité super lourde et lave brûlante. Ramène trois capsules sans fondre !"
+
+#: scripts/credits.gd:64
+msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
+msgstr "Modèles de vaisseaux par Quaternius (quaternius.com). Libres pour tous (CC0)."
