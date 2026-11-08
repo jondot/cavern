@@ -326,7 +326,7 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
 
 ## Next steps (rough priority — confirm with the owner first)
 
-1. Owner picks a style (or a blend) and a code licence; then invest in that look (real ship models, terrain
+1. Luminara is the chosen main look and the code is MIT (`LICENSE`); keep investing in that look (real ship models, terrain
    props, bespoke music/sfx).
 2. Internet lobby / NAT traversal (Steam/EOS/WebRTC — owner picks the service; don't hand-roll).
 3. Verify Rapier locally; with it, rollback (netfox physics extras) could replace the hand-made prediction.

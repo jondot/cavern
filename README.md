@@ -342,4 +342,7 @@ across the internet, type the host's address (they may need to forward UDP port 
 - An internet lobby / NAT traversal (needs a service: Steam, EOS or WebRTC with a relay — owner's pick).
 - Rapier physics (`tools/install_rapier.sh` downloads v0.36.0 but has not been run with the game).
 - Crash reports to a server (Sentry's download was blocked here; the game keeps local logs instead).
-- Real ship models and bespoke music once a visual style is chosen; a code licence.
+
+## Licence
+
+The code is MIT (see `LICENSE`). Fonts, music, sounds and models keep their own licences: `fonts/`, `audio/CREDITS.md`.
