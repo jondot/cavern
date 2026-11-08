@@ -5,6 +5,7 @@ extends Control
 ## (arrows, Enter, Esc = back) and gamepads (d-pad, A, B = back).
 
 signal start_requested(mode: String)
+signal editor_requested         # "Make a level" (main.gd opens editor.gd)
 
 const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
@@ -128,6 +129,7 @@ func _page_title(stack: Node) -> void:
 		else "Download Cavern to fly online (not in the browser)", func(): show_page("online"))
 	b_online.disabled = not online
 	p.add_child(b_online)
+	p.add_child(Ui.big_button("✎  MAKE A LEVEL", "Dig your own cave", func(): editor_requested.emit()))
 	p.add_child(Ui.big_button("⚙  OPTIONS", "Sound, screen and keys", func(): show_page("settings")))
 	if not OS.has_feature("web"):   # a browser tab can't quit itself
 		p.add_child(Ui.big_button("✕  QUIT", "", func(): Sound.quit()))
@@ -246,7 +248,7 @@ func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
 	th.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	th.setup(_map_data(m["id"]))
 	v.add_child(th)
-	var l := Ui.label("%s%s" % [m["name"], "  ⬇" if m["source"] == "downloaded" else ""], 16)
+	var l := Ui.label("%s%s" % [m["name"], "  ⬇" if m["source"] == "downloaded" else ("  ✎" if m["source"] == "made" else "")], 16)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

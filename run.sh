@@ -108,7 +108,9 @@ case "$cmd" in
     ui results game_results 5 --autostart --players=2 --map=twin-caverns
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
     ui weapons game_weapons 4.95 --autostart --players=2 --map=low-g-arena --hulls=dart,tank
-    echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
+    run --editor --snap="$out/editor_start.png" --warmup=3 --quality=high --style=level   # level editor
+    run --editor=twin-caverns --snap="$out/editor.png" --warmup=3 --quality=high --style=level
+    echo "wrote $out/style_*.png, menu*.png, game_*.png, editor*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"
     echo "== local 4-pilot match"
