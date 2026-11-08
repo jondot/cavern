@@ -71,6 +71,10 @@ fi
 play() { exec "$G" --path . -- "$@"; }
 
 cmd="${1:-menu}"; shift || true
+LOGS=".godot/logs"; mkdir -p "$LOGS"
+# headless checks use their own user:// (settings, best times) so they neither read nor clobber the
+# player's, and several checkouts can run them side by side (give each its own CAVERN_PORT too)
+case "$cmd" in check|test) export XDG_DATA_HOME="$PWD/.godot/test-userdata" ;; esac
 case "$cmd" in
   menu)   play ;;
   local)  play --autostart --players="${1:-2}" --map="${2:-twin-caverns}" ;;
@@ -104,20 +108,21 @@ case "$cmd" in
     ui powerups game_powerups 4.6 --autostart --players=2 --map=low-g-arena
     echo "wrote $out/style_*.png, menu*.png, game_*.png" ;;
   check)
+    PORT="${CAVERN_PORT:-7777}"
     echo "== local 4-pilot match"
-    "$G" --headless --path . -- --autostart --demo --players=4 --map=the-shaft --quit_after=6 --trace >/tmp/cavern-local.log 2>&1 || true
-    grep -E "\[t5 " /tmp/cavern-local.log || true
-    grep -q "SCRIPT ERROR" /tmp/cavern-local.log && { echo "local errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-local.log; exit 1; }
+    "$G" --headless --path . -- --autostart --demo --players=4 --map=the-shaft --quit_after=6 --trace >$LOGS/cavern-local.log 2>&1 || true
+    grep -E "\[t5 " $LOGS/cavern-local.log || true
+    grep -q "SCRIPT ERROR" $LOGS/cavern-local.log && { echo "local errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-local.log; exit 1; }
     echo "== loopback netplay"
-    "$G" --headless --path . -- --host --demo --players=1 --quit_after=9 --trace >/tmp/cavern-host.log 2>&1 &
+    "$G" --headless --path . -- --host --port=$PORT --demo --players=1 --quit_after=9 --trace >$LOGS/cavern-host.log 2>&1 &
     sleep 2
-    "$G" --headless --path . -- --join=127.0.0.1 --demo --players=1 --quit_after=6 --trace >/tmp/cavern-client.log 2>&1 || true
+    "$G" --headless --path . -- --join=127.0.0.1 --port=$PORT --demo --players=1 --quit_after=6 --trace >$LOGS/cavern-client.log 2>&1 || true
     wait
-    grep -E "\[t5 " /tmp/cavern-client.log || true
+    grep -E "\[t5 " $LOGS/cavern-client.log || true
     for l in host client; do
-      grep -q "SCRIPT ERROR" /tmp/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" /tmp/cavern-$l.log; exit 1; }
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
     done
-    grep -q "\[t5 peer" /tmp/cavern-client.log || { echo "client never reached t5"; exit 1; }
+    grep -q "\[t5 peer" $LOGS/cavern-client.log || { echo "client never reached t5"; exit 1; }
     echo "== gameplay tests"
     "$0" test || exit 1
     echo "OK" ;;
@@ -125,10 +130,10 @@ case "$cmd" in
     for t in missile_test match_test audio_test powerup_test; do
       echo "-- $t"
       "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
-        --test=res://tests/$t.gd >/tmp/cavern-$t.log 2>&1 || true
-      grep -E "RESULT|TEST" /tmp/cavern-$t.log
-      grep -q "SCRIPT ERROR" /tmp/cavern-$t.log && { grep -A3 "SCRIPT ERROR" /tmp/cavern-$t.log; exit 1; }
-      grep -q "TEST OK" /tmp/cavern-$t.log || exit 1
+        --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
+      grep -E "RESULT|TEST" $LOGS/cavern-$t.log
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
+      grep -q "TEST OK" $LOGS/cavern-$t.log || exit 1
     done ;;
   *) sed -n '2,17p' "$0"; exit 1 ;;
 esac

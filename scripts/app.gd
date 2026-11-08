@@ -379,6 +379,7 @@ func _parse_cmdline() -> void:
 			"map": settings["map_id"] = kv[1]
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
+			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
 
 
 func _read_json(path: String) -> Variant:
