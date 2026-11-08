@@ -1804,7 +1804,7 @@ msgstr "Aún no hay carreras. ¡Elige Carrera y pasa por los aros!"
 msgid "CAVE"
 msgstr "CUEVA"
 
-#: scripts/mode_menu.gd:184 scripts/modes.gd:861
+#: scripts/mode_menu.gd:184 scripts/modes.gd:862
 msgid "BEST LAP"
 msgstr "MEJOR VUELTA"
 
@@ -1835,7 +1835,7 @@ msgstr "PARTIDAS"
 msgid "WINS"
 msgstr "VICTORIAS"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/mode_menu.gd:205 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "KILLS"
 msgstr "DERRIBOS"
 
@@ -1843,7 +1843,7 @@ msgstr "DERRIBOS"
 msgid "CRASHES"
 msgstr "CHOQUES"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:862
+#: scripts/mode_menu.gd:205 scripts/modes.gd:863
 msgid "PODS"
 msgstr "CÁPSULAS"
 
@@ -1859,146 +1859,146 @@ msgstr "AZUL"
 msgid "RACE OVER"
 msgstr "FIN DE LA CARRERA"
 
-#: scripts/modes.gd:515
+#: scripts/modes.gd:516
 #, c-format
 msgid "LAP %d!"
 msgstr "¡VUELTA %d!"
 
-#: scripts/modes.gd:519
+#: scripts/modes.gd:520
 #, c-format
 msgid "FINISHED %s!"
 msgstr "¡%s EN LLEGAR!"
 
-#: scripts/modes.gd:522
+#: scripts/modes.gd:523
 msgid "GOT THE POD!"
 msgstr "¡TIENES LA CÁPSULA!"
 
-#: scripts/modes.gd:525
+#: scripts/modes.gd:526
 msgid "POD LOST!"
 msgstr "¡CÁPSULA PERDIDA!"
 
-#: scripts/modes.gd:528
+#: scripts/modes.gd:529
 msgid "DELIVERED!"
 msgstr "¡ENTREGADA!"
 
-#: scripts/modes.gd:529
+#: scripts/modes.gd:530
 #, c-format
 msgid "%s DELIVERED THE POD!"
 msgstr "¡%s HA ENTREGADO LA CÁPSULA!"
 
-#: scripts/modes.gd:535
+#: scripts/modes.gd:536
 msgid "1st"
 msgstr "1.º"
 
-#: scripts/modes.gd:536
+#: scripts/modes.gd:537
 msgid "2nd"
 msgstr "2.º"
 
-#: scripts/modes.gd:537
+#: scripts/modes.gd:538
 msgid "3rd"
 msgstr "3.º"
 
-#: scripts/modes.gd:538
+#: scripts/modes.gd:539
 #, c-format
 msgid "%dth"
 msgstr "%d.º"
 
-#: scripts/modes.gd:739
+#: scripts/modes.gd:740
 #, c-format
 msgid "L%d/%d"
 msgstr "V%d/%d"
 
-#: scripts/modes.gd:750
+#: scripts/modes.gd:751
 #, c-format
 msgid "%d LAP RACE"
 msgid_plural "%d LAPS RACE"
 msgstr[0] "CARRERA DE %d VUELTA"
 msgstr[1] "CARRERA DE %d VUELTAS"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 #, c-format
 msgid "FIRST TO %d PODS"
 msgstr "PRIMERO EN %d CÁPSULAS"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 msgid "CARGO"
 msgstr "CARGA"
 
-#: scripts/modes.gd:752
+#: scripts/modes.gd:753
 #, c-format
 msgid "FIRST TO %d"
 msgstr "PRIMERO EN %d"
 
-#: scripts/modes.gd:770
+#: scripts/modes.gd:771
 #, c-format
 msgid "FINISHED %s   %s"
 msgstr "LLEGASTE %s   %s"
 
-#: scripts/modes.gd:772
+#: scripts/modes.gd:773
 #, c-format
 msgid "LAP %d/%d   RING %d/%d"
 msgstr "VUELTA %d/%d   ARO %d/%d"
 
-#: scripts/modes.gd:774
+#: scripts/modes.gd:775
 #, c-format
 msgid "%s   this lap %s"
 msgstr "%s   esta vuelta %s"
 
-#: scripts/modes.gd:779
+#: scripts/modes.gd:780
 #, c-format
 msgid "BEST LAP %s   RECORD %s"
 msgstr "MEJOR VUELTA %s   RÉCORD %s"
 
-#: scripts/modes.gd:783
+#: scripts/modes.gd:784
 #, c-format
 msgid "PODS %d%s"
 msgstr "CÁPSULAS %d%s"
 
-#: scripts/modes.gd:786
+#: scripts/modes.gd:787
 msgid "TAKE IT HOME!"
 msgstr "¡LLÉVALA A CASA!"
 
-#: scripts/modes.gd:788
+#: scripts/modes.gd:789
 #, c-format
 msgid "%s HAS THE POD!"
 msgstr "¡%s TIENE LA CÁPSULA!"
 
-#: scripts/modes.gd:790
+#: scripts/modes.gd:791
 msgid "GRAB THE POD!"
 msgstr "¡COGE LA CÁPSULA!"
 
-#: scripts/modes.gd:794
+#: scripts/modes.gd:795
 #, c-format
 msgid "YOU ARE %s"
 msgstr "TU EQUIPO: %s"
 
-#: scripts/modes.gd:860
+#: scripts/modes.gd:861
 msgid "TEAM"
 msgstr "EQUIPO"
 
-#: scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "DEATHS"
 msgstr "CAÍDAS"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "TIME"
 msgstr "TIEMPO"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "LAPS"
 msgstr "VUELTAS"
 
-#: scripts/modes.gd:904
+#: scripts/modes.gd:905
 #, c-format
 msgid "%s TEAM %d   ·   %s TEAM %d"
 msgstr "EQUIPO %s %d   ·   EQUIPO %s %d"
 
-#: scripts/modes.gd:906
+#: scripts/modes.gd:907
 #, c-format
 msgid "★ NEW RECORD! %s"
 msgstr "★ ¡NUEVO RÉCORD! %s"
 
-#: scripts/modes.gd:910
+#: scripts/modes.gd:911
 #, c-format
 msgid "Record lap: %s by %s"
 msgstr "Vuelta récord: %s por %s"

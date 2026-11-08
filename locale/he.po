@@ -1804,7 +1804,7 @@ msgstr "עוד אין מרוצים. בחרו מרוץ וטוסו דרך הטבע
 msgid "CAVE"
 msgstr "מערה"
 
-#: scripts/mode_menu.gd:184 scripts/modes.gd:861
+#: scripts/mode_menu.gd:184 scripts/modes.gd:862
 msgid "BEST LAP"
 msgstr "ההקפה הכי טובה"
 
@@ -1835,7 +1835,7 @@ msgstr "משחקים"
 msgid "WINS"
 msgstr "ניצחונות"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/mode_menu.gd:205 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "KILLS"
 msgstr "פגיעות"
 
@@ -1843,7 +1843,7 @@ msgstr "פגיעות"
 msgid "CRASHES"
 msgstr "התרסקויות"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:862
+#: scripts/mode_menu.gd:205 scripts/modes.gd:863
 msgid "PODS"
 msgstr "קפסולות"
 
@@ -1859,146 +1859,146 @@ msgstr "כחול"
 msgid "RACE OVER"
 msgstr "המרוץ נגמר"
 
-#: scripts/modes.gd:515
+#: scripts/modes.gd:516
 #, c-format
 msgid "LAP %d!"
 msgstr "הקפה %d!"
 
-#: scripts/modes.gd:519
+#: scripts/modes.gd:520
 #, c-format
 msgid "FINISHED %s!"
 msgstr "סיימת במקום %s!"
 
-#: scripts/modes.gd:522
+#: scripts/modes.gd:523
 msgid "GOT THE POD!"
 msgstr "תפסת את הקפסולה!"
 
-#: scripts/modes.gd:525
+#: scripts/modes.gd:526
 msgid "POD LOST!"
 msgstr "הקפסולה אבדה!"
 
-#: scripts/modes.gd:528
+#: scripts/modes.gd:529
 msgid "DELIVERED!"
 msgstr "נמסר!"
 
-#: scripts/modes.gd:529
+#: scripts/modes.gd:530
 #, c-format
 msgid "%s DELIVERED THE POD!"
 msgstr "%s מסר את הקפסולה!"
 
-#: scripts/modes.gd:535
+#: scripts/modes.gd:536
 msgid "1st"
 msgstr "1"
 
-#: scripts/modes.gd:536
+#: scripts/modes.gd:537
 msgid "2nd"
 msgstr "2"
 
-#: scripts/modes.gd:537
+#: scripts/modes.gd:538
 msgid "3rd"
 msgstr "3"
 
-#: scripts/modes.gd:538
+#: scripts/modes.gd:539
 #, c-format
 msgid "%dth"
 msgstr "%d"
 
-#: scripts/modes.gd:739
+#: scripts/modes.gd:740
 #, c-format
 msgid "L%d/%d"
 msgstr "ה%d/%d"
 
-#: scripts/modes.gd:750
+#: scripts/modes.gd:751
 #, c-format
 msgid "%d LAP RACE"
 msgid_plural "%d LAPS RACE"
 msgstr[0] "מרוץ של הקפה %d"
 msgstr[1] "מרוץ של %d הקפות"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 #, c-format
 msgid "FIRST TO %d PODS"
 msgstr "הראשון ל-%d קפסולות"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 msgid "CARGO"
 msgstr "מטען"
 
-#: scripts/modes.gd:752
+#: scripts/modes.gd:753
 #, c-format
 msgid "FIRST TO %d"
 msgstr "הראשון ל-%d"
 
-#: scripts/modes.gd:770
+#: scripts/modes.gd:771
 #, c-format
 msgid "FINISHED %s   %s"
 msgstr "סיימת במקום %s   %s"
 
-#: scripts/modes.gd:772
+#: scripts/modes.gd:773
 #, c-format
 msgid "LAP %d/%d   RING %d/%d"
 msgstr "הקפה %d/%d   טבעת %d/%d"
 
-#: scripts/modes.gd:774
+#: scripts/modes.gd:775
 #, c-format
 msgid "%s   this lap %s"
 msgstr "%s   ההקפה הזאת %s"
 
-#: scripts/modes.gd:779
+#: scripts/modes.gd:780
 #, c-format
 msgid "BEST LAP %s   RECORD %s"
 msgstr "ההקפה הכי טובה %s   שיא %s"
 
-#: scripts/modes.gd:783
+#: scripts/modes.gd:784
 #, c-format
 msgid "PODS %d%s"
 msgstr "קפסולות %d%s"
 
-#: scripts/modes.gd:786
+#: scripts/modes.gd:787
 msgid "TAKE IT HOME!"
 msgstr "קחו אותה הביתה!"
 
-#: scripts/modes.gd:788
+#: scripts/modes.gd:789
 #, c-format
 msgid "%s HAS THE POD!"
 msgstr "הקפסולה אצל %s!"
 
-#: scripts/modes.gd:790
+#: scripts/modes.gd:791
 msgid "GRAB THE POD!"
 msgstr "תתפסו את הקפסולה!"
 
-#: scripts/modes.gd:794
+#: scripts/modes.gd:795
 #, c-format
 msgid "YOU ARE %s"
 msgstr "אתה %s"
 
-#: scripts/modes.gd:860
+#: scripts/modes.gd:861
 msgid "TEAM"
 msgstr "קבוצה"
 
-#: scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "DEATHS"
 msgstr "נפילות"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "TIME"
 msgstr "זמן"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "LAPS"
 msgstr "הקפות"
 
-#: scripts/modes.gd:904
+#: scripts/modes.gd:905
 #, c-format
 msgid "%s TEAM %d   ·   %s TEAM %d"
 msgstr "קבוצת %s %d   ·   קבוצת %s %d"
 
-#: scripts/modes.gd:906
+#: scripts/modes.gd:907
 #, c-format
 msgid "★ NEW RECORD! %s"
 msgstr "★ שיא חדש! %s"
 
-#: scripts/modes.gd:910
+#: scripts/modes.gd:911
 #, c-format
 msgid "Record lap: %s by %s"
 msgstr "הקפת שיא: %s של %s"

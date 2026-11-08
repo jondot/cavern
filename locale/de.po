@@ -1804,7 +1804,7 @@ msgstr "Noch keine Rennen. Wähl Rennen und flieg durch die Ringe!"
 msgid "CAVE"
 msgstr "HÖHLE"
 
-#: scripts/mode_menu.gd:184 scripts/modes.gd:861
+#: scripts/mode_menu.gd:184 scripts/modes.gd:862
 msgid "BEST LAP"
 msgstr "BESTE RUNDE"
 
@@ -1835,7 +1835,7 @@ msgstr "SPIELE"
 msgid "WINS"
 msgstr "SIEGE"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/mode_menu.gd:205 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "KILLS"
 msgstr "TREFFER"
 
@@ -1843,7 +1843,7 @@ msgstr "TREFFER"
 msgid "CRASHES"
 msgstr "UNFÄLLE"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:862
+#: scripts/mode_menu.gd:205 scripts/modes.gd:863
 msgid "PODS"
 msgstr "KAPSELN"
 
@@ -1859,146 +1859,146 @@ msgstr "BLAU"
 msgid "RACE OVER"
 msgstr "RENNEN VORBEI"
 
-#: scripts/modes.gd:515
+#: scripts/modes.gd:516
 #, c-format
 msgid "LAP %d!"
 msgstr "RUNDE %d!"
 
-#: scripts/modes.gd:519
+#: scripts/modes.gd:520
 #, c-format
 msgid "FINISHED %s!"
 msgstr "ALS %s IM ZIEL!"
 
-#: scripts/modes.gd:522
+#: scripts/modes.gd:523
 msgid "GOT THE POD!"
 msgstr "KAPSEL GESCHNAPPT!"
 
-#: scripts/modes.gd:525
+#: scripts/modes.gd:526
 msgid "POD LOST!"
 msgstr "KAPSEL VERLOREN!"
 
-#: scripts/modes.gd:528
+#: scripts/modes.gd:529
 msgid "DELIVERED!"
 msgstr "ABGELIEFERT!"
 
-#: scripts/modes.gd:529
+#: scripts/modes.gd:530
 #, c-format
 msgid "%s DELIVERED THE POD!"
 msgstr "%s HAT DIE KAPSEL ABGELIEFERT!"
 
-#: scripts/modes.gd:535
+#: scripts/modes.gd:536
 msgid "1st"
 msgstr "1."
 
-#: scripts/modes.gd:536
+#: scripts/modes.gd:537
 msgid "2nd"
 msgstr "2."
 
-#: scripts/modes.gd:537
+#: scripts/modes.gd:538
 msgid "3rd"
 msgstr "3."
 
-#: scripts/modes.gd:538
+#: scripts/modes.gd:539
 #, c-format
 msgid "%dth"
 msgstr "%d."
 
-#: scripts/modes.gd:739
+#: scripts/modes.gd:740
 #, c-format
 msgid "L%d/%d"
 msgstr "R%d/%d"
 
-#: scripts/modes.gd:750
+#: scripts/modes.gd:751
 #, c-format
 msgid "%d LAP RACE"
 msgid_plural "%d LAPS RACE"
 msgstr[0] "RENNEN MIT %d RUNDE"
 msgstr[1] "RENNEN MIT %d RUNDEN"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 #, c-format
 msgid "FIRST TO %d PODS"
 msgstr "WER ZUERST %d KAPSELN HAT"
 
-#: scripts/modes.gd:751
+#: scripts/modes.gd:752
 msgid "CARGO"
 msgstr "FRACHT"
 
-#: scripts/modes.gd:752
+#: scripts/modes.gd:753
 #, c-format
 msgid "FIRST TO %d"
 msgstr "WER ZUERST %d HAT"
 
-#: scripts/modes.gd:770
+#: scripts/modes.gd:771
 #, c-format
 msgid "FINISHED %s   %s"
 msgstr "ALS %s IM ZIEL   %s"
 
-#: scripts/modes.gd:772
+#: scripts/modes.gd:773
 #, c-format
 msgid "LAP %d/%d   RING %d/%d"
 msgstr "RUNDE %d/%d   RING %d/%d"
 
-#: scripts/modes.gd:774
+#: scripts/modes.gd:775
 #, c-format
 msgid "%s   this lap %s"
 msgstr "%s   diese Runde %s"
 
-#: scripts/modes.gd:779
+#: scripts/modes.gd:780
 #, c-format
 msgid "BEST LAP %s   RECORD %s"
 msgstr "BESTE RUNDE %s   REKORD %s"
 
-#: scripts/modes.gd:783
+#: scripts/modes.gd:784
 #, c-format
 msgid "PODS %d%s"
 msgstr "KAPSELN %d%s"
 
-#: scripts/modes.gd:786
+#: scripts/modes.gd:787
 msgid "TAKE IT HOME!"
 msgstr "BRING SIE HEIM!"
 
-#: scripts/modes.gd:788
+#: scripts/modes.gd:789
 #, c-format
 msgid "%s HAS THE POD!"
 msgstr "%s HAT DIE KAPSEL!"
 
-#: scripts/modes.gd:790
+#: scripts/modes.gd:791
 msgid "GRAB THE POD!"
 msgstr "SCHNAPP DIR DIE KAPSEL!"
 
-#: scripts/modes.gd:794
+#: scripts/modes.gd:795
 #, c-format
 msgid "YOU ARE %s"
 msgstr "DU BIST %s"
 
-#: scripts/modes.gd:860
+#: scripts/modes.gd:861
 msgid "TEAM"
 msgstr "TEAM"
 
-#: scripts/modes.gd:860 scripts/modes.gd:862 scripts/modes.gd:863
+#: scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "DEATHS"
 msgstr "ABSTÜRZE"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "TIME"
 msgstr "ZEIT"
 
-#: scripts/modes.gd:861
+#: scripts/modes.gd:862
 msgid "LAPS"
 msgstr "RUNDEN"
 
-#: scripts/modes.gd:904
+#: scripts/modes.gd:905
 #, c-format
 msgid "%s TEAM %d   ·   %s TEAM %d"
 msgstr "TEAM %s %d   ·   TEAM %s %d"
 
-#: scripts/modes.gd:906
+#: scripts/modes.gd:907
 #, c-format
 msgid "★ NEW RECORD! %s"
 msgstr "★ NEUER REKORD! %s"
 
-#: scripts/modes.gd:910
+#: scripts/modes.gd:911
 #, c-format
 msgid "Record lap: %s by %s"
 msgstr "Rekordrunde: %s von %s"
