@@ -33,7 +33,7 @@ The menus are big and friendly (rounded Fredoka font, chunky buttons, no dropdow
   address; get more caves from a map server.
 - **✎ Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
-- **Options**: volume / music / sounds, full screen, screen shake, graphics Fancy/Fast, no-tearing
+- **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
   (v-sync), world look, breakable walls, **Change keys** (rebind every pilot; clashes swap) and **♥ Helpers**.
 
 Everything is navigable with mouse, keyboard or gamepad and saved to `user://settings.cfg`. A match starts with a 3-2-1 countdown, ends when a pilot reaches the

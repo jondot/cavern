@@ -114,7 +114,7 @@ msgstr "Piloto %d"
 msgid "Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work."
 msgstr "En las partidas online, Siempre recto, Aterrizajes suaves, Gasolina infinita y Velocidad del juego se toman un descanso, para que todos vuelen igual. Las demás siguen funcionando."
 
-#: scripts/access_menu.gd:48 scripts/credits.gd:29 scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363 scripts/menu.gd:246 scripts/menu.gd:393 scripts/menu.gd:465 scripts/menu.gd:515 scripts/mission_menu.gd:34 scripts/mode_menu.gd:91 scripts/mode_menu.gd:108
+#: scripts/access_menu.gd:48 scripts/credits.gd:29 scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363 scripts/menu.gd:246 scripts/menu.gd:393 scripts/menu.gd:470 scripts/menu.gd:520 scripts/mission_menu.gd:34 scripts/mode_menu.gd:91 scripts/mode_menu.gd:108
 msgid "‹  BACK"
 msgstr "‹  ATRÁS"
 
@@ -623,7 +623,7 @@ msgstr "Lista de revisión"
 msgid "About the level"
 msgstr "Sobre el nivel"
 
-#: scripts/editor.gd:295 scripts/menu.gd:458
+#: scripts/editor.gd:295 scripts/menu.gd:463
 msgid "World look"
 msgstr "Aspecto del mundo"
 
@@ -953,77 +953,77 @@ msgstr "El anfitrión se ha ido"
 msgid "CONNECTING to %s:%s"
 msgstr "CONECTANDO a %s:%s"
 
-#: scripts/game.gd:354
+#: scripts/game.gd:350
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC para el menú"
 
-#: scripts/game.gd:371
+#: scripts/game.gd:367
 msgid "Map failed validation"
 msgstr "El mapa no pasó la revisión"
 
-#: scripts/game.gd:773
+#: scripts/game.gd:769
 #, c-format
 msgid "%s joined"
 msgstr "%s se ha unido"
 
-#: scripts/game.gd:788
+#: scripts/game.gd:784
 msgid "CONNECTED — receiving map"
 msgstr "CONECTADO — recibiendo el mapa"
 
-#: scripts/game.gd:795
+#: scripts/game.gd:791
 msgid "The host's map is too big"
 msgstr "El mapa del anfitrión es demasiado grande"
 
-#: scripts/game.gd:934
+#: scripts/game.gd:930
 msgid "GO!"
 msgstr "¡YA!"
 
-#: scripts/game.gd:964
+#: scripts/game.gd:960
 msgid "PAUSED"
 msgstr "PAUSA"
 
-#: scripts/game.gd:964
+#: scripts/game.gd:960
 msgid "MENU — the match keeps running"
 msgstr "MENÚ — la partida sigue"
 
-#: scripts/game.gd:965
+#: scripts/game.gd:961
 msgid "▶  RESUME"
 msgstr "▶  SEGUIR"
 
-#: scripts/game.gd:966
+#: scripts/game.gd:962
 msgid "↺  RESTART MATCH"
 msgstr "↺  REINICIAR PARTIDA"
 
-#: scripts/game.gd:971 scripts/game.gd:987
+#: scripts/game.gd:967 scripts/game.gd:983
 msgid "✎  BACK TO THE EDITOR"
 msgstr "✎  VOLVER AL EDITOR"
 
-#: scripts/game.gd:972
+#: scripts/game.gd:968
 msgid "✕  QUIT TO MENU"
 msgstr "✕  SALIR AL MENÚ"
 
-#: scripts/game.gd:973
+#: scripts/game.gd:969
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start para seguir · F1-F5 o Tab cambian el estilo"
 
-#: scripts/game.gd:985
+#: scripts/game.gd:981
 msgid "↺  REMATCH"
 msgstr "↺  REVANCHA"
 
-#: scripts/game.gd:987
+#: scripts/game.gd:983
 msgid "✕  BACK TO MENU"
 msgstr "✕  VOLVER AL MENÚ"
 
-#: scripts/game.gd:1008
+#: scripts/game.gd:1004
 msgid "MATCH OVER"
 msgstr "FIN DE LA PARTIDA"
 
-#: scripts/game.gd:1018 scripts/mode_menu.gd:205
+#: scripts/game.gd:1014 scripts/mode_menu.gd:205
 msgid "PILOT"
 msgstr "PILOTO"
 
-#: scripts/game.gd:1043
+#: scripts/game.gd:1039
 msgid "Waiting for the host to start a rematch…"
 msgstr "Esperando a que el anfitrión empiece la revancha…"
 
@@ -1208,7 +1208,7 @@ msgstr "★  ¡Gracias!"
 msgid "Who made Cavern, and the music, sounds and engine"
 msgstr "Quién hizo Cavern, la música, los sonidos y el motor"
 
-#: scripts/menu.gd:191 scripts/menu.gd:626
+#: scripts/menu.gd:191 scripts/menu.gd:631
 #, c-format
 msgid "version %s"
 msgstr "versión %s"
@@ -1321,103 +1321,103 @@ msgstr[1] "%s · %d pilotos"
 msgid "▶  FLY WITH %s"
 msgstr "▶  VOLAR CON %s"
 
-#: scripts/menu.gd:438
+#: scripts/menu.gd:441
 msgid "Options"
 msgstr "Opciones"
 
-#: scripts/menu.gd:439
+#: scripts/menu.gd:442
 msgid "🔊 Volume"
 msgstr "🔊 Volumen"
 
-#: scripts/menu.gd:439
+#: scripts/menu.gd:442
 msgid "♪ Music"
 msgstr "♪ Música"
 
-#: scripts/menu.gd:439
+#: scripts/menu.gd:442
 msgid "💥 Sounds"
 msgstr "💥 Sonidos"
 
-#: scripts/menu.gd:442
+#: scripts/menu.gd:445
 msgid "Full screen"
 msgstr "Pantalla completa"
 
-#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:445 scripts/menu.gd:447 scripts/menu.gd:449 scripts/menu.gd:457 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "Off"
 msgstr "No"
 
-#: scripts/menu.gd:442 scripts/menu.gd:444 scripts/menu.gd:446 scripts/menu.gd:452 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:445 scripts/menu.gd:447 scripts/menu.gd:449 scripts/menu.gd:457 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "On"
 msgstr "Sí"
 
-#: scripts/menu.gd:444
+#: scripts/menu.gd:447
 msgid "Screen shake"
 msgstr "Temblor de pantalla"
 
-#: scripts/menu.gd:446
+#: scripts/menu.gd:449
 msgid "Breakable walls"
 msgstr "Paredes rompibles"
 
-#: scripts/menu.gd:448
+#: scripts/menu.gd:451
 msgid "Fancy"
 msgstr "Bonito"
 
-#: scripts/menu.gd:448
+#: scripts/menu.gd:451
 msgid "Fast"
 msgstr "Rápido"
 
-#: scripts/menu.gd:450
+#: scripts/menu.gd:453
 msgid "Fast is for older computers"
 msgstr "Rápido es para ordenadores antiguos"
 
-#: scripts/menu.gd:451
+#: scripts/menu.gd:454
 msgid "Graphics"
 msgstr "Gráficos"
 
-#: scripts/menu.gd:452
+#: scripts/menu.gd:457
 msgid "No tearing"
 msgstr "Sin cortes"
 
-#: scripts/menu.gd:454
+#: scripts/menu.gd:459
 msgid "Cave's own"
 msgstr "El de la cueva"
 
-#: scripts/menu.gd:461
+#: scripts/menu.gd:466
 msgid "Language"
 msgstr "Idioma"
 
-#: scripts/menu.gd:469
+#: scripts/menu.gd:474
 msgid "🎮  CHANGE KEYS"
 msgstr "🎮  CAMBIAR TECLAS"
 
-#: scripts/menu.gd:473
+#: scripts/menu.gd:478
 msgid "♥  HELPERS"
 msgstr "♥  AYUDAS"
 
-#: scripts/menu.gd:476
+#: scripts/menu.gd:481
 msgid "Bigger words, easy colours, slower game, flying helpers"
 msgstr "Letras más grandes, colores fáciles, juego más lento, ayudas de vuelo"
 
-#: scripts/menu.gd:487
+#: scripts/menu.gd:492
 msgid "Change keys"
 msgstr "Cambiar teclas"
 
-#: scripts/menu.gd:488
+#: scripts/menu.gd:493
 msgid "Click a box, then press the new key. (Esc to cancel)"
 msgstr "Haz clic en una casilla y pulsa la tecla nueva. (Esc para cancelar)"
 
-#: scripts/menu.gd:512
+#: scripts/menu.gd:517
 msgid "Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses"
 msgstr "¡Los mandos también funcionan! Stick gira · A propulsa · X dispara · B misil · Y poder · Start pausa"
 
-#: scripts/menu.gd:519
+#: scripts/menu.gd:524
 msgid "↺  START OVER"
 msgstr "↺  EMPEZAR DE NUEVO"
 
-#: scripts/menu.gd:534
+#: scripts/menu.gd:539
 msgid "press…"
 msgstr "pulsa…"
 
-#: scripts/menu.gd:616
+#: scripts/menu.gd:621
 #, c-format
 msgid "World look: %s   ·   F1–F5 to try another"
 msgstr "Aspecto: %s   ·   F1–F5 para probar otro"
@@ -2484,3 +2484,11 @@ msgstr "Gravedad superpesada y lava ardiente. ¡Lleva tres cápsulas a casa sin 
 #: scripts/credits.gd:64
 msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
 msgstr "Modelos de naves de Quaternius (quaternius.com). Libres para todos (CC0)."
+
+#: scripts/menu.gd:455
+msgid "Resolution"
+msgstr "Resolución"
+
+#: scripts/menu.gd:455
+msgid "Full"
+msgstr "Completa"

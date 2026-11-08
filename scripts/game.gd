@@ -202,16 +202,12 @@ func _build_views() -> void:
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.clip_contents = true
 		grid.add_child(cell)
-		var svc := SubViewportContainer.new()
-		svc.stretch = true
-		svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var svc := View3D.new()                  # renders at real screen pixels (view3d.gd)
 		cell.add_child(svc)
-		var vp := SubViewport.new()
+		var vp := svc.vp
 		vp.world_3d = world3d                   # every split-screen view looks into the same world
-		vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		vp.audio_listener_enable_3d = i < local_count   # each pilot hears the world from their camera
-		svc.add_child(vp)
 		var cam := Camera3D.new()
 		cam.near = 0.1
 		cam.far = 80.0
@@ -256,7 +252,7 @@ func _process(delta: float) -> void:
 	var dist := Look.cam_distance()
 	for i in cameras.size():
 		var cam := cameras[i]
-		var vs := Vector2(viewports[i].size)
+		var vs: Vector2 = cells[i].size   # layout units: the same framing at any screen resolution
 		if vs.y <= 0.0:
 			continue
 		var aspect := vs.x / vs.y

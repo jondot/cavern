@@ -433,6 +433,9 @@ func _join_lan(g: Dictionary) -> void:
 	start_requested.emit("client")
 
 
+const RENDER_SCALES := [1.0, 0.75, 0.5]   # Resolution pills: 3D resolution, upscaled by the engine (view3d.gd)
+
+
 func _page_settings(stack: Node) -> void:
 	var p := _new_page(stack, "settings")
 	p.add_child(Ui.heading("Options", 24))
@@ -449,6 +452,8 @@ func _page_settings(stack: Node) -> void:
 		func(i): App.set_quality("high" if i == 0 else "low"), 90.0)
 	quality_pills.tooltip_text = "Fast is for older computers"
 	p.add_child(Ui.row("Graphics", quality_pills))
+	p.add_child(Ui.row("Resolution", Ui.pills(["Full", "75%", "50%"], maxi(0, RENDER_SCALES.find(float(App.settings["render_scale"]))),
+		func(i): App.set_setting("render_scale", RENDER_SCALES[i]), 90.0)))
 	p.add_child(Ui.row("No tearing", Ui.pills(["Off", "On"], 1 if App.settings["vsync"] else 0,
 		func(i): App.set_setting("vsync", i == 1), 90.0)))
 	var looks := ["Cave's own"]  # i18n
@@ -642,15 +647,10 @@ func _relocalize() -> void:
 # ------------------------------------------------------------------ live preview
 
 func _build_preview() -> void:
-	var svc := SubViewportContainer.new()
-	svc.stretch = true
-	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var svc := View3D.new()                    # renders at real screen pixels (view3d.gd)
 	add_child(svc)
-	preview_vp = SubViewport.new()
+	preview_vp = svc.vp
 	preview_vp.own_world_3d = true
-	preview_vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
-	svc.add_child(preview_vp)
 	preview_stage = StageScript.new()
 	preview_vp.add_child(preview_stage)
 	preview_cam = Camera3D.new()

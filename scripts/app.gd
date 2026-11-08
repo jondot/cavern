@@ -2,6 +2,7 @@ extends Node
 ## Global app state: styles, map repository, settings, input map.
 
 signal style_changed
+signal display_changed   # window mode / vsync / render_scale changed (View3D re-applies)
 
 const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]
 const MAP_FORMAT := "cavern-map/1"
@@ -28,6 +29,7 @@ var settings := {
 	"score_limit": 5,     # kills to win a match; 0 = no limit
 	"fullscreen": false,
 	"vsync": true,
+	"render_scale": 1.0,  # 3D resolution vs the screen: 1.0 = sharp, lower = faster (View3D, FSR upscaling)
 	"shake": true,        # camera shake on explosions
 	"breakable": true,    # blasts carve the rock (maps can opt out with "destructible": false)
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
@@ -355,13 +357,14 @@ func apply_display() -> void:
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+	display_changed.emit()
 
 
 func set_setting(k: String, v: Variant) -> void:
 	settings[k] = v
 	_session_only.erase(k)            # chosen in the menu: keep it
 	_save_settings()
-	if k in ["fullscreen", "vsync"]:
+	if k in ["fullscreen", "vsync", "render_scale"]:
 		apply_display()
 	elif k.begins_with("vol_"):
 		Sound.apply_volumes()

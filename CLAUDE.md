@@ -148,6 +148,7 @@ scripts/
   props.gd           class_name Props: cosmetic cave set dressing (style `props` block): MultiMesh flora + light shafts
   netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
   access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
+  view3d.gd          class_name View3D: a 3D view (match cell, menu preview) rendered at real screen pixels + render_scale
   ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
   map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
   minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
@@ -324,6 +325,9 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
 - CSG evaluates a frame late; `bake_static_mesh()` returns null headless (no terrain visuals, by design).
 - A Control under a plain Node (menu under Main) is 0×0 — size it from the viewport explicitly.
 - The GL fallback renders, but without volumetric fog / SSAO / SSIL.
+- The UI stretches (`canvas_items`, 1280x720 base), so a stretched SubViewportContainer renders in base units: full screen at
+  2560x1440 drew every cell at half resolution (blurry). 3D views are `View3D` (sized in screen pixels, drawn at 1/scale);
+  camera framing uses the cell's layout size, never the viewport's pixel size. Setting `render_scale` lowers it (FSR 1).
 - Multiple screen-reading shaders in one canvas need a `BackBufferCopy` each, or later ones read a stale copy.
 - After respawn, reset `_prev_vel` or the first pad contact registers as a crash.
 - Godot logs `ERR_CANT_OPEN` under Xvfb at startup; it's benign.

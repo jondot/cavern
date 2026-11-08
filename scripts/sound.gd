@@ -18,7 +18,7 @@ const MUSIC_DEFAULT := "synth"   # the set for styles without `audio.music`
 const MUSIC_FADE := 5.0          # s of overlap between one track and the next
 const MUSIC_SWITCH := 2.5        # s of crossfade when a style change swaps the set
 const MUSIC_SILENT_DB := -60.0
-const MUSIC_DB := -4.0           # the tracks are mastered to -16 LUFS; sit them under the effects
+const MUSIC_DB := -7.0           # the tracks are mastered to -16 LUFS; sit them well under the effects
 
 var events := {}                 # name -> {stream: AudioStreamRandomizer, bus, max, loop}
 var _active := {}                # name -> number playing now (caps machine-gun spam)
