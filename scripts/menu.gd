@@ -10,6 +10,7 @@ const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
 const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
+const ArsenalScript := preload("res://scripts/arsenal.gd")
 const ACTION_NAMES := ["Turn left", "Turn right", "Thrust", "Shoot", "Missile", "Power-up"]
 
 var pages := {}                 # name -> VBoxContainer
@@ -36,6 +37,7 @@ var preview_level: Node2D
 var preview_stage: Node3D
 var _map_cache := {}            # id -> parsed map (thumbnails)
 var _pan := 0.0
+var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
 
 
 func _ready() -> void:
@@ -151,12 +153,13 @@ func _page_play(stack: Node, mode: String) -> void:
 	for i in n:
 		names.append(str(i + 1))
 	var pp := Ui.pills(names, int(App.settings["local_players"]) - 1,
-		func(i): App.set_setting("local_players", i + 1), 56.0)
+		_set_pilots, 56.0)
 	if mode == "local":
 		players_pills = pp
 	else:
 		net_players_pills = pp
 	p.add_child(Ui.row("Pilots" if mode == "local" else "Pilots here", pp, 150))
+	p.add_child(Ui.row("Ships", _hull_row(n), 150))
 	var sp := Ui.pills(SCORE_NAMES, 1, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]), 56.0)
 	score_pills.append(sp)
 	p.add_child(Ui.row("Wins needed", sp, 150))
@@ -170,6 +173,41 @@ func _page_play(stack: Node, mode: String) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(go)
 	p.add_child(h)
+
+
+func _hull_row(n: int) -> HBoxContainer:
+	## one button per pilot; pressing it swaps to the next ship (Dart -> Classic -> Tank)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	for li in n:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.pressed.connect(_cycle_hull.bind(li))
+		h.add_child(b)
+		hull_buttons.append([b, li])
+	_sync_hulls()
+	return h
+
+
+func _set_pilots(i: int) -> void:
+	App.set_setting("local_players", i + 1)
+	_sync_hulls()
+
+
+func _cycle_hull(li: int) -> void:
+	var ids: Array = ArsenalScript.HULL_IDS
+	App.set_hull(li, ids[(ids.find(App.hull_for(li)) + 1) % ids.size()])
+	_sync_hulls()
+
+
+func _sync_hulls() -> void:
+	for e in hull_buttons:
+		var hd: Dictionary = ArsenalScript.hull(App.hull_for(e[1]))
+		e[0].text = "%d · %s" % [e[1] + 1, hd["name"]]
+		e[0].tooltip_text = hd["hint"]
+		e[0].modulate = Color.WHITE if e[1] < int(App.settings["local_players"]) else Color(1, 1, 1, 0.45)
 
 
 func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
@@ -361,6 +399,7 @@ func _sync_widgets() -> void:
 	var si := SCORE_LIMITS.find(int(App.settings["score_limit"]))
 	for sp in score_pills:
 		Ui.set_pill(sp, si if si >= 0 else 1)
+	_sync_hulls()
 	_sync_keys()
 
 

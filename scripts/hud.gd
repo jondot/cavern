@@ -30,7 +30,7 @@ func _draw() -> void:
 		draw_rect(Rect2(x - 6, y - 6, 268, 54), bg)
 		var sc := App.ship_color(ship.slot)
 		draw_rect(Rect2(x, y, 10, 40), sc)
-		draw_string(font, Vector2(x + 18, y + 12), "%s" % ship.pilot.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
+		draw_string(font, Vector2(x + 18, y + 12), "%s · %s" % [ship.pilot.to_upper(), ArsenalScript.hull(ship.hull)["name"].to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
 		_bar(Vector2(x + 18, y + 18), "HULL", ship.health / 100.0, hc)
 		_bar(Vector2(x + 18, y + 30), "FUEL", ship.fuel / 100.0, hc)
 		draw_string(font, Vector2(x + 180, y + 12), "K%d D%d" % [ship.kills, ship.deaths], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
@@ -38,9 +38,10 @@ func _draw() -> void:
 		var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
 		var ammo_c := hc if ship.ammo > 10 or blink else warn
 		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo if ship.ammo > 0 else "NO AMMO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ammo_c)
-		var mx: int = ship.MISSILES_MAX
+		var mx: int = ship.missiles_max
 		draw_string(font, Vector2(x + 180, y + 40), "MSL " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
-		_power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
+		var by := y + 54 + _power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
+		_curse_badge(ship, Vector2(x - 6, by), hc, bg)
 		if ship.landed and game.level:
 			_center_at(_supply_text(ship), 13, hc, size.y - 24)
 		if not ship.alive:
@@ -71,9 +72,10 @@ func _draw() -> void:
 		_center(message, 18, hc)
 
 
-const POWER_NAMES := {"parachute": "PARACHUTE", "shield": "SHIELD"}
+const ArsenalScript := preload("res://scripts/arsenal.gd")
+const POWER_NAMES := ArsenalScript.SPECIAL_NAMES
 
-func _power_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> void:
+func _power_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> float:
 	## the held power-up (with its key), or the one running right now
 	var kind := ""
 	var line := ""
@@ -86,8 +88,23 @@ func _power_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> void:
 		kind = ship.power
 		var key := App.key_name(ship.local_index, App.ACTIONS.find("power")) if ship.local_index >= 0 else "?"
 		line = "%s  · press %s" % [POWER_NAMES.get(kind, kind.to_upper()), key]
+		if ship.power_uses > 1:
+			line = "%s ×%d  · press %s" % [POWER_NAMES.get(kind, kind.to_upper()), ship.power_uses, key]
 	if kind == "":
+		return 0.0
+	_badge(p, kind, line, frac, hc, bg)
+	return 38.0
+
+
+func _curse_badge(ship: Node, p: Vector2, hc: Color, bg: Color) -> void:
+	## a silly mystery-crate effect and how long it still lasts
+	if ship.curse == "" or not ship.alive:
 		return
+	var line := "%s  %.0fs" % [ArsenalScript.CURSE_NAMES.get(ship.curse, ship.curse.to_upper()), ceilf(ship.curse_t)]
+	_badge(p, ship.curse, line, ship.curse_t / ArsenalScript.CURSE_TIME, hc, bg)
+
+
+func _badge(p: Vector2, kind: String, line: String, frac: float, hc: Color, bg: Color) -> void:
 	var col := Look.kind_color(kind)
 	draw_rect(Rect2(p, Vector2(268, 34)), bg)
 	draw_rect(Rect2(p + Vector2(6, 4), Vector2(26, 26)), col.darkened(0.35))
@@ -109,7 +126,7 @@ func _supply_text(ship: Node) -> String:
 		match svc:
 			"fuel": parts.append("REFUEL")
 			"repair": parts.append("REPAIR")
-			"ammo": parts.append("REARM %d/%d" % [ship.ammo, ship.AMMO_MAX])
+			"ammo": parts.append("REARM %d/%d" % [ship.ammo, ship.ammo_max])
 			"missiles":
 				if pad["stock"] < 0: parts.append("MISSILES")
 				elif pad["stock"] == 0: parts.append("DEPOT EMPTY")
