@@ -8,6 +8,7 @@ const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
 const MAX_BOTS := 6                 # computer pilots per match (the menu offers 0-3)
+var _session_only := {}             # --bots / --bot_level: key -> saved value (cmdline must not leak into later runs)
 
 var styles: Array[Dictionary] = []
 var style_index := 0                # the style currently on screen
@@ -280,6 +281,7 @@ func apply_display() -> void:
 
 func set_setting(k: String, v: Variant) -> void:
 	settings[k] = v
+	_session_only.erase(k)            # chosen in the menu: keep it
 	_save_settings()
 	if k in ["fullscreen", "vsync"]:
 		apply_display()
@@ -346,7 +348,7 @@ func read_input_bits(local_index: int) -> int:
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
-		cfg.set_value("settings", k, settings[k])
+		cfg.set_value("settings", k, _session_only.get(k, settings[k]))
 	cfg.save("user://settings.cfg")
 
 
@@ -383,8 +385,9 @@ func _parse_cmdline() -> void:
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
 			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
-			"bots": settings["bots"] = clampi(int(kv[1]), 0, MAX_BOTS)
-			"bot_level": settings["bot_level"] = kv[1]   # easy | normal | hard | 0-2 (see Bot.level_name)
+			"bots", "bot_level":            # session only (not saved), unlike the flags above
+				_session_only[kv[0]] = _session_only.get(kv[0], settings[kv[0]])
+				settings[kv[0]] = clampi(int(kv[1]), 0, MAX_BOTS) if kv[0] == "bots" else kv[1]
 
 
 func _read_json(path: String) -> Variant:
