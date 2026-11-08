@@ -69,7 +69,12 @@ Read this file fully before changing anything; README.md is the player-facing do
   on a `PinJoint2D`). RPCs `_net_config/_net_race/_net_cargo/_net_pod/_net_pod_event/_net_reset`; `sync_peer`
   for late joiners. Gameplay asks it via `rule()`, `filter_bits()`, `allow_damage()`, `same_team()`,
   `kills_win()`; bots use `goal_for(ship)`. Records in `records.gd` (`user://records.cfg`); pages in `mode_menu.gd`.
-- **Robot pilots** (`bot.gd`): a brain per bot ship returns input bits; `game.bots` (host) ticks them into
+- **Robot pilots** (`bot.gd`, prior art listed at its top) play every mode: race loop, cargo (fuel plan before pickup,
+  carrier straight home, others hunt it), teams (no friendly targeting, no firing through team mates). They use all specials,
+  avoid lava, turret lines and mines, shoot the gate switches on their path, and go with water and wind. Speed is capped by
+  braking distance to rock. `tests/bot_modes_test.gd` covers this; `tests/bot_stats.gd` is a benchmark
+  (`--demo --players=1 --bots=3 --map=X [--mode=Y] --test=res://tests/bot_stats.gd`, env `BOT_SECS`, `BOT_VERBOSE`).
+  A brain per bot ship returns input bits; `game.bots` (host) ticks them into
   `_inputs`, and `--demo` uses brains too. Bot ships are `Ship_1_<8+i>` (`BOT_LI`): no cell, clients can't
   drive them. Nav: AStarGrid2D + clearance, cached as level meta `bot_nav`, rebuilt 1 s after a carve
   (level meta `bot_nav_changed`). API: `game.add_bot(level)`, `brain.set_goal/clear_goal`,

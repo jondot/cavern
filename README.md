@@ -119,7 +119,8 @@ You carry one power-up at a time; the HUD shows it with the key to press, and th
 ## Robot pilots
 
 On the Play or Host page pick 0–3 robot pilots and Easy / Normal / Hard. They fly, shoot, land to refuel
-and grab crates like you. Easy is good for little pilots. From the command line:
+and grab crates like you. They also race, carry cargo and play on teams, use every special weapon
+and keep out of lava. Easy is good for little pilots. From the command line:
 `./run.sh -- --bots=3 --bot_level=hard`.
 
 ## Missions
