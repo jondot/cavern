@@ -7,6 +7,8 @@ const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "sprea
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
+const MAX_BOTS := 6                 # computer pilots per match (the menu offers 0-3)
+var _session_only := {}             # --bots / --bot_level: key -> saved value (cmdline must not leak into later runs)
 
 var styles: Array[Dictionary] = []
 var style_index := 0                # the style currently on screen
@@ -30,6 +32,8 @@ var settings := {
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
 	"vol_music": 0.6,
 	"vol_sfx": 0.9,
+	"bots": 0,            # computer pilots added to local / hosted matches (bot.gd)
+	"bot_level": "normal",   # easy | normal | hard
 	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
 	"hulls": ["classic", "classic", "classic", "classic"],   # ship type per local pilot (see arsenal.gd HULLS)
 	# game modes and match rules (scripts/modes.gd reads these on the host)
@@ -333,6 +337,7 @@ func apply_display() -> void:
 
 func set_setting(k: String, v: Variant) -> void:
 	settings[k] = v
+	_session_only.erase(k)            # chosen in the menu: keep it
 	_save_settings()
 	if k in ["fullscreen", "vsync"]:
 		apply_display()
@@ -399,7 +404,7 @@ func read_input_bits(local_index: int) -> int:
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
-		cfg.set_value("settings", k, settings[k])
+		cfg.set_value("settings", k, _session_only.get(k, settings[k]))
 	cfg.save("user://settings.cfg")
 
 
@@ -437,6 +442,9 @@ func _parse_cmdline() -> void:
 			"quality": settings["quality"] = kv[1]
 			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
 			"hulls": settings["hulls"] = Array(kv[1].split(","))   # --hulls=dart,tank (validated by hull_for)
+			"bots", "bot_level":            # session only (not saved), unlike the flags above
+				_session_only[kv[0]] = _session_only.get(kv[0], settings[kv[0]])
+				settings[kv[0]] = clampi(int(kv[1]), 0, MAX_BOTS) if kv[0] == "bots" else kv[1]
 
 
 func _read_json(path: String) -> Variant:

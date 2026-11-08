@@ -9,6 +9,7 @@ signal editor_requested         # "Make a level" (main.gd opens editor.gd)
 
 const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
+const BotScript := preload("res://scripts/bot.gd")
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
 const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
 const ArsenalScript := preload("res://scripts/arsenal.gd")
@@ -24,6 +25,8 @@ var style_pills: Container
 var quality_pills: Container
 var players_pills: Container
 var net_players_pills: Container
+var bot_pills: Array[Container] = []        # computer pilots: how many (local + host page)
+var bot_level_pills: Array[Container] = []  # computer pilots: how good
 var url_edit: LineEdit
 var status: Label               # online page status (also used by main.gd --fetch)
 var style_note: Label
@@ -192,6 +195,7 @@ func _page_play(stack: Node, mode: String) -> void:
 		net_players_pills = pp
 	p.add_child(Ui.row("Pilots" if mode == "local" else "Pilots here", pp, 150))
 	p.add_child(Ui.row("Ships", _hull_row(n), 150))
+	p.add_child(Ui.row("Robot pilots", _bot_row(), 150))   # computer pilots (bot.gd)
 	var sp := Ui.pills(SCORE_NAMES, 1, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]), 56.0)
 	score_pills.append(sp)
 	var score_row := Ui.row("Wins needed", sp, 150)
@@ -244,6 +248,21 @@ func _sync_hulls() -> void:
 		e[0].text = "%d · %s" % [e[1] + 1, hd["name"]]
 		e[0].tooltip_text = hd["hint"]
 		e[0].modulate = Color.WHITE if e[1] < int(App.settings["local_players"]) else Color(1, 1, 1, 0.45)
+
+
+func _bot_row() -> HBoxContainer:
+	## computer pilots: how many (they get no screen) + how good (easy is for little brothers)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 24)
+	var bp := Ui.pills(["0", "1", "2", "3"], clampi(int(App.settings.get("bots", 0)), 0, 3),
+		func(i): App.set_setting("bots", i), 56.0)
+	bot_pills.append(bp)
+	h.add_child(bp)
+	var lp := Ui.pills(["Easy", "Normal", "Hard"], maxi(BotScript.LEVEL_IDS.find(App.settings.get("bot_level", "normal")), 0),
+		func(i): App.set_setting("bot_level", BotScript.LEVEL_IDS[i]), 84.0)
+	bot_level_pills.append(lp)
+	h.add_child(lp)
+	return h
 
 
 func _tile(m: Dictionary, i: int, group: ButtonGroup) -> Button:
@@ -438,6 +457,10 @@ func _sync_widgets() -> void:
 	for sp in score_pills:
 		Ui.set_pill(sp, si if si >= 0 else 1)
 	_sync_hulls()
+	for bp in bot_pills:
+		Ui.set_pill(bp, clampi(int(App.settings.get("bots", 0)), 0, 3))
+	for lp in bot_level_pills:
+		Ui.set_pill(lp, maxi(BotScript.LEVEL_IDS.find(App.settings.get("bot_level", "normal")), 0))
 	_sync_keys()
 	ModeMenu.sync(self)
 

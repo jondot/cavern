@@ -150,7 +150,8 @@ case "$cmd" in
   test)
     for f in tests/*_test.gd; do t="$(basename "$f" .gd)"
       echo "-- $t"
-      "$G" --headless --path . -- --autostart --players=2 --map=low-g-arena --style=level \
+      n=2; [ "$t" = bot_test ] && n=1   # bot_test: 1 human + bots it adds itself
+      "$G" --headless --path . -- --autostart --players=$n --map=low-g-arena --style=level \
         --test=res://tests/$t.gd >$LOGS/cavern-$t.log 2>&1 || true
       grep -E "RESULT|TEST" $LOGS/cavern-$t.log
       grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
