@@ -88,12 +88,16 @@ static func _configure(key: String, m: Material) -> void:
 		m.set_shader_parameter("clouds", float(b.get("clouds", 0.0)))
 		m.set_shader_parameter("stars", float(b.get("stars", 0.0)))
 		m.set_shader_parameter("energy", float(b.get("energy", 1.0)))
-	elif key.begins_with("ship"):
-		var c := App.ship_color(int(key.trim_prefix("ship")))
+	elif key.begins_with("ship") or key.begins_with("hull"):
+		# ship<slot>: the built-in hull; hull<slot>: a model's body (ship.models), which may glow less
+		# so its shape and shading read
+		var c := App.ship_color(int(key.substr(4)))
 		_std(m, c, App.num("ship.metallic", 0.3), App.num("ship.roughness", 0.4))
 		m.emission_enabled = true
 		m.emission = c
 		m.emission_energy_multiplier = App.num("ship.emission", 0.2)
+		if key.begins_with("hull"):
+			m.emission_energy_multiplier = App.num("ship.model_emission", m.emission_energy_multiplier)
 		m.rim_enabled = App.num("ship.rim", 0.0) > 0.0
 		m.rim = App.num("ship.rim", 0.0)
 		m.rim_tint = 0.6
@@ -210,6 +214,16 @@ static func _rock_params(m: ShaderMaterial, d: Dictionary) -> void:
 	m.set_shader_parameter("emission", float(d.get("emission", 0.0)))
 	m.set_shader_parameter("depth_fade", float(d.get("depth_fade", 0.0)))
 	m.set_shader_parameter("fade_color", c.call("fade_color", "#000000"))
+	m.set_shader_parameter("veins", float(d.get("veins", 0.0)))
+	m.set_shader_parameter("vein_color", c.call("vein_color", "#66ffe6"))
+	m.set_shader_parameter("vein_scale", float(d.get("vein_scale", 1.5)))
+	m.set_shader_parameter("vein_width", float(d.get("vein_width", 0.06)))
+	m.set_shader_parameter("vein_emission", float(d.get("vein_emission", 1.0)))
+	m.set_shader_parameter("moss", float(d.get("moss", 0.0)))
+	m.set_shader_parameter("moss_color", c.call("moss_color", "#336655"))
+	m.set_shader_parameter("moss_emission", float(d.get("moss_emission", 0.0)))
+	m.set_shader_parameter("under", float(d.get("under", 0.0)))
+	m.set_shader_parameter("under_color", c.call("under_color", "#000000"))
 
 
 static func _std(m: StandardMaterial3D, c: Color, metallic: float, roughness: float) -> void:

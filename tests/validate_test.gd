@@ -77,12 +77,12 @@ func _ready() -> void:
 	menu.show_page("credits")
 	var t: RichTextLabel = menu.pages["credits"].find_child("CreditsText", true, false)
 	var text := t.get_parsed_text() if t else ""
-	_check(text.contains("Fredoka") and text.contains("Kenney") and text.contains("Midnight Drive"),
-		"credits list the font, sounds and music")
+	_check(text.contains("Cinzel") and text.contains("Heebo") and text.contains("Frank Ruhl") and text.contains("Kenney")
+		and text.contains("Midnight Drive") and text.contains("Fairy Adventure"), "credits list the fonts, sounds and both music sets")
 	_check(text.contains(Engine.get_license_text().substr(0, 40)) and text.contains("FreeType"),
 		"credits carry the Godot licence and third-party notices")
 	var secs := Credits.audio_sections()
-	_check(secs.size() == 2 and secs[0]["lines"].size() == 8, "audio/CREDITS.md parsed: %d sections, %d tracks" % [secs.size(), secs[0]["lines"].size() if secs.size() else 0])
+	_check(secs.size() == 2 and secs[0]["lines"].size() == 16, "audio/CREDITS.md parsed: %d sections, %d tracks" % [secs.size(), secs[0]["lines"].size() if secs.size() else 0])
 	menu.queue_free()
 	await get_tree().create_timer(0.5).timeout   # let the menu's UI sounds finish
 

@@ -12,7 +12,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["JetBrains Mono", "Menlo", "SF Mono", "Consolas", "DejaVu Sans Mono", "monospace"])
-	sf.fallbacks = [Ui.font(500)]   # letters a mono font lacks (Hebrew, accents): Fredoka (l10n.gd)
+	sf.fallbacks = [Ui.font(500)]   # letters a mono font lacks (Hebrew, accents): Heebo (ui.gd, l10n.gd)
 	font = sf
 
 
@@ -80,8 +80,7 @@ func _draw() -> void:
 
 	var b: String = game.banner()
 	if b != "":
-		var big := 72 if b != "GO!" else 56
-		_center_at(tr(b), big, App.col("ui.accent", hc), size.y / 2 - 30)
+		_banner(tr(b), 76 if b != "GO!" else 60, App.col("ui.accent", hc), size.y / 2 - 30)
 	if message != "":
 		_center(message, 18, hc)
 
@@ -177,6 +176,17 @@ func _num_badge(c: Vector2, slot: int, r: float) -> void:
 	var t := str(slot + 1)
 	var w := Ui.font(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(Ui.font(700), c + Vector2(-w / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Access.number_color(col))
+
+
+func _banner(t: String, sz: int, c: Color, y: float) -> void:
+	## the countdown / GO in the menus' heavy letter-spaced caps (the title face's 1 reads as I),
+	## with a soft dark edge so it reads on any rock
+	sz = roundi(sz * Access.hud_scale())
+	var f := Ui.caps(700, 6.0)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	var at := Vector2((size.x - w) / 2, y)
+	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 10, Color(0, 0, 0, 0.35))
+	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
 
 
 func _center_at(t: String, sz: int, c: Color, y: float) -> void:

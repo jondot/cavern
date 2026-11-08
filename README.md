@@ -25,15 +25,15 @@ Nothing is installed system-wide.
   builds them into `build/`.
 - If Cavern crashes, the menu offers to open the log folder next time.
 
-The menus are big and friendly (rounded Fredoka font, chunky buttons, no dropdowns):
+The menus use plain words and big targets (no dropdowns), in a quiet column over a live view of the cave:
 - **Play**: pick a cave from a grid of picture tiles (each drawn from the map in its own look), choose 1–4
-  split-screen pilots and how many wins it takes, then **GO!**
-- **★ Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
+  split-screen pilots and how many wins it takes, then **Start**
+- **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
   address; get more caves from a map server.
-- **✎ Make a level**: the level maker (see below).
+- **Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
-- **Options**: volume / music / sounds, full screen, screen shake, graphics Fancy/Fast, no-tearing
+- **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
   (v-sync), world look, breakable walls, **Change keys** (rebind every pilot; clashes swap) and **♥ Helpers**.
 
 Everything is navigable with mouse, keyboard or gamepad and saved to `user://settings.cfg`. A match starts with a 3-2-1 countdown, ends when a pilot reaches the
@@ -125,7 +125,7 @@ and keep out of lava. Easy is good for little pilots. From the command line:
 
 ## Missions
 
-Pick **★ MISSIONS** on the title screen. Start with **Flight School** (step-by-step lessons that use your
+Pick **MISSIONS** on the title screen. Start with **Flight School** (step-by-step lessons that use your
 own keys; Esc → *Skip this step*), then win up to 3 stars in each mission to open the next one: Treasure
 Run, Ring Run, Special Delivery, Turret Trouble, Robot Rumble, Chimney Climb, Hold the Vault, Heavy Haul.
 Play alone or as two pilots (pilots can't hurt each other). Missions are JSON in `missions/` (format
@@ -144,7 +144,7 @@ Play alone or as two pilots (pilots can't hurt each other). Missions are JSON in
 
 ## Make a level
 
-On the title screen choose **✎ MAKE A LEVEL**. Start from an empty box, solid rock or any level. Dig with
+On the title screen choose **MAKE A LEVEL**. Start from an empty box, solid rock or any level. Dig with
 the left mouse button (right fills), put down pads, crates, race rings (numbered; 3 or more make a race), a
 cargo pod, water/wind/lava areas, wall turrets and gates with a switch, and choose whether blasts break the
 rock. Press **TEST FLY** to try it; pause and pick *Back to the editor* to keep working. **Check** explains
@@ -227,7 +227,17 @@ characters are borrowed). Screenshots are from a live 4-pilot match on `crossroa
 A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
 camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
 ambient dust, ship/flame/bullet/missile/pad materials, explosion and debris, menu (`ui.*`) colours,
-a light post pass, and sound (`audio`: reverb, low-pass).
+a light post pass, and sound (`audio`: reverb, low-pass, and which music set plays). Optional extras a style can opt into:
+glowing rock veins, moss on cave floors and shade under ceilings (`rock.veins`, `rock.moss`, `rock.under`),
+and a `props` block that dresses the cave edges with swaying, glowing flora (grass, moss, mushrooms,
+light-stalks, crystals, hanging vines and drip strands) plus soft light shafts. Props are cosmetic only,
+placed the same way on every machine, kept off pads, crates, turrets, gates and water/lava/wind, and
+blown away with the rock when a wall breaks. Luminara uses them all:
+
+| | |
+|---|---|
+| ![Luminara, twin-caverns](docs/caves_luminara_twin-caverns.png) | ![Luminara, spider-hub](docs/caves_luminara_spider-hub.png) |
+
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 **Each level has its own style.** A map names one with `"style"` (every style is used by at least three
@@ -237,8 +247,11 @@ switch live during a match.
 
 ## Sound and music
 
-The music is a **synthwave playlist**: 8 CC0 tracks (about 23 minutes) played in a shuffled order that
-changes every lap, each one crossfading into the next over 5 s, so there's no loop point to notice. Every
+The music is a **playlist** of CC0 tracks played in a shuffled order that changes every lap, each one
+crossfading into the next over 5 s, so there's no loop point to notice. Most styles play the **synthwave**
+set (8 tracks, about 23 minutes). **Luminara has its own music**: 8 gentle orchestral, harp, piano and
+fairy-tale tracks (about 19 minutes). When the look changes (another cave, the World look option, F1–F5),
+the music crossfades to the new set over 2.5 s; a look that uses the same set keeps the current track. Every
 style has its own room sound: Umbra's reverb is long and dark, Papercraft's is small and dry. Effects are positional. Each split-screen
 pilot hears the cave from their own camera, so a missile hit across the map is faint and one next to
 you is loud. You can hear:
@@ -257,9 +270,12 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
   - `audio/sfx.json` (`cavern-sfx/1`) maps each game event to sound files, volume, pitch range and a
     cap on how many can play at once.
   - A style's `"audio"` block sets the reverb and low-pass.
-  - Every `.ogg` in `audio/music/` joins the playlist.
+  - Each folder in `audio/music/` is a music set: every `.ogg` in it joins that set's playlist. A style's
+    `"audio": { "music": "luminara" }` picks a set; without it the style plays `synth`.
 - **Assets:** all CC0. Effects are Kenney's Sci-Fi and Interface packs; music is from OpenGameArt.
   See [`audio/CREDITS.md`](audio/CREDITS.md).
+- **Ship models:** CC0 low-poly spaceships by Quaternius, recoloured per look and pilot.
+  See [`models/CREDITS.md`](models/CREDITS.md).
 
 ## Libraries / engine services used (nothing hand-rolled)
 
@@ -271,7 +287,7 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
 | Map download | `HTTPRequest` |
 | Map / style data | `JSON` |
 | Input, gamepads | `InputMap` |
-| Menus, minimap | `Control` / `Theme` / `ButtonGroup`; Fredoka (OFL) via `FontVariation`; radar masked with `clip_children` |
+| Menus, minimap | `Control` / `Theme` / `ButtonGroup`; Cinzel, Frank Ruhl Libre and Heebo (OFL) via `FontVariation`; radar masked with `clip_children` |
 | Split-screen | `SubViewport`s sharing one `World3D`, one `Camera3D` each |
 | 2.5D rendering | Forward+ (`WorldEnvironment`: glow, fog, volumetric fog, SSAO, SSIL), `StandardMaterial3D`, lights + shadows; GL fallback |
 | Terrain meshes | `CSGPolygon3D` extrusion baked to static meshes; `Geometry2D.offset_polygon/offset_polyline` for parallax layers and edge trims |
@@ -342,4 +358,7 @@ across the internet, type the host's address (they may need to forward UDP port 
 - An internet lobby / NAT traversal (needs a service: Steam, EOS or WebRTC with a relay — owner's pick).
 - Rapier physics (`tools/install_rapier.sh` downloads v0.36.0 but has not been run with the game).
 - Crash reports to a server (Sentry's download was blocked here; the game keeps local logs instead).
-- Real ship models and bespoke music once a visual style is chosen; a code licence.
+
+## Licence
+
+The code is MIT (see `LICENSE`). Fonts, music, sounds and models keep their own licences: `fonts/`, `audio/CREDITS.md`.

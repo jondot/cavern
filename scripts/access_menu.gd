@@ -20,7 +20,7 @@ static func build(menu: Control, stack: Node) -> void:
 		func(i): App.set_setting("game_speed", Access.SPEEDS[i]), 90.0, true), 200))
 
 	v.add_child(HSeparator.new())
-	v.add_child(Ui.heading("Flying helpers: who gets them?", 20))
+	v.add_child(Ui.caption("Flying helpers: who gets them?", 13))
 	for h in Access.HELPERS:
 		var key: String = h[0]
 		var row := HBoxContainer.new()
@@ -29,7 +29,7 @@ static func build(menu: Control, stack: Node) -> void:
 		words.custom_minimum_size.x = 250
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_theme_constant_override("separation", -2)
-		words.add_child(Ui.heading(h[1], 19))
+		words.add_child(Ui.label(h[1], 17))
 		words.add_child(Ui.label(h[2], 13, 0.7))
 		row.add_child(words)
 		for li in App.MAX_LOCAL:
@@ -37,7 +37,8 @@ static func build(menu: Control, stack: Node) -> void:
 			b.text = str(li + 1)
 			b.toggle_mode = true
 			b.button_pressed = Access.helper(li, key)
-			b.custom_minimum_size = Vector2(52, 44)
+			b.theme_type_variation = "Pill"
+			b.custom_minimum_size = Vector2(48, 40)
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.tooltip_text = App.tr("Pilot %d") % (li + 1)
 			b.toggled.connect(func(on): Access.set_helper(li, key, on))
@@ -45,8 +46,7 @@ static func build(menu: Control, stack: Node) -> void:
 		v.add_child(row)
 	v.add_child(Ui.label("Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work.", 14, 0.7, true))
 
-	var back := Ui.button("‹  BACK", func(): menu.show_page("settings"))
-	back.custom_minimum_size = Vector2(150, 54)
+	var back := Ui.back(func(): menu.show_page("settings"))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(back)

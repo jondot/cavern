@@ -36,6 +36,8 @@ var _crate_areas := {}               # idx -> Area2D
 var hazards: Node2D                  # environment: zones, turrets, gates (hazards.gd)
 
 var _polys: Array[PackedVector2Array] = []   # solids in px
+var foreground := true               # false: skip style layers in front of the play plane (menu preview:
+                                     # a free-roaming camera sees them as big black blocks)
 var _vis: Node3D
 var _building := false
 var _dirty := false
@@ -45,6 +47,7 @@ const BreakableScript := preload("res://scripts/breakable.gd")
 var breakable: Node
 var terrain_rev := 0                 # bumps on every carve (the minimap redraws on change)
 var _cps: Array = []                 # CollisionPolygon2D per solid, same order as _polys
+var props: Props                     # cave set dressing of the current style, or null (scripts/props.gd)
 
 
 func build(map: Dictionary) -> void:
@@ -205,6 +208,8 @@ func _rebuild_visuals() -> void:
 		var L: Dictionary = layers[i]
 		var grown := _grow(_polys, float(L.get("grow", 0.0)))
 		var z := float(L.get("z", -2.0))
+		if z > front and not foreground:
+			continue
 		jobs.append([_slab(_plane_polys(grown), z, z - float(L.get("depth", 0.5))), Look.material("layer%d" % i), L.get("shadows", false)])
 
 	var trim: Dictionary = App.style().get("trim", {})
@@ -233,6 +238,12 @@ func _rebuild_visuals() -> void:
 			breakable.own(j[3], mi)
 
 	_build_pads(root, front, back)
+	props = null
+	var pcfg: Dictionary = App.style().get("props", {})
+	if not pcfg.is_empty():
+		props = Props.new()          # cosmetic set dressing (scripts/props.gd), style data
+		props.build(self, pcfg)
+		root.add_child(props)
 	_crate_nodes.clear()
 	for c in crates:
 		_build_crate(root, c)
@@ -244,6 +255,12 @@ func _rebuild_visuals() -> void:
 	if _dirty:
 		_dirty = false
 		_rebuild_visuals()
+
+
+func props_carved(pos: Vector2, radius: float) -> void:
+	## Breakable: rock went at pos; props standing on it (or hanging in the blast) go too
+	if props and is_instance_valid(props):
+		props.carved(pos, radius)
 
 
 func _slab(polys: Array, z_front: float, z_back: float) -> CSGCombiner3D:

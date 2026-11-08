@@ -202,16 +202,12 @@ func _build_views() -> void:
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.clip_contents = true
 		grid.add_child(cell)
-		var svc := SubViewportContainer.new()
-		svc.stretch = true
-		svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var svc := View3D.new()                  # renders at real screen pixels (view3d.gd)
 		cell.add_child(svc)
-		var vp := SubViewport.new()
+		var vp := svc.vp
 		vp.world_3d = world3d                   # every split-screen view looks into the same world
-		vp.msaa_3d = Viewport.MSAA_2X if Look.high_quality() else Viewport.MSAA_DISABLED
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		vp.audio_listener_enable_3d = i < local_count   # each pilot hears the world from their camera
-		svc.add_child(vp)
 		var cam := Camera3D.new()
 		cam.near = 0.1
 		cam.far = 80.0
@@ -256,7 +252,7 @@ func _process(delta: float) -> void:
 	var dist := Look.cam_distance()
 	for i in cameras.size():
 		var cam := cameras[i]
-		var vs := Vector2(viewports[i].size)
+		var vs: Vector2 = cells[i].size   # layout units: the same framing at any screen resolution
 		if vs.y <= 0.0:
 			continue
 		var aspect := vs.x / vs.y
@@ -961,47 +957,76 @@ func _build_overlays() -> void:
 
 	pause_ui = _overlay_panel(root)
 	var pv: VBoxContainer = pause_ui.get_child(0)
-	pv.add_child(Ui.label("PAUSED" if App.mode == "local" else "MENU — the match keeps running", 22))
-	pv.add_child(Ui.button("▶  RESUME", func(): set_paused(false)))
-	_restart_btn = Ui.button("↺  RESTART MATCH", rematch)
+	var ph := Ui.heading("PAUSED" if App.mode == "local" else "MENU — the match keeps running", 30 if App.mode == "local" else 20)
+	ph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(ph)
+	pv.add_child(_overlay_rule())
+	pv.add_child(Ui.item("RESUME", func(): set_paused(false)))
+	_restart_btn = Ui.item("RESTART MATCH", rematch)
 	pv.add_child(_restart_btn)
 	# a level editor "Test fly" (App.test_map set): leave() goes back to the editor (main.show_menu),
 	# and Quit to menu forgets the test map first so it really reaches the menu
 	if App.test_map != "":
-		pv.add_child(Ui.button("✎  BACK TO THE EDITOR", leave))
-	pv.add_child(Ui.button("✕  QUIT TO MENU", _quit_to_menu))
-	pv.add_child(Ui.label("Esc / Start resumes · F1-F5 or Tab flips the style", 12, 0.6))
+		pv.add_child(Ui.item("BACK TO THE EDITOR", leave))
+	pv.add_child(Ui.item("QUIT TO MENU", _quit_to_menu))
+	var ptip := Ui.caption("Esc / Start resumes · F1-F5 or Tab flips the style", 10)
+	ptip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(ptip)
 	pause_ui.hide()
 	Access.scale_text.call_deferred(root)   # words size (access.gd)
 
 	results_ui = _overlay_panel(root)
 	var rv: VBoxContainer = results_ui.get_child(0)
-	_results_title = Ui.label("", 34)
+	_results_title = Ui.heading("", 30)
+	_results_title.add_theme_font_override("font", Ui.caps(600, 5.0))   # pilot names: the title face's 1 reads as I
+	_results_title.uppercase = true
 	_results_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(_results_title)
+	rv.add_child(_overlay_rule())
 	_results_list = VBoxContainer.new()
+	_results_list.add_theme_constant_override("separation", 8)
 	rv.add_child(_results_list)
 	rv.add_child(HSeparator.new())
-	_rematch_btn = Ui.button("↺  REMATCH", rematch)
+	_rematch_btn = Ui.item("REMATCH", rematch)
 	rv.add_child(_rematch_btn)
-	rv.add_child(Ui.button("✎  BACK TO THE EDITOR" if App.test_map != "" else "✕  BACK TO MENU", leave))
+	rv.add_child(Ui.item("BACK TO THE EDITOR" if App.test_map != "" else "BACK TO MENU", leave))
 	results_ui.hide()
 
 
 func _overlay_panel(root: Control) -> PanelContainer:
+	var dim := ColorRect.new()   # the match steps back behind the panel
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0, 0, 0.38)
+	root.add_child(dim)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(c)
 	var p := PanelContainer.new()
-	p.custom_minimum_size.x = 420
+	p.custom_minimum_size.x = 440
 	p.process_mode = Node.PROCESS_MODE_ALWAYS
 	c.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
-	p.visibility_changed.connect(func(): c.visible = p.visible)
+	p.visibility_changed.connect(func(): _overlay_shown(p, c, dim))
 	return p
+
+
+func _overlay_shown(p: Control, c: Control, dim: Control) -> void:
+	c.visible = p.visible
+	dim.visible = p.visible
+	if p.visible:   # a short fade in (the tree may be paused: the overlay always processes)
+		Ui.reveal(p.get_child(0))
+
+
+func _overlay_rule() -> Control:
+	var r := Ui.fade_line(App.col("ui.accent", Color.WHITE), 220.0, true)
+	var m := MarginContainer.new()   # a little air under the title
+	m.add_theme_constant_override("margin_bottom", 6)
+	m.add_child(r)
+	return m
 
 
 func _fill_results() -> void:
@@ -1016,12 +1041,12 @@ func _fill_results() -> void:
 	g.columns = heads.size() + 2
 	g.add_theme_constant_override("h_separation", 24)
 	for h in ["", "PILOT"] + heads:  # i18n
-		g.add_child(Ui.label(h, 12, 0.6))
+		g.add_child(Ui.caption(h, 11))
 	for i in ships.size():
 		var s: Node = ships[i]
 		var sw := ColorRect.new()
 		sw.color = App.ship_color(s.slot)
-		sw.custom_minimum_size = Vector2(22, 22)
+		sw.custom_minimum_size = Vector2(20, 20)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var num := Ui.label(str(s.slot + 1), 15)   # pilot number on the swatch (access.gd)
 		num.add_theme_color_override("font_color", Access.number_color(sw.color))
@@ -1040,4 +1065,4 @@ func _fill_results() -> void:
 	Access.scale_text(results_ui)   # words size (access.gd)
 	_rematch_btn.visible = multiplayer.is_server()
 	if not multiplayer.is_server():
-		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))
+		_results_list.add_child(Ui.caption("Waiting for the host to start a rematch…", 11))

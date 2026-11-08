@@ -2,6 +2,7 @@ extends Node
 ## Global app state: styles, map repository, settings, input map.
 
 signal style_changed
+signal display_changed   # window mode / vsync / render_scale changed (View3D re-applies)
 
 const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]
 const MAP_FORMAT := "cavern-map/1"
@@ -12,6 +13,7 @@ var _session_only := {}             # --bots / --bot_level: key -> saved value (
 
 var styles: Array[Dictionary] = []
 var style_index := 0                # the style currently on screen
+const MAIN_STYLE := "luminara"       # the game's main look: shown first and on levels that name no style
 var map_style := ""                  # style id the current map asks for ("" = none / unknown)
 var maps: Array[Dictionary] = []   # {id, name, path, source, players, description}
 
@@ -27,6 +29,7 @@ var settings := {
 	"score_limit": 5,     # kills to win a match; 0 = no limit
 	"fullscreen": false,
 	"vsync": true,
+	"render_scale": 1.0,  # 3D resolution vs the screen: 1.0 = sharp, lower = faster (View3D, FSR upscaling)
 	"shake": true,        # camera shake on explosions
 	"breakable": true,    # blasts carve the rock (maps can opt out with "destructible": false)
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
@@ -89,6 +92,7 @@ func _load_styles() -> void:
 			styles.append(d)
 	if styles.is_empty():
 		push_error("no styles found")
+	style_index = maxi(0, style_id_index(MAIN_STYLE))
 
 
 func style() -> Dictionary:
@@ -128,7 +132,10 @@ func use_map(d: Dictionary) -> void:
 
 func _apply_pick() -> void:
 	var pick := str(settings["style_pick"])
-	var i := style_id_index(map_style if pick == "level" else pick)
+	var id := pick
+	if pick == "level":
+		id = map_style if map_style != "" else MAIN_STYLE   # levels without a look use the main one
+	var i := style_id_index(id)
 	if i >= 0:
 		set_style(i)
 
@@ -350,13 +357,14 @@ func apply_display() -> void:
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+	display_changed.emit()
 
 
 func set_setting(k: String, v: Variant) -> void:
 	settings[k] = v
 	_session_only.erase(k)            # chosen in the menu: keep it
 	_save_settings()
-	if k in ["fullscreen", "vsync"]:
+	if k in ["fullscreen", "vsync", "render_scale"]:
 		apply_display()
 	elif k.begins_with("vol_"):
 		Sound.apply_volumes()

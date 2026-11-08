@@ -27,8 +27,13 @@ Read this file fully before changing anything; README.md is the player-facing do
 - Weapons: cannon (fast bullets, gravity-affected, 60 rounds) and 3 homing missiles (proportional
   navigation, fuel-limited turn rate, gimbal + line-of-sight lock loss, so they can be evaded).
 - Pad kinds: home / fuel (fuel+repair), ammo (cannon rounds), missiles (depot with regrowing `stock`).
-- Game shell: kid-friendly menus (owner asked for "less technical, more kid-friendly"): Fredoka font,
-  big two-line buttons, toggle "pills" instead of dropdowns, plain words (Options, World look, Wins needed).
+- Game shell: friendly, plain-worded menus (owner first asked for "less technical, more kid-friendly"; then, on
+  2026-11-08, that it looked "too much like crayon childish thing, make it better"). So: plain words (Options, World
+  look, Wins needed), toggle "pills" instead of dropdowns, but a grown-up indie look (Ori / Hollow Knight / Celeste
+  menus): a left column of letter-spaced menu lines over the live 3D cave (a scrim from the menu edge, mirrored in
+  Hebrew), Cinzel word mark and page titles, Heebo text, hairline borders, small radii, translucent panels, a wash
+  + accent bar on the focused line, short Tween motion (`Ui.reveal`, `_motion`), no emoji-like glyphs on buttons.
+  Avoid Cinzel for numbers or names (its 1 reads as I): results title and countdown use `Ui.caps`.
   Pages: title / local / host / online / settings / controls (`menu.gd`, shared theme in `ui.gd`).
   Levels are picked from **picture tiles** (`map_thumb.gd` draws each map JSON in its own style's colours).
   Key rebinding, full screen/vsync/graphics/shake, pause, countdown → play → results with score limit + rematch.
@@ -54,8 +59,9 @@ Read this file fully before changing anything; README.md is the player-facing do
   3D particles and physics debris. Five 2.5D styles render correctly (`docs/style_*.png`, `docs/menu.png`,
   regenerate with `./run.sh shots`). Menu has a live 3D preview of the selected map/style and an Effects
   High/Low setting.
-- Sound: one shuffled **synthwave playlist** (8 CC0 tracks, ~23 min) that crossfades track to track so it
-  never audibly loops (owner's ask), and per-style SFX reverb/low-pass. 22 data-driven
+- Sound: shuffled music playlists that crossfade track to track so they never audibly loop (owner's ask):
+  the **synthwave** set (8 CC0 tracks, ~23 min) by default, and **Luminara's own** set (8 CC0 orchestral/harp/
+  piano tracks, ~19 min; the owner picked Luminara as the main look). Per-style SFX reverb/low-pass. 22 data-driven
   events (`audio/sfx.json`); positional 3D effects are heard per split-screen camera. Lock-on warning,
   countdown/pause/results stingers, UI clicks, and Master/Music/Effects volume settings. Verified with
   `audio_test` and Movie Maker captures (`docs/sound_demo.mp4`).
@@ -111,10 +117,25 @@ Read this file fully before changing anything; README.md is the player-facing do
   optional itch.io push). Neither workflow has run on GitHub yet.
 - **LAN lobby** (`lan.gd`): clients broadcast `CAVERN?1` on UDP 7779 (`--lan_port=`), hosts reply with JSON
   (treated as untrusted).
+- **Cave props + richer rock** (`props.gd` class_name Props, built by `level._rebuild_visuals` when the style has a
+  `props` block; Luminara is the only one so far): kinds grass/moss/mushroom/lantern/crystal/vine/strand, procedural
+  SurfaceTool meshes (vertex colour r = height, g = glow mask) in one MultiMesh per kind, `shaders/prop.gdshader`
+  sways them; `shafts` = additive quads behind the play plane (`shaft.gdshader`). Spots come from map `edges`, air side
+  via `breakable.is_rock`; seeded from map id + style id (same on every peer); skips pads, crates, turrets, gates, pod,
+  zones. `Breakable._after_carve` -> `level.props_carved` hides props on removed rock. Quality low keeps `low` share and
+  no prop lights (`max_lights`). Rock shader extras `veins`/`moss`/`under` (+ colours) default off; layers inherit
+  rock keys, so set them to 0 on layers that shouldn't have them. `tests/props_test.gd`. Shots: `docs/caves_luminara_*.png`.
 - **Languages**: `locale/` holds cavern.pot plus es/de/fr/he .po files (gettext, listed in project setting
   `internationalization/locale/translations`). `scripts/l10n.gd` (L10n) handles the language pick, RTL and text rules.
   `tools/gen_pot.py` extracts and merges; `--check` reports coverage and placeholder order. Setting `language`
   (auto|en|es|de|fr|he); `--lang=xx` applies for one run, and `--test=` runs use English.
+- **Ship models** (owner picked Luminara as the main look): style `ship.models` {dart|classic|tank: res:// glb or
+  {path, rotation, scale, offset}}, `model_rotation` (default [-90,180,0]: glTF +Z forward -> 2D nose), `model_parts`
+  (glTF material name -> Look material; `hull`/`ship` = pilot colour, `*` = fallback) and `model_emission`. `ship._build_hull`
+  fits the model to the hull outline's bounding-box area, centres it, puts the flame at its tail, rebuilds on style change;
+  no `models` key = the old procedural hull. Model meshes sit on render layer 16 (`HULL_LAYER_BIT`), which the ship glow
+  lights skip (they washed the shading flat). All five styles use the CC0 Quaternius ships in `models/ships/`
+  (`models/CREDITS.md`); they were FBX, converted to .glb with Godot's own GLTFDocument.
 
 ## Layout
 
@@ -129,27 +150,32 @@ scripts/
   mode_menu.gd, mission_menu.gd, access_menu.gd, credits.gd   more menu pages (rules/records, missions, helpers, credits)
   editor.gd, cave_doc.gd   level maker page + its model (CaveDoc)
   arsenal.gd, modes.gd, bot.gd, breakable.gd, hazards.gd, missions.gd   Game children / level parts (see "Added")
+  props.gd           class_name Props: cosmetic cave set dressing (style `props` block): MultiMesh flora + light shafts
   netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
   access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
-  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours, Fredoka font, big_button/pills helpers
+  view3d.gd          class_name View3D: a 3D view (match cell, menu preview) rendered at real screen pixels + render_scale
+  ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours (type variations MenuItem,
+                     Primary, Pill, Tile, Caption, Heading), fonts (font/caps/display/logo), big_button/item/primary/back/pills
   map_thumb.gd       class_name MapThumb: level-picker tile picture drawn from the map JSON
   minimap.gd         per-cell round radar (mask Control with clip_children + a terrain Node2D drawn once)
   game.gd            match: hidden Sim viewport + split-screen 3D cells, MultiplayerSpawner, input, weapons, RPCs
   look.gd            class_name Look: 2D px <-> 3D mapping (K), shared style-driven materials/meshes, env/light config
   stage.gd           3D set: WorldEnvironment, key light, backdrop quad, ambient dust (match + menu preview)
   level.gd           map JSON -> StaticBody2D/CollisionPolygon2D (sim) + CSG-extruded rock slabs/layers/trims + pads (3D)
-  ship.gd            RigidBody2D ship + 3D mesh/flame/lights; control in _integrate_forces; MultiplayerSynchronizer
+  ship.gd            RigidBody2D ship + 3D model (style ship.models) or built-in mesh, flame/lights; control in _integrate_forces; MultiplayerSynchronizer
   projectile.gd      RigidBody2D bullet/missile + 3D mesh/light; missile guidance; authoritative or cosmetic copy
   debris.gd          cosmetic RigidBody2D chunk drawn as a tumbling 3D mesh
   fx.gd              CPUParticles3D bursts, flash lights, debris (class_name Fx)
   hud.gd             per-cell HUD drawn with _draw
   post.gd            builds/applies the post-FX ShaderMaterial (class_name Post)
-  sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
-shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
+  sound.gd           autoload Sound: buses + effects, per-style music sets, sfx.json events, 3D/flat play(), quit()
+shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader,
+                     prop.gdshader (props: gradient, glow mask, wind sway), shaft.gdshader (additive light shafts)
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
-fonts/               Fredoka.ttf (variable, OFL) + licence
-audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
+fonts/               Cinzel (titles), Frank Ruhl Libre (Hebrew titles), Heebo (text, Latin + Hebrew): variable, OFL + licences
+audio/               music/<set>/*.ogg (synth = default, luminara), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
+models/ships/*.glb   CC0 ship hulls (dart/classic/tank), recoloured per style + pilot; credits in models/CREDITS.md
 missions/*.json      tutorial + 8 missions (format cavern-mission/1)
 maps/*.json          36 built-in maps + index.json (format cavern-map/1)
 tests/               headless tests: every tests/*_test.gd runs in `./run.sh test` (+ ui_shot.gd screenshot driver)
@@ -201,8 +227,10 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
 - **Quality**: `settings.quality` high/low; low drops volumetric fog, SSAO, SSIL, DOF, spot shadows, MSAA.
   Applied in `Look` — styles never branch on it.
 - **Post-FX per cell**: each split-screen cell has `BackBufferCopy` + its own post `ColorRect`, so
-  vignette/grain is per screen and the HUD (drawn after) stays readable. The menu uses a global post
-  layer with resolution-eating effects (pixelate, palette levels) disabled.
+  vignette/grain is per screen and the HUD (drawn after) stays readable. The menu does the same for its
+  live preview only (`menu.preview_post`), so menu text stays crisp; main.gd's global post layer is off
+  for the menu and the game. The preview camera is clamped inside the map and the preview Level skips
+  style layers in front of the play plane (`level.foreground = false`): both showed as big black blocks.
 - **Maps**: collision needs hole-free polygons, so `solids` are pre-split by the generator; `edges` are the
   unsplit outlines for drawing (drawing solids' outlines would show tile seams). Every pad has a solid
   plinth under it. Downloaded maps go to `user://maps/`; a map replaces a registered one with the same `id`
@@ -210,10 +238,15 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   in `gen_maps.py` specs when a built-in changes.
 - **Audio** (`sound.gd`, all engine audio, no hand-rolled mixing):
   - **Buses** are built in code: Master (HardLimiter) ← Music (pause muffle), SFX (style reverb + low-pass), UI (dry).
-  - **Music** is one `AudioStreamPlaylist` (shuffle + loop, 5 s `fade_time`) of every ogg in `audio/music/`,
-    independent of style. Each track is `loop = false` with `bpm = 60` and `beat_count = length − fade`:
-    the playlist only overlaps tracks when those are set (it starts the next stream after
-    `beat_count * 60 / bpm` s); without them it hard-cuts.
+  - **Music** comes in sets: each folder under `audio/music/` (`synth`, `luminara`) becomes one
+    `AudioStreamPlaylist` (shuffle + loop, 5 s `fade_time`) of its oggs, built on first use. Each track is
+    `loop = false` with `bpm = 60` and `beat_count = length − fade`: the playlist only overlaps tracks when
+    those are set (it starts the next stream after `beat_count * 60 / bpm` s); without them it hard-cuts.
+  - **Music follows the style:** the style's `audio.music` names its set (missing or unknown = `synth`).
+    `_on_style` calls `Sound.play_music(set)`; a different set crossfades over `MUSIC_SWITCH` (2.5 s) between
+    two AudioStreamPlayers (`_music` = current, `_music_old` fading out; a Tween on volume_db), the same
+    set does nothing (the track plays on). Add a set = a folder of mastered oggs + `"music"` in a style +
+    CREDITS rows (`credits.gd` reads every table row, `validate_test` counts them).
   - **Effects:** each `sfx.json` event is an `AudioStreamRandomizer`.
     - `Sound.play(ev, pos2d, parent)` gives a positional `AudioStreamPlayer3D`; without a position it plays flat on the UI pool.
     - `make_loop(ev)` gives an owned loop (ship engine, missile motor).
@@ -300,6 +333,9 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
 - CSG evaluates a frame late; `bake_static_mesh()` returns null headless (no terrain visuals, by design).
 - A Control under a plain Node (menu under Main) is 0×0 — size it from the viewport explicitly.
 - The GL fallback renders, but without volumetric fog / SSAO / SSIL.
+- The UI stretches (`canvas_items`, 1280x720 base), so a stretched SubViewportContainer renders in base units: full screen at
+  2560x1440 drew every cell at half resolution (blurry). 3D views are `View3D` (sized in screen pixels, drawn at 1/scale);
+  camera framing uses the cell's layout size, never the viewport's pixel size. Setting `render_scale` lowers it (FSR 1).
 - Multiple screen-reading shaders in one canvas need a `BackBufferCopy` each, or later ones read a stale copy.
 - After respawn, reset `_prev_vel` or the first pad contact registers as a crash.
 - Godot logs `ERR_CANT_OPEN` under Xvfb at startup; it's benign.
@@ -326,7 +362,7 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
 
 ## Next steps (rough priority — confirm with the owner first)
 
-1. Owner picks a style (or a blend) and a code licence; then invest in that look (real ship models, terrain
+1. Luminara is the chosen main look and the code is MIT (`LICENSE`); keep investing in that look (real ship models, terrain
    props, bespoke music/sfx).
 2. Internet lobby / NAT traversal (Steam/EOS/WebRTC — owner picks the service; don't hand-roll).
 3. Verify Rapier locally; with it, rollback (netfox physics extras) could replace the hand-made prediction.

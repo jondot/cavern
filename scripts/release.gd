@@ -82,7 +82,7 @@ static func crash_note(parent: Control) -> void:
 	h.add_theme_constant_override("separation", 10)
 	v.add_child(h)
 	if not OS.has_feature("web"):
-		var open := Ui.button("📂  OPEN THE LOG FOLDER", func(): OS.shell_open(log_dir()))
+		var open := Ui.button("OPEN THE LOG FOLDER", func(): OS.shell_open(log_dir()))
 		open.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		h.add_child(open)
 	var ok := Ui.button("OK", panel.queue_free)
