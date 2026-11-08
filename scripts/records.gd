@@ -92,3 +92,30 @@ static func time_text(t: float) -> String:
 	if t < 0.0:
 		return "–"
 	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
+
+
+# ------------------------------------------------------------------ missions (scripts/missions.gd)
+##   [mission:<id>]   stars (0-3, best ever), time (s, best completion time), runs
+
+static func mission_best(id: String) -> Dictionary:
+	## {stars, time}; stars 0 = not completed yet, time -1 = none
+	var c := _cfg()
+	var s := "mission:" + id
+	return {"stars": int(c.get_value(s, "stars", 0)), "time": float(c.get_value(s, "time", -1.0))}
+
+
+static func submit_mission(id: String, stars: int, t: float) -> bool:
+	## a finished run. Keeps the best stars and the best completion time; true if either improved
+	var c := _cfg()
+	var s := "mission:" + id
+	var better := false
+	c.set_value(s, "runs", int(c.get_value(s, "runs", 0)) + 1)
+	if stars > int(c.get_value(s, "stars", 0)):
+		c.set_value(s, "stars", clampi(stars, 0, 3))
+		better = true
+	var old := float(c.get_value(s, "time", -1.0))
+	if stars >= 1 and t > 0.0 and (old < 0.0 or t < old - 0.0005):
+		c.set_value(s, "time", t)
+		better = true
+	c.save(PATH)
+	return better

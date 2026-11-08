@@ -1,0 +1,20 @@
+{
+ "format": "cavern-mission/1",
+ "id": "special-delivery",
+ "order": 3,
+ "name": "Special Delivery",
+ "map": "low-g-arena",
+ "brief": "Grab the glowing pod and carry it home. Bring back two pods!",
+ "objective": {
+  "type": "cargo",
+  "count": 2
+ },
+ "stars": [
+  {
+   "time": 120
+  },
+  {
+   "damage": 30
+  }
+ ]
+}
