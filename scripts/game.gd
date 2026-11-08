@@ -313,6 +313,11 @@ func leave() -> void:
 	quit_to_menu.emit()
 
 
+func _quit_to_menu() -> void:
+	App.test_map = ""          # editor Test fly: skip the editor, go to the menu
+	leave()
+
+
 func _set_message(t: String, secs: float) -> void:
 	for h in huds:
 		h.message = t
@@ -924,7 +929,11 @@ func _build_overlays() -> void:
 	pv.add_child(Ui.button("▶  RESUME", func(): set_paused(false)))
 	_restart_btn = Ui.button("↺  RESTART MATCH", rematch)
 	pv.add_child(_restart_btn)
-	pv.add_child(Ui.button("✕  QUIT TO MENU", leave))
+	# a level editor "Test fly" (App.test_map set): leave() goes back to the editor (main.show_menu),
+	# and Quit to menu forgets the test map first so it really reaches the menu
+	if App.test_map != "":
+		pv.add_child(Ui.button("✎  BACK TO THE EDITOR", leave))
+	pv.add_child(Ui.button("✕  QUIT TO MENU", _quit_to_menu))
 	pv.add_child(Ui.label("Esc / Start resumes · F1-F5 or Tab flips the style", 12, 0.6))
 	pause_ui.hide()
 
@@ -938,7 +947,7 @@ func _build_overlays() -> void:
 	rv.add_child(HSeparator.new())
 	_rematch_btn = Ui.button("↺  REMATCH", rematch)
 	rv.add_child(_rematch_btn)
-	rv.add_child(Ui.button("✕  BACK TO MENU", leave))
+	rv.add_child(Ui.button("✎  BACK TO THE EDITOR" if App.test_map != "" else "✕  BACK TO MENU", leave))
 	results_ui.hide()
 
 
