@@ -34,13 +34,13 @@ static func submit_race(map_id: String, laps: int, results: Array) -> Array:
 		if bl > 0.0 and (old_l < 0.0 or bl < old_l - 0.0005):
 			c.set_value(s, "lap", bl)
 			c.set_value(s, "lap_by", str(r["pilot"]))
-			news.append("best lap %s by %s" % [time_text(bl), r["pilot"]])
+			news.append(App.tr("best lap %s by %s") % [time_text(bl), r["pilot"]])
 		var rt := float(r.get("race", -1.0))
 		var old_r := float(c.get_value(s, "race_%d" % laps, -1.0))
 		if rt > 0.0 and (old_r < 0.0 or rt < old_r - 0.0005):
 			c.set_value(s, "race_%d" % laps, rt)
 			c.set_value(s, "race_%d_by" % laps, str(r["pilot"]))
-			news.append("best %d-lap race %s by %s" % [laps, time_text(rt), r["pilot"]])
+			news.append(App.tr_n("best %d-lap race %s by %s", "best %d-lap race %s by %s", laps) % [laps, time_text(rt), r["pilot"]])
 	# keep only the newest line per kind (several pilots can beat the old time in one race)
 	var keep := {}
 	for n in news:

@@ -28,13 +28,13 @@ const ProjectileScript := preload("res://scripts/projectile.gd")
 ## special weapon -> uses per crate
 const SPECIALS := {"mines": 3, "spread": 3, "laser": 2, "bomb": 2}
 const SPECIAL_NAMES := {"mines": "MINES", "spread": "SPREAD SHOT", "laser": "LASER", "bomb": "BOUNCY BOMB",
-	"parachute": "PARACHUTE", "shield": "SHIELD"}
+	"parachute": "PARACHUTE", "shield": "SHIELD"}  # i18n
 const GOOD_POWERS := ["parachute", "shield", "mines", "spread", "laser", "bomb"]
 
 ## mystery crate: silly-bad effects, seconds each
 const CURSES := ["reverse", "heavy", "floaty", "sputter"]
 const CURSE_TIME := 8.0
-const CURSE_NAMES := {"reverse": "BACKWARDS STEERING", "heavy": "HEAVY SHIP", "floaty": "FLOATY", "sputter": "HICCUP ENGINE"}
+const CURSE_NAMES := {"reverse": "BACKWARDS STEERING", "heavy": "HEAVY SHIP", "floaty": "FLOATY", "sputter": "HICCUP ENGINE"}  # i18n
 const CURSE_GRAVITY := {"heavy": 2.0, "floaty": -0.3}     # gravity_scale while the effect lasts
 
 const SPREAD_N := 5
@@ -49,7 +49,7 @@ const MINE_DROP := 70.0           # px/s backwards out of the tail
 ## Hulls (Turboraketti-style trade-off). thrust is acceleration in px/s^2 (force = thrust * mass), so
 ## every hull must beat 1.5x the heaviest map gravity (250 -> 375) to hover; tank = fuel tank size
 ## (100 = classic; the gauge still reads 0..100 %, a bigger tank just burns slower).
-const HULLS := {
+const HULLS := {  # i18n: name, hint
 	"dart": {"name": "Dart", "hint": "fast & light", "mass": 0.7, "thrust": 520.0, "turn": 4.6, "tank": 70.0,
 		"ammo": 40, "missiles": 2, "armour": 0.8, "scale": 0.9,
 		"outline": [Vector2(0, -19), Vector2(5, -4), Vector2(9, 12), Vector2(3, 8), Vector2(-3, 8), Vector2(-9, 12), Vector2(-5, -4)],

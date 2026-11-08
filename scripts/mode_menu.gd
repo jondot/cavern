@@ -9,15 +9,15 @@ class_name ModeMenu
 
 const ModesScript := preload("res://scripts/modes.gd")
 const LAPS := [1, 3, 5]
-const NAMES := {"dogfight": "Dogfight", "teams": "Teams", "race": "Race", "cargo": "Cargo"}
-const HINTS := {
+const NAMES := {"dogfight": "Dogfight", "teams": "Teams", "race": "Race", "cargo": "Cargo"}  # i18n
+const HINTS := {  # i18n
 	"dogfight": "Everyone for themselves. Shoot the others to score!",
 	"teams": "Red against blue. Shoot the other team, not your friends!",
 	"race": "Fly through the rings in order. Fastest pilot wins!",
 	"cargo": "Grab the glowing pod and carry it to your home pad!",
 }
-const SCORE_LABEL := {"dogfight": "Wins needed", "teams": "Team score", "cargo": "Pods to win"}
-const RULES := [
+const SCORE_LABEL := {"dogfight": "Wins needed", "teams": "Team score", "cargo": "Pods to win"}  # i18n
+const RULES := [  # i18n
 	# [label, settings key, choices, values]
 	["Gravity", "rule_gravity", ["Low", "Normal", "High"], [0, 1, 2]],
 	["Air", "rule_drag", ["Thin", "Normal", "Thick"], [0, 1, 2]],
@@ -164,7 +164,7 @@ static func _grey_tiles(menu: Control, mode: String) -> void:
 			b.disabled = not ok
 			b.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE
 			b.modulate = Color.WHITE if ok else Color(1, 1, 1, 0.3)
-			b.tooltip_text = "" if ok else "This cave has no %s course" % NAMES[mode].to_lower()
+			b.tooltip_text = "" if ok else App.tr("This cave has no %s course") % App.tr(NAMES[mode])
 	if not cur_ok and first >= 0:
 		menu._on_map(first)
 
@@ -181,17 +181,17 @@ static func _fill_records(menu: Control) -> void:
 			var g := GridContainer.new()
 			g.columns = 3
 			g.add_theme_constant_override("h_separation", 22)
-			for h in ["CAVE", "BEST LAP", "BEST RACE"]:
+			for h in ["CAVE", "BEST LAP", "BEST RACE"]:  # i18n
 				g.add_child(Ui.label(h, 12, 0.6))
 			for r in data["races"]:
 				var md: Dictionary = menu._map_data(r["map"])
-				g.add_child(Ui.label(str(md.get("name", r["map"])), 15))
+				g.add_child(Ui.label(App.tr(str(md.get("name", r["map"]))), 15))
 				g.add_child(Ui.label("%s  %s" % [Records.time_text(r["lap"]), r["lap_by"]] if r["lap"] > 0.0 else "–", 15))
 				var parts := []
 				var laps: Array = r["races"].keys()
 				laps.sort()
 				for n in laps:
-					parts.append("%d lap%s %s %s" % [n, "" if n == 1 else "s", Records.time_text(r["races"][n][0]), r["races"][n][1]])
+					parts.append(App.tr_n("%d lap %s %s", "%d laps %s %s", n) % [n, Records.time_text(r["races"][n][0]), r["races"][n][1]])
 				g.add_child(Ui.label("  ·  ".join(parts) if parts.size() else "–", 15))
 			box.add_child(g)
 		box.add_child(HSeparator.new())
@@ -202,7 +202,7 @@ static func _fill_records(menu: Control) -> void:
 		var pg := GridContainer.new()
 		pg.columns = 6
 		pg.add_theme_constant_override("h_separation", 22)
-		for h in ["PILOT", "GAMES", "WINS", "KILLS", "CRASHES", "PODS"]:
+		for h in ["PILOT", "GAMES", "WINS", "KILLS", "CRASHES", "PODS"]:  # i18n
 			pg.add_child(Ui.label(h, 12, 0.6))
 		for p in data["pilots"].slice(0, 12):
 			pg.add_child(Ui.label(str(p["name"]), 15))
