@@ -24,7 +24,8 @@ CLEARANCE = 40     # ship clearance radius (px): free space is eroded by this mu
 COMFORT = 55       # informational: are pads still connected with roomier (110 px) passages?
 LIFT = 25          # a ship may rise this far off its pad before it needs full clearance
 POCKET_MAX = 400   # largest air piece (px^2) a ship can't sweep into before check_map complains
-CRATE_KINDS = ("parachute", "shield", "ammo", "missiles")
+CRATE_KINDS = ("parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery")
+WEAPON_KINDS = ("mines", "spread", "laser", "bomb")   # one special-weapon crate per map, cycled
 
 
 def polys(g):
@@ -251,6 +252,51 @@ def build(spec):
         "solids": solids,
         "edges": edges,
     }
+
+
+def add_extra_crates(m, idx):
+    """Sprinkle a special-weapon crate and a mystery "?" crate onto flat rock the map already has.
+    Geometry is untouched (so map versions stay put); spots must pass check_map's crate rules and
+    are picked as far as possible from pads and other crates, so they spread through the cave."""
+    from shapely.prepared import prep
+    W, H = m["size"]
+    rock = unary_union([Polygon(list(zip(s[0::2], s[1::2]))).buffer(0) for s in m["solids"]])
+    prock = prep(rock)
+    free = box(0, 0, W, H).difference(rock)
+    comps = polys(free.buffer(-CLEARANCE))
+    x0, y0 = m["pads"][0]["pos"]
+    main = min(range(len(comps)), key=lambda i: comps[i].distance(Point(x0, y0 - 30)))
+    pmain = prep(comps[main].buffer(LIFT))
+    cands = []
+    for x in range(100, W - 100, 10):
+        cut = free.intersection(LineString([(x, 0), (x, H)]))
+        for seg in (cut.geoms if hasattr(cut, "geoms") else [cut]):
+            if seg.is_empty or seg.geom_type != "LineString":
+                continue
+            yb = max(seg.coords[0][1], seg.coords[-1][1])
+            if yb >= H - 1:
+                continue
+            for y in (math.floor(yb), math.floor(yb) - 1, math.floor(yb) - 2):
+                if (all(prock.contains(Point(x + dx, y + 4)) for dx in (-25, 0, 25))
+                        and rock.intersection(box(x - 15, y - 60, x + 15, y - 2)).area <= 20
+                        and pmain.contains(Point(x, y - 30))):
+                    cands.append((x, y))
+                    break
+    taken = [(p["pos"], p.get("width", 110) / 2 + 110) for p in m["pads"]]
+    taken += [(c["pos"], 220) for c in m.get("crates", [])]
+    crates = list(m.get("crates", []))
+    for kind, respawn in ((WEAPON_KINDS[idx % len(WEAPON_KINDS)], 25), ("mystery", 15)):
+        best, score = None, 0.0
+        for x, y in cands:
+            gap = min(math.hypot(x - q[0], y - q[1]) - r for q, r in taken)
+            if gap > score:
+                best, score = (x, y), gap
+        if best is None:
+            raise SystemExit(f"{m['id']}: no spot for a {kind} crate")
+        crates.append({"pos": [best[0], best[1]], "kind": kind, "respawn": respawn})
+        taken.append((best, 220))
+    m["crates"] = crates
+    return m
 
 
 SPECS = [
@@ -1260,8 +1306,8 @@ def check_map(m):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     index = {"format": "cavern-index/1", "maps": []}
-    for s in SPECS:
-        m = build(s)
+    for i, s in enumerate(SPECS):
+        m = add_extra_crates(build(s), i)
         fn = f"{m['id']}.json"
         with open(os.path.join(OUT, fn), "w") as f:
             json.dump(m, f, separators=(",", ":"))
