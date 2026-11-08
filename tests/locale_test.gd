@@ -6,7 +6,8 @@ extends Node
 ##   formats  — every message in every language keeps its %d / %s / %.1f placeholders in the same
 ##              order (GDScript's % has no %1$s) and really substitutes, plurals for 1 and 2 as well
 ##   coverage — every msgid of locale/cavern.pot has a translation in every .po
-##   font     — Fredoka has every letter the translations use (Hebrew, accents)
+##   font     — the text face (Heebo) and the title faces (Cinzel + Frank Ruhl Libre) have every
+##              letter the translations use (Hebrew, accents)
 ##   rtl      — Hebrew mirrors the layout right-to-left; Spanish does not
 ## Prints one RESULT line per scenario and "TEST OK" / "TEST FAIL". The language setting is restored.
 
@@ -59,8 +60,8 @@ func _menu() -> String:
 	await get_tree().process_frame
 	App.set_setting("language", "en")
 	await get_tree().process_frame
-	var play := _label_of("▶  PLAY")
-	var opts := _label_of("⚙  OPTIONS")
+	var play := _label_of("PLAY")
+	var opts := _label_of("OPTIONS")
 	if play == null or opts == null:
 		return _check(false, "menu: title page buttons not found")
 	var en_play := _shown(play)
@@ -80,9 +81,9 @@ func _menu() -> String:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var back := _shown(play)
-	return _check(en_play == "▶  PLAY" and es_play == "▶  JUGAR" and es_opts != "⚙  OPTIONS"
+	return _check(en_play == "PLAY" and es_play == "JUGAR" and es_opts != "OPTIONS"
 			and en_ver.begins_with("version") and es_ver.begins_with("versión") and locale_es == "es"
-			and back == "▶  PLAY" and lit and App.settings["language"] == "en",
+			and back == "PLAY" and lit and App.settings["language"] == "en",
 			"menu: PLAY -> %s, OPTIONS -> %s, '%s' -> '%s' (locale %s), back to %s" % [es_play, es_opts, en_ver, es_ver, locale_es, back])
 
 
@@ -142,7 +143,8 @@ func _coverage() -> String:
 
 
 func _font() -> String:
-	var f: FontFile = load("res://fonts/Fredoka.ttf")
+	var f: FontFile = load("res://fonts/Heebo.ttf")
+	var titles: Array[FontFile] = [load("res://fonts/Cinzel.ttf"), load("res://fonts/FrankRuhlLibre.ttf")]
 	var english := {}
 	for e in _pot:
 		for ch in e["id"] + e["plural"]:
@@ -154,12 +156,12 @@ func _font() -> String:
 		for msg in t.get_translated_message_list():
 			for ch in str(msg):
 				if english.has(ch) or ch.strip_edges() == "":
-					continue     # symbols the English text uses too (▶ ★ ...) come from the fallback fonts
+					continue     # symbols the English text uses too (★ ▲ ...) come from the fallback fonts
 				checked[ch] = true
-				if not f.has_char(ch.unicode_at(0)):
+				if not f.has_char(ch.unicode_at(0)) or not titles.any(func(t): return t.has_char(ch.unicode_at(0))):
 					missing[ch] = lang
 	return _check(missing.is_empty() and checked.size() > 60,
-			"font: Fredoka has all %d letters the translations add%s" % [checked.size(), "" if missing.is_empty() else ", missing %s" % str(missing)])
+			"font: Heebo and the title faces have all %d letters the translations add%s" % [checked.size(), "" if missing.is_empty() else ", missing %s" % str(missing)])
 
 
 func _rtl() -> String:
@@ -167,12 +169,12 @@ func _rtl() -> String:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var he_rtl: bool = L10n.is_rtl() and (menu as Control).is_layout_rtl()
-	var play := _label_of("▶  PLAY")
+	var play := _label_of("PLAY")
 	var he_play := _shown(play) if play else ""
 	App.set_setting("language", "es")
 	await get_tree().process_frame
 	var es_rtl: bool = L10n.is_rtl() or (menu as Control).is_layout_rtl()
-	return _check(he_rtl and not es_rtl and he_play == "▶  לשחק",
+	return _check(he_rtl and not es_rtl and he_play == "לשחק",
 			"rtl: Hebrew right-to-left %s (PLAY -> %s), Spanish right-to-left %s" % [he_rtl, he_play, es_rtl])
 
 

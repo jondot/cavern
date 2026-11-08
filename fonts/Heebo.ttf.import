@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://crp7isc6jf700"
-path="res://.godot/imported/Fredoka.ttf-298377900bfb6872c6093eeb33bab54d.fontdata"
+uid="uid://d1uxj6ieqx4rb"
+path="res://.godot/imported/Heebo.ttf-9d16dab15ddf755e5bbe4f18397eef44.fontdata"
 
 [deps]
 
-source_file="res://fonts/Fredoka.ttf"
-dest_files=["res://.godot/imported/Fredoka.ttf-298377900bfb6872c6093eeb33bab54d.fontdata"]
+source_file="res://fonts/Heebo.ttf"
+dest_files=["res://.godot/imported/Heebo.ttf-9d16dab15ddf755e5bbe4f18397eef44.fontdata"]
 
 [params]
 

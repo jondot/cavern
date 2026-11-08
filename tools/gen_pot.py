@@ -31,7 +31,7 @@ import polib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POT = os.path.join(ROOT, "locale", "cavern.pot")
-UI_CALL = re.compile(r"\bUi\.(label|heading|button|big_button|row|pills|choice)\s*\(")
+UI_CALL = re.compile(r"\bUi\.(label|heading|caption|button|item|primary|big_button|row|pills|choice)\s*\(")
 TR_CALL = re.compile(r"\b(a?tr_n|a?tr)\s*\(")
 PROP = re.compile(r"\b(text|tooltip_text|placeholder_text|title|dialog_text)\s*(\+?=)(?!=)")
 ID_LIKE = re.compile(r"[a-z0-9_.\-/:%#]*")

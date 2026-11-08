@@ -25,13 +25,13 @@ Nothing is installed system-wide.
   builds them into `build/`.
 - If Cavern crashes, the menu offers to open the log folder next time.
 
-The menus are big and friendly (rounded Fredoka font, chunky buttons, no dropdowns):
+The menus use plain words and big targets (no dropdowns), in a quiet column over a live view of the cave:
 - **Play**: pick a cave from a grid of picture tiles (each drawn from the map in its own look), choose 1–4
-  split-screen pilots and how many wins it takes, then **GO!**
-- **★ Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
+  split-screen pilots and how many wins it takes, then **Start**
+- **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
   address; get more caves from a map server.
-- **✎ Make a level**: the level maker (see below).
+- **Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
 - **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
   (v-sync), world look, breakable walls, **Change keys** (rebind every pilot; clashes swap) and **♥ Helpers**.
@@ -125,7 +125,7 @@ and keep out of lava. Easy is good for little pilots. From the command line:
 
 ## Missions
 
-Pick **★ MISSIONS** on the title screen. Start with **Flight School** (step-by-step lessons that use your
+Pick **MISSIONS** on the title screen. Start with **Flight School** (step-by-step lessons that use your
 own keys; Esc → *Skip this step*), then win up to 3 stars in each mission to open the next one: Treasure
 Run, Ring Run, Special Delivery, Turret Trouble, Robot Rumble, Chimney Climb, Hold the Vault, Heavy Haul.
 Play alone or as two pilots (pilots can't hurt each other). Missions are JSON in `missions/` (format
@@ -144,7 +144,7 @@ Play alone or as two pilots (pilots can't hurt each other). Missions are JSON in
 
 ## Make a level
 
-On the title screen choose **✎ MAKE A LEVEL**. Start from an empty box, solid rock or any level. Dig with
+On the title screen choose **MAKE A LEVEL**. Start from an empty box, solid rock or any level. Dig with
 the left mouse button (right fills), put down pads, crates, race rings (numbered; 3 or more make a race), a
 cargo pod, water/wind/lava areas, wall turrets and gates with a switch, and choose whether blasts break the
 rock. Press **TEST FLY** to try it; pause and pick *Back to the editor* to keep working. **Check** explains
@@ -287,7 +287,7 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
 | Map download | `HTTPRequest` |
 | Map / style data | `JSON` |
 | Input, gamepads | `InputMap` |
-| Menus, minimap | `Control` / `Theme` / `ButtonGroup`; Fredoka (OFL) via `FontVariation`; radar masked with `clip_children` |
+| Menus, minimap | `Control` / `Theme` / `ButtonGroup`; Cinzel, Frank Ruhl Libre and Heebo (OFL) via `FontVariation`; radar masked with `clip_children` |
 | Split-screen | `SubViewport`s sharing one `World3D`, one `Camera3D` each |
 | 2.5D rendering | Forward+ (`WorldEnvironment`: glow, fog, volumetric fog, SSAO, SSIL), `StandardMaterial3D`, lights + shadows; GL fallback |
 | Terrain meshes | `CSGPolygon3D` extrusion baked to static meshes; `Geometry2D.offset_polygon/offset_polyline` for parallax layers and edge trims |

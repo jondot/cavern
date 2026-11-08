@@ -149,7 +149,7 @@ func _fit() -> void:
 
 func _panel(margin := 10) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Ui.box(App.col("ui.panel", Color(0, 0, 0, 0.8)), Color(App.col("ui.accent", Color.WHITE), 0.35), 2, margin))
+	p.add_theme_stylebox_override("panel", Ui.box(App.col("ui.panel", Color(App.col("ui.bg", Color.BLACK), 0.82)), Color(App.col("ui.fg", Color.WHITE), 0.10), 1, margin))
 	return p
 
 
@@ -171,7 +171,7 @@ func _build() -> void:
 	tb.add_theme_constant_override("separation", 8)
 	top.add_child(tb)
 	tb.add_child(Ui.button("‹  BACK", _on_back))
-	tb.add_child(Ui.button("✚  NEW", _show_start))
+	tb.add_child(Ui.button("NEW", _show_start))
 	var t := Ui.heading("Make a level", 24)
 	tb.add_child(t)
 	toast = Ui.label("", 16, 0.9)
@@ -179,10 +179,10 @@ func _build() -> void:
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.clip_text = true
 	tb.add_child(toast)
-	tb.add_child(Ui.button("✔  CHECK", func(): _run_check(true)))
-	tb.add_child(Ui.button("▶  TEST FLY", test_fly))
-	tb.add_child(Ui.button("⬇  SAVE", func(): save_level(false)))
-	tb.add_child(Ui.button("✉  SHARE", share))
+	tb.add_child(Ui.button("CHECK", func(): _run_check(true)))
+	tb.add_child(Ui.button("TEST FLY", test_fly))
+	tb.add_child(Ui.button("SAVE", func(): save_level(false)))
+	tb.add_child(Ui.button("SHARE", share))
 
 	var mid := HBoxContainer.new()
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -958,7 +958,7 @@ func _apply_check(r: Dictionary) -> void:
 		b.pressed.connect(func(): _goto_problem(pp))
 		check_box.add_child(b)
 		if p.has("fix"):
-			check_box.add_child(Ui.button("✚  Fix it for me", func(): _fix(pp)))
+			check_box.add_child(Ui.button("Fix it for me", func(): _fix(pp)))
 	overlay.queue_redraw()
 
 
@@ -1221,8 +1221,8 @@ func save_level(anyway: bool) -> bool:
 			if p["level"] == "stop" and lines.size() < 3:
 				lines.append("• " + str(p["text"]))
 		_dialog(tr("Wait a moment!"), tr("Pilots might get stuck in this level:") + "\n" + "\n".join(lines),
-			[["✔  FIX IT FIRST", func(): _goto_problem(r["problems"].filter(func(p): return p["level"] == "stop")[0])],
-			 ["⬇  SAVE ANYWAY", func(): save_level(true)]])  # i18n
+			[["FIX IT FIRST", func(): _goto_problem(r["problems"].filter(func(p): return p["level"] == "stop")[0])],
+			 ["SAVE ANYWAY", func(): save_level(true)]])  # i18n
 		return false
 	if doc.meta["id"] == "":
 		doc.meta["id"] = "my-%s-%s" % [doc.slug(), String.num_int64(int(Time.get_unix_time_from_system()), 36)]
@@ -1252,12 +1252,12 @@ func share() -> void:
 		return
 	DisplayServer.clipboard_set(doc.to_json())
 	_dialog(tr("Share your level"), tr("Your level is saved here:\n%s\n\nWe copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server).") % ProjectSettings.globalize_path(saved_path),
-		[["✔  OK", func(): pass]])  # i18n
+		[["OK", func(): pass]])  # i18n
 
 
 func _can_export() -> bool:
 	if not doc.items.any(func(it): return it["thing"] == "pad"):
-		_dialog(tr("No pads yet"), tr("Use the Pad tool to put down a home pad, so your ship has somewhere to start."), [["✔  OK", func(): _pick_tool("pad", false)]])
+		_dialog(tr("No pads yet"), tr("Use the Pad tool to put down a home pad, so your ship has somewhere to start."), [["OK", func(): _pick_tool("pad", false)]])
 		return false
 	return true
 
@@ -1278,9 +1278,9 @@ func test_fly() -> void:
 func _on_back() -> void:
 	if dirty and not doc.items.is_empty():
 		_dialog(tr("Leave the editor?"), tr("Your level isn't saved yet. (It stays here until you quit the game.)"),
-			[["⬇  SAVE", _save_and_leave],
+			[["SAVE", _save_and_leave],
 			 ["‹  LEAVE", func(): back_requested.emit()],
-			 ["✎  KEEP MAKING", func(): pass]])  # i18n
+			 ["KEEP MAKING", func(): pass]])  # i18n
 	else:
 		back_requested.emit()
 
@@ -1344,8 +1344,8 @@ func _show_start() -> void:
 	var col1 := VBoxContainer.new()
 	col1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(col1)
-	col1.add_child(Ui.big_button("▢  EMPTY BOX", "A big empty room to start from", func(): _start_new(CaveDoc.empty_box(SIZES[size_i[0]]))))
-	col1.add_child(Ui.big_button("■  SOLID ROCK", "Dig every tunnel yourself", func(): _start_new(_solid_start(SIZES[size_i[0]]))))
+	col1.add_child(Ui.big_button("EMPTY BOX", "A big empty room to start from", func(): _start_new(CaveDoc.empty_box(SIZES[size_i[0]]))))
+	col1.add_child(Ui.big_button("SOLID ROCK", "Dig every tunnel yourself", func(): _start_new(_solid_start(SIZES[size_i[0]]))))
 	var szr := HBoxContainer.new()
 	szr.add_child(Ui.label("Size  ", 16, 0.8))
 	szr.add_child(Ui.pills(SIZE_NAMES, 1, func(i): size_i[0] = i, 80.0))
@@ -1354,7 +1354,7 @@ func _show_start() -> void:
 		var col2 := VBoxContainer.new()
 		col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(col2)
-		col2.add_child(Ui.big_button("✎  KEEP GOING", tr("Back to \"%s\"") % session.meta["name"], _keep_going))
+		col2.add_child(Ui.big_button("KEEP GOING", tr("Back to \"%s\"") % session.meta["name"], _keep_going))
 		col2.add_child(Ui.big_button("‹  BACK", "To the main menu", func(): back_requested.emit()))
 	else:
 		var col2 := VBoxContainer.new()

@@ -77,8 +77,8 @@ func _ready() -> void:
 	menu.show_page("credits")
 	var t: RichTextLabel = menu.pages["credits"].find_child("CreditsText", true, false)
 	var text := t.get_parsed_text() if t else ""
-	_check(text.contains("Fredoka") and text.contains("Kenney") and text.contains("Midnight Drive")
-		and text.contains("Fairy Adventure"), "credits list the font, sounds and both music sets")
+	_check(text.contains("Cinzel") and text.contains("Heebo") and text.contains("Frank Ruhl") and text.contains("Kenney")
+		and text.contains("Midnight Drive") and text.contains("Fairy Adventure"), "credits list the fonts, sounds and both music sets")
 	_check(text.contains(Engine.get_license_text().substr(0, 40)) and text.contains("FreeType"),
 		"credits carry the Godot licence and third-party notices")
 	var secs := Credits.audio_sections()

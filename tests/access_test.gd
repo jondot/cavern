@@ -80,7 +80,7 @@ func _text() -> String:
 	var fs0 := l.get_theme_font_size("font_size")
 	var th0 := Ui.theme().default_font_size
 	root.queue_free()
-	return _check(th == 27 and fs == 28 and fs2 == 28 and bh > 66.0 and fs0 == 20 and th0 == 19,
+	return _check(th == 25 and fs == 28 and fs2 == 28 and bh > 62.0 and fs0 == 20 and th0 == 18,   # theme base 18 (ui.gd)
 		"text: huge theme %d label %d (again %d) big button h %.0f; normal theme %d label %d" % [th, fs, fs2, bh, th0, fs0])
 
 

@@ -42,16 +42,17 @@ static func mode_row(menu: Control) -> Control:
 		b.text = NAMES[m]
 		b.icon = Look.icon("mode_" + m)
 		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 26)
+		b.add_theme_constant_override("icon_max_width", 20)
 		b.toggle_mode = true
 		b.button_group = g
-		b.custom_minimum_size = Vector2(104, 44)
+		b.theme_type_variation = "Pill"
+		b.custom_minimum_size = Vector2(104, 40)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.set_meta("mode", m)
 		b.pressed.connect(func(): _pick_mode(menu, m))
 		h.add_child(b)
 	v.add_child(Ui.row("Game", h, 150))
-	var hint := Ui.label("", 13, 0.75)
+	var hint := Ui.label("", 13, 0.6)
 	hint.add_to_group("mode_hints")
 	hint.clip_text = true
 	v.add_child(hint)
@@ -67,10 +68,10 @@ static func laps_row(_menu: Control) -> Control:
 
 
 static func rules_button(menu: Control, back_to: String) -> Button:
-	var b := Ui.button("⚙  RULES", func():
+	var b := Ui.button("RULES", func():
 		menu._back["rules"] = back_to
 		menu.show_page("rules"))
-	b.custom_minimum_size = Vector2(130, 54)
+	b.custom_minimum_size = Vector2(130, 48)
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return b
 
@@ -88,9 +89,8 @@ static func build_pages(menu: Control, stack: Node) -> void:
 		pp.set_meta("rule_vals", vals)
 		pp.add_to_group("rule_pills")
 		p.add_child(Ui.row(r[0], pp, 170))
-	var back := Ui.button("‹  BACK", func(): menu.show_page(menu._back["rules"]))
-	back.custom_minimum_size = Vector2(150, 54)
-	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var back := Ui.back(func(): menu.show_page(menu._back["rules"]))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.add_child(back)
 	menu._back["rules"] = "local"
 
@@ -105,9 +105,8 @@ static func build_pages(menu: Control, stack: Node) -> void:
 	box.add_to_group("records_box")
 	scroll.add_child(box)
 	rp.add_child(scroll)
-	var rb := Ui.button("‹  BACK", func(): menu.show_page("title"))
-	rb.custom_minimum_size = Vector2(150, 54)
-	rb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rb := Ui.back(func(): menu.show_page("title"))
+	rb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rp.add_child(rb)
 	menu._back["records"] = "title"
 

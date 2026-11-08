@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:300 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
+#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:325 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
 msgid "Normal"
 msgstr "Normal"
 
@@ -105,16 +105,16 @@ msgstr "Langsam"
 msgid "Flying helpers: who gets them?"
 msgstr "Flughelfer: Wer bekommt sie?"
 
-#: scripts/access_menu.gd:42
+#: scripts/access_menu.gd:43
 #, c-format
 msgid "Pilot %d"
 msgstr "Pilot %d"
 
-#: scripts/access_menu.gd:46
+#: scripts/access_menu.gd:47
 msgid "Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work."
 msgstr "In Online-Spielen machen Immer gerade, Weiche Landungen, Endlos Sprit und Spieltempo Pause, damit alle gleich fliegen. Die anderen funktionieren weiter."
 
-#: scripts/access_menu.gd:48 scripts/credits.gd:29 scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363 scripts/menu.gd:246 scripts/menu.gd:393 scripts/menu.gd:470 scripts/menu.gd:520 scripts/mission_menu.gd:34 scripts/mode_menu.gd:91 scripts/mode_menu.gd:108
+#: scripts/editor.gd:173 scripts/editor.gd:1358 scripts/editor.gd:1363
 msgid "‹  BACK"
 msgstr "‹  ZURÜCK"
 
@@ -306,7 +306,7 @@ msgstr "Wie stark"
 msgid "Gently"
 msgstr "Sanft"
 
-#: scripts/cave_doc.gd:86 scripts/menu.gd:300
+#: scripts/cave_doc.gd:86 scripts/menu.gd:325
 msgid "Hard"
 msgstr "Stark"
 
@@ -487,19 +487,15 @@ msgstr "Kein Schiff kommt in die orange Luft. Tipp auf „Mach es für mich“, 
 msgid "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"
 msgstr "Tipp: Grab eine Runde (einen Tunnel um einen Felsen), damit sich die Piloten jagen können"
 
-#: scripts/credits.gd:11
+#: scripts/credits.gd:11 scripts/menu.gd:466
 msgid "Music"
 msgstr "Musik"
 
-#: scripts/credits.gd:11
+#: scripts/credits.gd:11 scripts/menu.gd:466
 msgid "Sounds"
 msgstr "Geräusche"
 
-#: scripts/credits.gd:15
-msgid "Thank you!"
-msgstr "Danke!"
-
-#: scripts/credits.gd:56
+#: scripts/credits.gd:55
 msgid ""
 "Made by jondot.\n"
 "Thanks for flying!"
@@ -507,13 +503,9 @@ msgstr ""
 "Gemacht von jondot.\n"
 "Danke fürs Fliegen!"
 
-#: scripts/credits.gd:66
+#: scripts/credits.gd:65
 msgid "Letters"
 msgstr "Schrift"
-
-#: scripts/credits.gd:67
-msgid "The Fredoka font, by the Fredoka Project Authors. Free to share under the SIL Open Font License 1.1."
-msgstr "Die Schrift Fredoka, von den Fredoka Project Authors. Frei teilbar unter der SIL Open Font License 1.1."
 
 #: scripts/credits.gd:70
 msgid "Game engine"
@@ -568,28 +560,28 @@ msgid "✕  Delete"
 msgstr "✕  Löschen"
 
 #: scripts/editor.gd:174
-msgid "✚  NEW"
-msgstr "✚  NEU"
+msgid "NEW"
+msgstr "NEU"
 
 #: scripts/editor.gd:175 scripts/editor.gd:1338
 msgid "Make a level"
 msgstr "Bau ein Level"
 
 #: scripts/editor.gd:182
-msgid "✔  CHECK"
-msgstr "✔  PRÜFEN"
+msgid "CHECK"
+msgstr "PRÜFEN"
 
 #: scripts/editor.gd:183
-msgid "▶  TEST FLY"
-msgstr "▶  PROBEFLUG"
+msgid "TEST FLY"
+msgstr "PROBEFLUG"
 
 #: scripts/editor.gd:184 scripts/editor.gd:1281
-msgid "⬇  SAVE"
-msgstr "⬇  SPEICHERN"
+msgid "SAVE"
+msgstr "SPEICHERN"
 
 #: scripts/editor.gd:185
-msgid "✉  SHARE"
-msgstr "✉  TEILEN"
+msgid "SHARE"
+msgstr "TEILEN"
 
 #: scripts/editor.gd:204
 msgid "Tools"
@@ -623,7 +615,7 @@ msgstr "Checkliste"
 msgid "About the level"
 msgstr "Über das Level"
 
-#: scripts/editor.gd:295 scripts/menu.gd:463
+#: scripts/editor.gd:295 scripts/menu.gd:487
 msgid "World look"
 msgstr "Weltaussehen"
 
@@ -780,8 +772,8 @@ msgid "✔  Ready to fly!"
 msgstr "✔  Bereit zum Fliegen!"
 
 #: scripts/editor.gd:961
-msgid "✚  Fix it for me"
-msgstr "✚  Mach es für mich"
+msgid "Fix it for me"
+msgstr "Mach es für mich"
 
 #: scripts/editor.gd:1223
 msgid "Wait a moment!"
@@ -792,12 +784,12 @@ msgid "Pilots might get stuck in this level:"
 msgstr "Piloten könnten in diesem Level stecken bleiben:"
 
 #: scripts/editor.gd:1224
-msgid "✔  FIX IT FIRST"
-msgstr "✔  ERST REPARIEREN"
+msgid "FIX IT FIRST"
+msgstr "ERST REPARIEREN"
 
 #: scripts/editor.gd:1225
-msgid "⬇  SAVE ANYWAY"
-msgstr "⬇  TROTZDEM SPEICHERN"
+msgid "SAVE ANYWAY"
+msgstr "TROTZDEM SPEICHERN"
 
 #: scripts/editor.gd:1232
 msgid "Oops, that level could not be saved"
@@ -829,10 +821,6 @@ msgstr ""
 "\n"
 "Wir haben es auch kopiert, du kannst es also in eine Nachricht an einen Freund einfügen. Er legt es in seinen eigenen Kartenordner (oder auf einen Levelserver)."
 
-#: scripts/editor.gd:1255
-msgid "✔  OK"
-msgstr "✔  OK"
-
 #: scripts/editor.gd:1260
 msgid "No pads yet"
 msgstr "Noch keine Landeplätze"
@@ -858,24 +846,24 @@ msgid "‹  LEAVE"
 msgstr "‹  VERLASSEN"
 
 #: scripts/editor.gd:1283
-msgid "✎  KEEP MAKING"
-msgstr "✎  WEITERBAUEN"
+msgid "KEEP MAKING"
+msgstr "WEITERBAUEN"
 
 #: scripts/editor.gd:1339
 msgid "Dig a cave, put down pads and crates, then fly it!"
 msgstr "Grab eine Höhle, setz Landeplätze und Kisten, und dann flieg los!"
 
 #: scripts/editor.gd:1347
-msgid "▢  EMPTY BOX"
-msgstr "▢  LEERE KISTE"
+msgid "EMPTY BOX"
+msgstr "LEERE KISTE"
 
 #: scripts/editor.gd:1347
 msgid "A big empty room to start from"
 msgstr "Ein großer leerer Raum zum Anfangen"
 
 #: scripts/editor.gd:1348
-msgid "■  SOLID ROCK"
-msgstr "■  FESTER FELS"
+msgid "SOLID ROCK"
+msgstr "FESTER FELS"
 
 #: scripts/editor.gd:1348
 msgid "Dig every tunnel yourself"
@@ -891,8 +879,8 @@ msgid "Back to \"%s\""
 msgstr "Zurück zu „%s“"
 
 #: scripts/editor.gd:1357
-msgid "✎  KEEP GOING"
-msgstr "✎  WEITERMACHEN"
+msgid "KEEP GOING"
+msgstr "WEITERMACHEN"
 
 #: scripts/editor.gd:1358 scripts/editor.gd:1363
 msgid "To the main menu"
@@ -987,43 +975,43 @@ msgstr "PAUSE"
 msgid "MENU — the match keeps running"
 msgstr "MENÜ — das Spiel läuft weiter"
 
-#: scripts/game.gd:961
-msgid "▶  RESUME"
-msgstr "▶  WEITER"
+#: scripts/game.gd:964
+msgid "RESUME"
+msgstr "WEITER"
 
-#: scripts/game.gd:962
-msgid "↺  RESTART MATCH"
-msgstr "↺  NEU STARTEN"
+#: scripts/game.gd:965
+msgid "RESTART MATCH"
+msgstr "NEU STARTEN"
 
-#: scripts/game.gd:967 scripts/game.gd:983
-msgid "✎  BACK TO THE EDITOR"
-msgstr "✎  ZURÜCK ZUM EDITOR"
+#: scripts/game.gd:970 scripts/game.gd:992
+msgid "BACK TO THE EDITOR"
+msgstr "ZURÜCK ZUM EDITOR"
 
-#: scripts/game.gd:968
-msgid "✕  QUIT TO MENU"
-msgstr "✕  ZUM MENÜ"
+#: scripts/game.gd:971
+msgid "QUIT TO MENU"
+msgstr "ZUM MENÜ"
 
-#: scripts/game.gd:969
+#: scripts/game.gd:972
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: weiter · F1-F5 oder Tab: anderer Stil"
 
-#: scripts/game.gd:981
-msgid "↺  REMATCH"
-msgstr "↺  REVANCHE"
+#: scripts/game.gd:990
+msgid "REMATCH"
+msgstr "REVANCHE"
 
-#: scripts/game.gd:983
-msgid "✕  BACK TO MENU"
-msgstr "✕  ZURÜCK ZUM MENÜ"
+#: scripts/game.gd:992
+msgid "BACK TO MENU"
+msgstr "ZURÜCK ZUM MENÜ"
 
-#: scripts/game.gd:1004
+#: scripts/game.gd:1033
 msgid "MATCH OVER"
 msgstr "SPIEL VORBEI"
 
-#: scripts/game.gd:1014 scripts/mode_menu.gd:205
+#: scripts/game.gd:1043 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "PILOT"
 
-#: scripts/game.gd:1039
+#: scripts/game.gd:1068
 msgid "Waiting for the host to start a rematch…"
 msgstr "Warte, bis der Gastgeber eine Revanche startet…"
 
@@ -1057,52 +1045,52 @@ msgstr "KAPUTT"
 msgid "F1-F5 / TAB look: %s   ESC pause"
 msgstr "F1-F5 / TAB Aussehen: %s   ESC Pause"
 
-#: scripts/hud.gd:98
+#: scripts/hud.gd:97
 #, c-format
 msgid "SHIELD %.1fs"
 msgstr "SCHILD %.1fs"
 
-#: scripts/hud.gd:100
+#: scripts/hud.gd:99
 msgid "PARACHUTE OPEN"
 msgstr "FALLSCHIRM OFFEN"
 
-#: scripts/hud.gd:104
+#: scripts/hud.gd:103
 #, c-format
 msgid "%s  · press %s"
 msgstr "%s  · drück %s"
 
-#: scripts/hud.gd:106
+#: scripts/hud.gd:105
 #, c-format
 msgid "%s ×%d  · press %s"
 msgstr "%s ×%d  · drück %s"
 
-#: scripts/hud.gd:141
+#: scripts/hud.gd:140
 msgid "REFUEL"
 msgstr "TANKEN"
 
-#: scripts/hud.gd:142
+#: scripts/hud.gd:141
 msgid "REPAIR"
 msgstr "REPARIEREN"
 
-#: scripts/hud.gd:143
+#: scripts/hud.gd:142
 #, c-format
 msgid "REARM %d/%d"
 msgstr "NACHLADEN %d/%d"
 
-#: scripts/hud.gd:145
+#: scripts/hud.gd:144
 msgid "MISSILES"
 msgstr "RAKETEN"
 
-#: scripts/hud.gd:146
+#: scripts/hud.gd:145
 msgid "DEPOT EMPTY"
 msgstr "LAGER LEER"
 
-#: scripts/hud.gd:147
+#: scripts/hud.gd:146
 #, c-format
 msgid "MISSILES (%d in depot)"
 msgstr "RAKETEN (%d im Lager)"
 
-#: scripts/hud.gd:157
+#: scripts/hud.gd:156
 msgid "▲ MISSILE LOCK ▲"
 msgstr "▲ RAKETE ZIELT AUF DICH ▲"
 
@@ -1140,308 +1128,276 @@ msgstr "Schießen"
 msgid "Power-up"
 msgstr "Extra"
 
-#: scripts/menu.gd:72
+#: scripts/menu.gd:85
 msgid "CAVERN"
 msgstr "CAVERN"
 
-#: scripts/menu.gd:74
-msgid "Fly your little ship through the caves!"
-msgstr "Flieg dein kleines Schiff durch die Höhlen!"
+#: scripts/menu.gd:204
+msgid "PLAY"
+msgstr "SPIELEN"
 
-#: scripts/menu.gd:166
-msgid "▶  PLAY"
-msgstr "▶  SPIELEN"
-
-#: scripts/menu.gd:166
+#: scripts/menu.gd:204
 msgid "Up to 4 pilots on one screen"
 msgstr "Bis zu 4 Piloten an einem Bildschirm"
 
-#: scripts/menu.gd:167
-msgid "★  MISSIONS"
-msgstr "★  MISSIONEN"
+#: scripts/menu.gd:205
+msgid "MISSIONS"
+msgstr "MISSIONEN"
 
-#: scripts/menu.gd:167
+#: scripts/menu.gd:205
 msgid "Learn to fly, then win stars, alone or with a friend"
 msgstr "Lern fliegen und gewinn Sterne, allein oder mit einem Freund"
 
-#: scripts/menu.gd:170
-msgid "◆  PLAY ONLINE"
-msgstr "◆  ONLINE SPIELEN"
+#: scripts/menu.gd:208
+msgid "PLAY ONLINE"
+msgstr "ONLINE SPIELEN"
 
-#: scripts/menu.gd:170
+#: scripts/menu.gd:208
 msgid "Fly with friends on other computers"
 msgstr "Flieg mit Freunden an anderen Computern"
 
-#: scripts/menu.gd:171
+#: scripts/menu.gd:209
 msgid "Download Cavern to fly online (not in the browser)"
 msgstr "Lade Cavern herunter, um online zu fliegen (nicht im Browser)"
 
-#: scripts/menu.gd:174
-msgid "✎  MAKE A LEVEL"
-msgstr "✎  LEVEL BAUEN"
+#: scripts/menu.gd:212
+msgid "MAKE A LEVEL"
+msgstr "LEVEL BAUEN"
 
-#: scripts/menu.gd:174
+#: scripts/menu.gd:212
 msgid "Dig your own cave"
 msgstr "Grab deine eigene Höhle"
 
-#: scripts/menu.gd:175
-msgid "⚙  OPTIONS"
-msgstr "⚙  OPTIONEN"
+#: scripts/menu.gd:213
+msgid "OPTIONS"
+msgstr "OPTIONEN"
 
-#: scripts/menu.gd:175
+#: scripts/menu.gd:213
 msgid "Sound, screen and keys"
 msgstr "Ton, Bildschirm und Tasten"
 
-#: scripts/menu.gd:178
-msgid "★  RECORDS"
-msgstr "★  REKORDE"
+#: scripts/menu.gd:214
+msgid "RECORDS"
+msgstr "REKORDE"
 
-#: scripts/menu.gd:182
-msgid "✕  QUIT"
-msgstr "✕  BEENDEN"
+#: scripts/menu.gd:216
+msgid "QUIT"
+msgstr "BEENDEN"
 
-#: scripts/menu.gd:187
-msgid "★  Thank you!"
-msgstr "★  Danke!"
-
-#: scripts/menu.gd:189
+#: scripts/menu.gd:222
 msgid "Who made Cavern, and the music, sounds and engine"
 msgstr "Wer Cavern, die Musik, die Geräusche und die Engine gemacht hat"
 
-#: scripts/menu.gd:191 scripts/menu.gd:631
+#: scripts/menu.gd:224 scripts/menu.gd:686
 #, c-format
 msgid "version %s"
 msgstr "Version %s"
 
-#: scripts/menu.gd:199
+#: scripts/menu.gd:540
 msgid "How to fly"
 msgstr "So fliegst du"
 
-#: scripts/menu.gd:200
-msgid ""
-"Turn left and right, hold thrust to fly up. Gravity pulls you down!\n"
-"Land softly on a pad to fill up your fuel and fix your ship.\n"
-"Shoot the other pilots! Some pads give you more bullets or homing missiles.\n"
-"Fly into a crate to grab it: a parachute lets you float down gently, a shield keeps you safe for 5 seconds. Use it whenever you like!"
-msgstr ""
-"Dreh dich nach links und rechts, halt Schub gedrückt, um hochzufliegen. Die Schwerkraft zieht dich runter!\n"
-"Lande sanft auf einem Landeplatz, um zu tanken und dein Schiff zu reparieren.\n"
-"Schieß auf die anderen Piloten! Manche Landeplätze geben dir mehr Kugeln oder Lenkraketen.\n"
-"Flieg in eine Kiste, um sie zu schnappen: Ein Fallschirm lässt dich sanft runterschweben, ein Schild schützt dich 5 Sekunden lang. Benutz es, wann du willst!"
-
-#: scripts/menu.gd:206
+#: scripts/menu.gd:234
 msgid "Pick a cave"
 msgstr "Such dir eine Höhle aus"
 
-#: scripts/menu.gd:206
+#: scripts/menu.gd:234
 msgid "Host a game: pick a cave"
 msgstr "Spiel eröffnen: Such dir eine Höhle aus"
 
-#: scripts/menu.gd:235 scripts/mission_menu.gd:15
+#: scripts/menu.gd:263 scripts/mission_menu.gd:15
 msgid "Pilots"
 msgstr "Piloten"
 
-#: scripts/menu.gd:235
+#: scripts/menu.gd:263
 msgid "Pilots here"
 msgstr "Piloten hier"
 
-#: scripts/credits.gd:63 scripts/menu.gd:236
+#: scripts/credits.gd:62 scripts/menu.gd:264
 msgid "Ships"
 msgstr "Schiffe"
 
-#: scripts/menu.gd:237
+#: scripts/menu.gd:265
 msgid "Robot pilots"
 msgstr "Roboter-Piloten"
 
-#: scripts/menu.gd:240 scripts/mode_menu.gd:19 scripts/mode_menu.gd:140
+#: scripts/menu.gd:268 scripts/mode_menu.gd:19 scripts/mode_menu.gd:139
 msgid "Wins needed"
 msgstr "Siege zum Gewinnen"
 
-#: scripts/menu.gd:251 scripts/mission_menu.gd:38
-msgid "GO!  ▶"
-msgstr "LOS!  ▶"
+#: scripts/menu.gd:276
+msgid "START HOSTING"
+msgstr "SPIEL ERÖFFNEN"
 
-#: scripts/menu.gd:251
-msgid "START HOSTING  ▶"
-msgstr "SPIEL ERÖFFNEN  ▶"
-
-#: scripts/menu.gd:300
+#: scripts/menu.gd:325
 msgid "Easy"
 msgstr "Leicht"
 
-#: scripts/menu.gd:351
+#: scripts/menu.gd:377
 msgid "Play online"
 msgstr "Online spielen"
 
-#: scripts/menu.gd:355
+#: scripts/menu.gd:381
 msgid "Your name"
 msgstr "Dein Name"
 
-#: scripts/menu.gd:356
-msgid "◆  HOST A GAME"
-msgstr "◆  SPIEL ERÖFFNEN"
+#: scripts/menu.gd:382
+msgid "HOST A GAME"
+msgstr "SPIEL ERÖFFNEN"
 
-#: scripts/menu.gd:356
+#: scripts/menu.gd:382
 msgid "Pick a cave, then friends join you"
 msgstr "Such eine Höhle aus, dann kommen deine Freunde dazu"
 
-#: scripts/menu.gd:358
+#: scripts/menu.gd:384
 msgid "Games near you"
 msgstr "Spiele in deiner Nähe"
 
-#: scripts/menu.gd:363
+#: scripts/menu.gd:389
 msgid "Or join a friend: type their address"
 msgstr "Oder geh zu einem Freund: Tipp seine Adresse ein"
 
-#: scripts/menu.gd:374
-msgid "JOIN  ➜"
-msgstr "MITMACHEN  ➜"
+#: scripts/menu.gd:400
+msgid "JOIN"
+msgstr "MITMACHEN"
 
-#: scripts/menu.gd:380
+#: scripts/menu.gd:406
 msgid "Get more caves from the internet"
 msgstr "Hol dir mehr Höhlen aus dem Internet"
 
-#: scripts/menu.gd:386
-msgid "⬇  GET"
-msgstr "⬇  HOLEN"
+#: scripts/menu.gd:412
+msgid "GET"
+msgstr "HOLEN"
 
-#: scripts/menu.gd:420
+#: scripts/menu.gd:444
 msgid "Looking for games on your network…"
 msgstr "Suche Spiele in deinem Netzwerk…"
 
-#: scripts/menu.gd:423
+#: scripts/menu.gd:447
 #, c-format
 msgid "%s · %d pilot"
 msgid_plural "%s · %d pilots"
 msgstr[0] "%s · %d Pilot"
 msgstr[1] "%s · %d Piloten"
 
-#: scripts/menu.gd:424
+#: scripts/menu.gd:448
 #, c-format
-msgid "▶  FLY WITH %s"
-msgstr "▶  MIT %s FLIEGEN"
+msgid "FLY WITH %s"
+msgstr "MIT %s FLIEGEN"
 
-#: scripts/menu.gd:441
+#: scripts/menu.gd:465
 msgid "Options"
 msgstr "Optionen"
 
-#: scripts/menu.gd:442
-msgid "🔊 Volume"
-msgstr "🔊 Lautstärke"
+#: scripts/menu.gd:466
+msgid "Volume"
+msgstr "Lautstärke"
 
-#: scripts/menu.gd:442
-msgid "♪ Music"
-msgstr "♪ Musik"
-
-#: scripts/menu.gd:442
-msgid "💥 Sounds"
-msgstr "💥 Geräusche"
-
-#: scripts/menu.gd:445
+#: scripts/menu.gd:469
 msgid "Full screen"
 msgstr "Vollbild"
 
-#: scripts/menu.gd:445 scripts/menu.gd:447 scripts/menu.gd:449 scripts/menu.gd:457 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:469 scripts/menu.gd:471 scripts/menu.gd:473 scripts/menu.gd:481 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "Off"
 msgstr "Aus"
 
-#: scripts/menu.gd:445 scripts/menu.gd:447 scripts/menu.gd:449 scripts/menu.gd:457 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:469 scripts/menu.gd:471 scripts/menu.gd:473 scripts/menu.gd:481 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "On"
 msgstr "An"
 
-#: scripts/menu.gd:447
+#: scripts/menu.gd:471
 msgid "Screen shake"
 msgstr "Wackelbild"
 
-#: scripts/menu.gd:449
+#: scripts/menu.gd:473
 msgid "Breakable walls"
 msgstr "Zerbrechliche Wände"
 
-#: scripts/menu.gd:451
+#: scripts/menu.gd:475
 msgid "Fancy"
 msgstr "Schick"
 
-#: scripts/menu.gd:451
+#: scripts/menu.gd:475
 msgid "Fast"
 msgstr "Schnell"
 
-#: scripts/menu.gd:453
+#: scripts/menu.gd:477
 msgid "Fast is for older computers"
 msgstr "Schnell ist für ältere Computer"
 
-#: scripts/menu.gd:454
+#: scripts/menu.gd:478
 msgid "Graphics"
 msgstr "Grafik"
 
-#: scripts/menu.gd:457
+#: scripts/menu.gd:481
 msgid "No tearing"
 msgstr "Kein Bildreißen"
 
-#: scripts/menu.gd:459
+#: scripts/menu.gd:483
 msgid "Cave's own"
 msgstr "Wie die Höhle"
 
-#: scripts/menu.gd:466
+#: scripts/menu.gd:490
 msgid "Language"
 msgstr "Sprache"
 
-#: scripts/menu.gd:474
-msgid "🎮  CHANGE KEYS"
-msgstr "🎮  TASTEN ÄNDERN"
+#: scripts/menu.gd:495
+msgid "CHANGE KEYS"
+msgstr "TASTEN ÄNDERN"
 
-#: scripts/menu.gd:478
-msgid "♥  HELPERS"
-msgstr "♥  HELFER"
+#: scripts/menu.gd:499
+msgid "HELPERS"
+msgstr "HELFER"
 
-#: scripts/menu.gd:481
+#: scripts/menu.gd:502
 msgid "Bigger words, easy colours, slower game, flying helpers"
 msgstr "Größere Schrift, leichte Farben, langsameres Spiel, Flughelfer"
 
-#: scripts/menu.gd:492
+#: scripts/menu.gd:513
 msgid "Change keys"
 msgstr "Tasten ändern"
 
-#: scripts/menu.gd:493
+#: scripts/menu.gd:514
 msgid "Click a box, then press the new key. (Esc to cancel)"
 msgstr "Klick auf ein Feld und drück dann die neue Taste. (Esc zum Abbrechen)"
 
-#: scripts/menu.gd:517
+#: scripts/menu.gd:538
 msgid "Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses"
 msgstr "Gamepads gehen auch! Stick dreht · A Schub · X schießt · B Rakete · Y Extra · Start Pause"
 
-#: scripts/menu.gd:524
-msgid "↺  START OVER"
-msgstr "↺  ALLES ZURÜCKSETZEN"
+#: scripts/menu.gd:545
+msgid "START OVER"
+msgstr "ALLES ZURÜCKSETZEN"
 
-#: scripts/menu.gd:539
+#: scripts/menu.gd:560
 msgid "press…"
 msgstr "drück…"
 
-#: scripts/menu.gd:621
+#: scripts/menu.gd:648
 #, c-format
 msgid "World look: %s   ·   F1–F5 to try another"
 msgstr "Aussehen: %s   ·   F1–F5 für ein anderes"
 
-#: scripts/menu.gd:695
+#: scripts/menu.gd:760
 #, c-format
 msgid "Looking for caves at %s ..."
 msgstr "Suche Höhlen bei %s ..."
 
-#: scripts/menu.gd:698
+#: scripts/menu.gd:763
 #, c-format
 msgid "Couldn't connect (%s)"
 msgstr "Konnte nicht verbinden (%s)"
 
-#: scripts/menu.gd:702
+#: scripts/menu.gd:767
 #, c-format
 msgid "Couldn't get the cave list (result %d, HTTP %d)"
 msgstr "Konnte die Höhlenliste nicht holen (Ergebnis %d, HTTP %d)"
 
-#: scripts/menu.gd:706
+#: scripts/menu.gd:771
 msgid "That address doesn't have any caves"
 msgstr "Unter dieser Adresse gibt es keine Höhlen"
 
-#: scripts/menu.gd:724
+#: scripts/menu.gd:789
 #, c-format
 msgid "Got %d new cave! Find it under PLAY."
 msgid_plural "Got %d new caves! Find them under PLAY."
@@ -1468,18 +1424,18 @@ msgstr "Nur ich"
 msgid "Two of us"
 msgstr "Wir zwei"
 
-#: scripts/mission_menu.gd:101
+#: scripts/mission_menu.gd:99
 msgid "LOCKED"
 msgstr "GESPERRT"
 
-#: scripts/mission_menu.gd:123
+#: scripts/mission_menu.gd:121
 #, c-format
 msgid "Best time %s."
 msgstr "Bestzeit %s."
 
 #: scripts/missions.gd:232
-msgid "↺  TRY AGAIN"
-msgstr "↺  NOCHMAL"
+msgid "TRY AGAIN"
+msgstr "NOCHMAL"
 
 #: scripts/missions.gd:235
 msgid "»  SKIP THIS STEP"
@@ -1655,8 +1611,8 @@ msgstr "★ NEUE BESTZEIT!"
 
 #: scripts/missions.gd:542
 #, c-format
-msgid "▶  NEXT MISSION: %s"
-msgstr "▶  NÄCHSTE MISSION: %s"
+msgid "NEXT MISSION: %s"
+msgstr "NÄCHSTE MISSION: %s"
 
 #: scripts/missions.gd:544
 msgid "So close! Have another go."
@@ -1763,23 +1719,23 @@ msgstr "Tun weh"
 msgid "Guns in races"
 msgstr "Waffen im Rennen"
 
-#: scripts/mode_menu.gd:53
+#: scripts/mode_menu.gd:54
 msgid "Game"
 msgstr "Spiel"
 
-#: scripts/mode_menu.gd:64
+#: scripts/mode_menu.gd:65
 msgid "Laps"
 msgstr "Runden"
 
-#: scripts/mode_menu.gd:70
-msgid "⚙  RULES"
-msgstr "⚙  REGELN"
+#: scripts/mode_menu.gd:71
+msgid "RULES"
+msgstr "REGELN"
 
-#: scripts/mode_menu.gd:81
+#: scripts/mode_menu.gd:82
 msgid "Rules"
 msgstr "Regeln"
 
-#: scripts/mode_menu.gd:82
+#: scripts/mode_menu.gd:83
 msgid "Change how the game plays. These work in every mode."
 msgstr "Ändere, wie das Spiel läuft. Gilt in jedem Modus."
 
@@ -1787,63 +1743,63 @@ msgstr "Ändere, wie das Spiel läuft. Gilt in jedem Modus."
 msgid "Records"
 msgstr "Rekorde"
 
-#: scripts/mode_menu.gd:167
+#: scripts/mode_menu.gd:166
 #, c-format
 msgid "This cave has no %s course"
 msgstr "Diese Höhle hat keine Strecke für %s"
 
-#: scripts/mode_menu.gd:177
+#: scripts/mode_menu.gd:176
 msgid "Fastest races"
 msgstr "Schnellste Rennen"
 
-#: scripts/mode_menu.gd:179
+#: scripts/mode_menu.gd:178
 msgid "No races yet. Pick Race and fly through the rings!"
 msgstr "Noch keine Rennen. Wähl Rennen und flieg durch die Ringe!"
 
-#: scripts/mode_menu.gd:184
+#: scripts/mode_menu.gd:183
 msgid "CAVE"
 msgstr "HÖHLE"
 
-#: scripts/mode_menu.gd:184 scripts/modes.gd:862
+#: scripts/mode_menu.gd:183 scripts/modes.gd:862
 msgid "BEST LAP"
 msgstr "BESTE RUNDE"
 
-#: scripts/mode_menu.gd:184
+#: scripts/mode_menu.gd:183
 msgid "BEST RACE"
 msgstr "BESTES RENNEN"
 
-#: scripts/mode_menu.gd:194
+#: scripts/mode_menu.gd:193
 #, c-format
 msgid "%d lap %s %s"
 msgid_plural "%d laps %s %s"
 msgstr[0] "%d Runde %s %s"
 msgstr[1] "%d Runden %s %s"
 
-#: scripts/mode_menu.gd:198
+#: scripts/mode_menu.gd:197
 msgid "Top pilots"
 msgstr "Top-Piloten"
 
-#: scripts/mode_menu.gd:200
+#: scripts/mode_menu.gd:199
 msgid "Play a match and your pilots show up here."
 msgstr "Spiel ein Match, dann tauchen deine Piloten hier auf."
 
-#: scripts/mode_menu.gd:205
+#: scripts/mode_menu.gd:204
 msgid "GAMES"
 msgstr "SPIELE"
 
-#: scripts/mode_menu.gd:205
+#: scripts/mode_menu.gd:204
 msgid "WINS"
 msgstr "SIEGE"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
+#: scripts/mode_menu.gd:204 scripts/modes.gd:861 scripts/modes.gd:863 scripts/modes.gd:864
 msgid "KILLS"
 msgstr "TREFFER"
 
-#: scripts/mode_menu.gd:205
+#: scripts/mode_menu.gd:204
 msgid "CRASHES"
 msgstr "UNFÄLLE"
 
-#: scripts/mode_menu.gd:205 scripts/modes.gd:863
+#: scripts/mode_menu.gd:204 scripts/modes.gd:863
 msgid "PODS"
 msgstr "KAPSELN"
 
@@ -2024,10 +1980,10 @@ msgid "If it keeps happening, the log files help us find out why."
 msgstr "Wenn das öfter passiert, helfen uns die Logdateien, herauszufinden, warum."
 
 #: scripts/release.gd:85
-msgid "📂  OPEN THE LOG FOLDER"
-msgstr "📂  LOG-ORDNER ÖFFNEN"
+msgid "OPEN THE LOG FOLDER"
+msgstr "LOG-ORDNER ÖFFNEN"
 
-#: scripts/release.gd:88
+#: scripts/editor.gd:1255 scripts/release.gd:88
 msgid "OK"
 msgstr "OK"
 
@@ -2481,14 +2437,48 @@ msgstr "Schwere Fracht"
 msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
 msgstr "Superschwere Schwerkraft und heiße Lava. Bring drei Kapseln heim, ohne zu schmelzen!"
 
-#: scripts/credits.gd:64
-msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
-msgstr "Raumschiff-Modelle von Quaternius (quaternius.com). Frei für alle (CC0)."
+#: scripts/menu.gd:276 scripts/mission_menu.gd:35
+msgid "START"
+msgstr "STARTEN"
 
-#: scripts/menu.gd:455
+#: scripts/menu.gd:219
+msgid "CREDITS"
+msgstr "CREDITS"
+
+#: scripts/credits.gd:15
+msgid "Credits"
+msgstr "Credits"
+
+#: scripts/menu.gd:93
+msgid "A cave flyer for one to four pilots"
+msgstr "Ein Höhlenflieger für ein bis vier Piloten"
+
+#: scripts/menu.gd:214
+msgid "Best laps and races, pilot totals"
+msgstr "Beste Runden und Rennen, Pilotenwerte"
+
+#: scripts/menu.gd:541
+msgid ""
+"Turn left and right, and hold thrust to climb against gravity.\n"
+"Land gently on a pad to refuel and repair. Some pads restock bullets or homing missiles.\n"
+"Fly into a crate to collect it: a parachute slows your fall, a shield protects you for 5 seconds. Use it when you like."
+msgstr ""
+"Dreh nach links und rechts und halte Schub, um gegen die Schwerkraft zu steigen.\n"
+"Lande sanft auf einer Plattform, um zu tanken und zu reparieren. Manche Plattformen füllen Kugeln oder Lenkraketen auf.\n"
+"Flieg in eine Kiste, um sie einzusammeln: Ein Fallschirm bremst deinen Fall, ein Schild schützt dich 5 Sekunden lang. Setz es ein, wann du willst."
+
+#: scripts/credits.gd:66
+msgid "Cinzel (titles), by Natanael Gama; Frank Ruhl Libre (Hebrew titles), by Yanek Iontef; Heebo (text), by Oded Ezer. All free to share under the SIL Open Font License 1.1."
+msgstr "Cinzel (Titel) von Natanael Gama; Frank Ruhl Libre (hebräische Titel) von Yanek Iontef; Heebo (Text) von Oded Ezer. Alle frei teilbar unter der SIL Open Font License 1.1."
+
+#: scripts/credits.gd:63
+msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
+msgstr "Raumschiffmodelle von Quaternius (quaternius.com). Frei für alle (CC0)."
+
+#: scripts/menu.gd:479
 msgid "Resolution"
 msgstr "Auflösung"
 
-#: scripts/menu.gd:455
+#: scripts/menu.gd:479
 msgid "Full"
 msgstr "Voll"
