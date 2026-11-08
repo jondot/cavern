@@ -8,6 +8,7 @@
     "thrust":         { "files": ["thrusterFire_000"], "db": -11, "pitch": [1.0, 1.0], "loop": true },
     "explosion":      { "files": ["lowFrequency_explosion_000", "lowFrequency_explosion_001"], "db": 3, "pitch": [0.85, 1.1], "max": 4 },
     "explosion_crunch": { "files": ["explosionCrunch_000", "explosionCrunch_001", "explosionCrunch_002"], "db": -4, "pitch": [0.9, 1.1], "max": 4 },
+    "rock_break":     { "files": ["explosionCrunch_000", "explosionCrunch_002"], "db": -3, "pitch": [0.45, 0.6], "max": 3 },
     "ricochet":       { "files": ["impactMetal_000", "impactMetal_001", "impactMetal_002", "impactMetal_003"], "db": -16, "pitch": [1.2, 1.6], "max": 4 },
     "hull_hit":       { "files": ["impactMetal_000", "impactMetal_002", "impactMetal_003"], "db": -5, "pitch": [0.7, 0.85], "max": 3 },
     "respawn":        { "files": ["forceField_000"], "db": -10, "pitch": [1.0, 1.0], "max": 4 },
