@@ -169,6 +169,19 @@ case "$cmd" in
       grep -E "RESULT|TEST" $LOGS/cavern-$l.log
       grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1
+    done
+    echo "-- netfeel_test (loopback through a ~130 ms laggy relay: prediction, interpolation, LAN finder)"
+    NPORT=$(( ${CAVERN_PORT:-7777} + 2 )); RELAY="$LOGS/cavern-netfeel.relay"; rm -f "$RELAY"
+    "$G" --headless --path . -- --host --port=$NPORT --lan_port=0 --demo --players=1 --map=low-g-arena \
+      --relay_file="$PWD/$RELAY" --test=res://tests/netfeel_test.gd >$LOGS/cavern-netfeel-host.log 2>&1 &
+    for i in $(seq 50); do [ -s "$RELAY" ] && break; sleep 0.2; done
+    "$G" --headless --path . -- --join=127.0.0.1 --port="$(cut -d' ' -f1 "$RELAY" 2>/dev/null || echo $NPORT)" --players=1 \
+      --relay_file="$PWD/$RELAY" --test=res://tests/netfeel_test.gd >$LOGS/cavern-netfeel-client.log 2>&1 || true
+    wait
+    for l in netfeel-host netfeel-client; do
+      grep -E "RESULT|TEST" $LOGS/cavern-$l.log
+      grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
+      grep -q "TEST OK" $LOGS/cavern-$l.log || exit 1
     done ;;
   export)
     # Export templates are pinned to the engine version and fetched once (~1.3 GB .tpz; only the
