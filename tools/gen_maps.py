@@ -1175,6 +1175,138 @@ SPECS += [
 ]
 
 
+# ------------------------------------------------------------------ game-mode data (race loop, cargo pod)
+# Every map gets an ordered checkpoint loop for Race and a pod spot for Cargo, derived from the same
+# open-space graph check_map() uses: free space eroded by the ship clearance. Its holes are the
+# cave's loops (a ring of air around rock). We race around the loop with the longest perimeter, on
+# the ring we get by eroding further until that loop would close: it runs through the middle of the
+# narrowest gap and hugs the inner wall elsewhere, like a racing line.
+POD_R = 18          # pod radius (px); "pod.pos" is where it rests, bottom centre like crates
+POD_AWAY = 300      # pods sit at least this far from every home pad (the farthest good spot is picked)
+
+
+def _rock_free(m):
+    W, H = m["size"]
+    rock = unary_union([Polygon(list(zip(s[0::2], s[1::2]))).buffer(0) for s in m["solids"]])
+    return rock, box(0, 0, W, H).difference(rock)
+
+
+def _main_comp(m, free):
+    comps = polys(free.buffer(-CLEARANCE))
+    seeds = [Point(p["pos"][0], p["pos"][1] - 30) for p in m["pads"]]
+    return max(comps, key=lambda c: sum(c.distance(s) <= LIFT for s in seeds)) if comps else Polygon()
+
+
+def race_checkpoints(m, rock, free, main):
+    if main.is_empty or not main.interiors:
+        return []
+    ring = max(main.interiors, key=lambda r: r.length)
+    probe = Polygon(ring).representative_point()
+    for rr in range(CLEARANCE + 10, 260, 10):
+        found = None
+        for c in polys(free.buffer(-rr)):
+            if not c.within(main.buffer(1)):
+                continue
+            for x in c.interiors:
+                if Polygon(x).contains(probe):
+                    found = x
+        if found is None:
+            break
+        ring = found
+    line = LineString(ring.coords)
+    if not ring.is_ccw:            # one direction everywhere (counter-clockwise in map coords)
+        line = LineString(list(ring.coords)[::-1])
+    n = max(4, min(10, round(line.length / 650)))
+    pts = [line.interpolate(line.length * i / n) for i in range(n)]
+    # start next to pilot 1's home so the first leg is short
+    home = next((p for p in m["pads"] if p.get("home", -1) == 0), m["pads"][0])
+    hp = Point(home["pos"][0], home["pos"][1] - 30)
+    k = min(range(n), key=lambda i: pts[i].distance(hp))
+    pts = pts[k:] + pts[:k]
+    edge = rock.boundary
+    return [{"pos": [round(p.x), round(p.y)], "radius": int(max(60, min(130, edge.distance(p) - 8)))} for p in pts]
+
+
+def pod_spot(m, rock, free, main):
+    from shapely.prepared import prep
+    W, H = m["size"]
+    pr = prep(rock)
+    homes = [Point(p["pos"]) for p in m["pads"] if p.get("home", -1) >= 0] or [Point(p["pos"]) for p in m["pads"]]
+    taken = [(p["pos"][0], p["pos"][1], p.get("width", 110) / 2 + 50) for p in m["pads"]]
+    taken += [(c["pos"][0], c["pos"][1], 70) for c in m.get("crates", [])]
+    best, best_s = None, -1
+    seen = set()
+    for x in range(90, W - 90, 50):
+        for y0 in range(90, H - 90, 120):
+            if main.distance(Point(x, y0)) > 1:
+                continue
+            hit = LineString([(x, y0), (x, H)]).intersection(rock)
+            if hit.is_empty:
+                continue
+            fy = min(c[1] for g in (hit.geoms if hasattr(hit, "geoms") else [hit]) for c in g.coords)
+            if (x, round(fy)) in seen:
+                continue
+            seen.add((x, round(fy)))
+            if not all(pr.contains(Point(x + dx, fy + 4)) for dx in (-22, 0, 22)):
+                continue
+            if rock.intersection(box(x - 26, fy - 70, x + 26, fy - 2)).area > 10:
+                continue
+            if main.distance(Point(x, fy - 30)) > LIFT:
+                continue
+            if any(abs(x - tx) < tw and abs(fy - ty) < 60 for tx, ty, tw in taken):
+                continue
+            s = min(h.distance(Point(x, fy)) for h in homes)
+            if s > best_s:
+                best, best_s = [x, round(fy)], s
+    return {"pos": best} if best and best_s >= POD_AWAY else None
+
+
+def add_mode_data(m):
+    """Fill in checkpoints / pod / modes unless the spec gave them."""
+    rock, free = _rock_free(m)
+    main = _main_comp(m, free)
+    if "checkpoints" not in m:
+        cps = race_checkpoints(m, rock, free, main)
+        if cps:
+            m["checkpoints"] = cps
+    if "pod" not in m:
+        pod = pod_spot(m, rock, free, main)
+        if not pod:   # no free floor far from the homes: park it on the neutral pad farthest from them
+            homes = [p["pos"] for p in m["pads"] if p.get("home", -1) >= 0]
+            far = [p for p in m["pads"] if p.get("home", -1) < 0]
+            if far and homes:
+                p = max(far, key=lambda p: min(math.dist(p["pos"], h) for h in homes))
+                pod = {"pos": list(p["pos"])}
+        if pod:
+            m["pod"] = pod
+    m["modes"] = ["dogfight", "teams"] + (["race"] if m.get("checkpoints") else []) + (["cargo"] if m.get("pod") else [])
+    return m
+
+
+def check_modes(m, rock, reach):
+    """Race checkpoints must sit in the open space a ship can reach; the pod on rock, reachable, away from homes."""
+    problems = []
+    cps = m.get("checkpoints", [])
+    if "race" in m.get("modes", []) and len(cps) < 3:
+        problems.append("race: fewer than 3 checkpoints")
+    for k, c in enumerate(cps):
+        x, y = c["pos"]
+        if reach.distance(Point(x, y)) > 2:
+            problems.append(f"checkpoint {k} {c['pos']}: not in open space a ship can reach")
+    pod = m.get("pod")
+    if pod:
+        x, y = pod["pos"]
+        if not rock.contains(Point(x, y + 4)):
+            problems.append(f"pod {pod['pos']}: no rock under it")
+        if rock.intersection(box(x - POD_R, y - 2 * POD_R - 2, x + POD_R, y - 2)).area > 10:
+            problems.append(f"pod {pod['pos']}: buried in rock")
+        if reach.distance(Point(x, y - 30)) > LIFT:
+            problems.append(f"pod {pod['pos']}: not reachable")
+    elif "cargo" in m.get("modes", []):
+        problems.append("cargo: no pod")
+    return problems
+
+
 def check_map(m):
     """Traversability check on the map as the game sees it (its solids).
 
@@ -1247,13 +1379,14 @@ def check_map(m):
     loops = len(reach.interiors) if reach.geom_type == "Polygon" else 0
     if loops < 1:
         problems.append("no loop: every route is a dead end")
+    problems += check_modes(m, rock, reach)
 
     comfy = comps_of(COMFORT)
     ch = {comp_near(comfy, *p["pos"], LIFT + COMFORT - CLEARANCE)[0] for p in m["pads"]}
     comfort = "yes" if len(ch) == 1 and None not in ch else "no"
     ok = not problems
     line = (f"{m['id']:<20} {'OK  ' if ok else 'FAIL'} pads={len(m['pads'])} crates={len(m.get('crates', []))} "
-            f"loops={loops} lost_air={left.area:.0f}px^2 connected@{COMFORT}px={comfort}")
+            f"loops={loops} cps={len(m.get('checkpoints', []))} pod={'yes' if m.get('pod') else 'no'} lost_air={left.area:.0f}px^2 connected@{COMFORT}px={comfort}")
     return ok, line, problems
 
 
@@ -1261,7 +1394,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     index = {"format": "cavern-index/1", "maps": []}
     for s in SPECS:
-        m = build(s)
+        m = add_mode_data(build(s))
         fn = f"{m['id']}.json"
         with open(os.path.join(OUT, fn), "w") as f:
             json.dump(m, f, separators=(",", ":"))
