@@ -227,7 +227,7 @@ characters are borrowed). Screenshots are from a live 4-pilot match on `crossroa
 A style is pure data: environment (tonemap, glow, fog, volumetric fog, SSAO/SSIL), key light,
 camera distance/pitch/FOV, rock material and parallax layers, edge trim, backdrop gradient,
 ambient dust, ship/flame/bullet/missile/pad materials, explosion and debris, menu (`ui.*`) colours,
-a light post pass, and sound (`audio`: reverb, low-pass).
+a light post pass, and sound (`audio`: reverb, low-pass, and which music set plays).
 Add one by dropping a JSON in `styles/` and listing its id in `App._load_styles()`.
 
 **Each level has its own style.** A map names one with `"style"` (every style is used by at least three
@@ -237,8 +237,11 @@ switch live during a match.
 
 ## Sound and music
 
-The music is a **synthwave playlist**: 8 CC0 tracks (about 23 minutes) played in a shuffled order that
-changes every lap, each one crossfading into the next over 5 s, so there's no loop point to notice. Every
+The music is a **playlist** of CC0 tracks played in a shuffled order that changes every lap, each one
+crossfading into the next over 5 s, so there's no loop point to notice. Most styles play the **synthwave**
+set (8 tracks, about 23 minutes). **Luminara has its own music**: 8 gentle orchestral, harp, piano and
+fairy-tale tracks (about 19 minutes). When the look changes (another cave, the World look option, F1–F5),
+the music crossfades to the new set over 2.5 s; a look that uses the same set keeps the current track. Every
 style has its own room sound: Umbra's reverb is long and dark, Papercraft's is small and dry. Effects are positional. Each split-screen
 pilot hears the cave from their own camera, so a missile hit across the map is faint and one next to
 you is loud. You can hear:
@@ -257,7 +260,8 @@ Every menu action clicks or ticks. Master, music and effects volumes are under S
   - `audio/sfx.json` (`cavern-sfx/1`) maps each game event to sound files, volume, pitch range and a
     cap on how many can play at once.
   - A style's `"audio"` block sets the reverb and low-pass.
-  - Every `.ogg` in `audio/music/` joins the playlist.
+  - Each folder in `audio/music/` is a music set: every `.ogg` in it joins that set's playlist. A style's
+    `"audio": { "music": "luminara" }` picks a set; without it the style plays `synth`.
 - **Assets:** all CC0. Effects are Kenney's Sci-Fi and Interface packs; music is from OpenGameArt.
   See [`audio/CREDITS.md`](audio/CREDITS.md).
 - **Ship models:** CC0 low-poly spaceships by Quaternius, recoloured per look and pilot.

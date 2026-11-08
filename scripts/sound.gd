@@ -4,22 +4,31 @@ extends Node
 ## - Buses (built in code): Master (hard limiter) <- Music, SFX, UI. The SFX bus carries the
 ##   current style's reverb + low-pass (`audio.*` in styles/*.json), so the same sounds feel like a
 ##   cavern in Umbra and a cardboard diorama in Papercraft. UI is dry.
-## - Music: one AudioStreamPlaylist of every audio/music/*.ogg (synthwave), shuffled, looping, and
-##   crossfading track into track, so it plays on and on without an audible loop point.
+## - Music: each folder under audio/music/ is a set (synth = the default synthwave, luminara...).
+##   A set is one AudioStreamPlaylist of its .ogg files, shuffled, looping and crossfading track
+##   into track, so it plays on and on without an audible loop point. The style's `audio.music`
+##   names its set; changing to a style with another set crossfades between two players.
 ## - Effects: audio/sfx.json maps an event name to files; each event is an AudioStreamRandomizer
 ##   (random file + pitch). World sounds are AudioStreamPlayer3D in the shared 3D world, so every
 ##   split-screen camera hears them from its own position (each cell viewport is a 3D listener).
 
 const SFX_DIR := "res://audio/sfx/"
 const MUSIC_DIR := "res://audio/music/"
+const MUSIC_DEFAULT := "synth"   # the set for styles without `audio.music`
 const MUSIC_FADE := 5.0          # s of overlap between one track and the next
+const MUSIC_SWITCH := 2.5        # s of crossfade when a style change swaps the set
+const MUSIC_SILENT_DB := -60.0
 const MUSIC_DB := -4.0           # the tracks are mastered to -16 LUFS; sit them under the effects
 
 var events := {}                 # name -> {stream: AudioStreamRandomizer, bus, max, loop}
 var _active := {}                # name -> number playing now (caps machine-gun spam)
 var played := {}                 # name -> times started (tests read this)
-var _music: AudioStreamPlayer
-var music_tracks: Array[String] = []
+var _music: AudioStreamPlayer    # the player of the current set
+var _music_old: AudioStreamPlayer # the other one: fades the previous set out
+var music_set := ""              # folder name under audio/music/ playing now
+var music_tracks: Array[String] = []   # its track names
+var _playlists := {}             # set name -> AudioStreamPlaylist (built on first use)
+var _music_tween: Tween
 var _ui: Array[AudioStreamPlayer] = []
 var _last_focus_t := 0
 var _quitting := false
@@ -86,18 +95,52 @@ func _on_style() -> void:
 	var lp := AudioServer.get_bus_effect(_bus["SFX"], 1) as AudioEffectLowPassFilter
 	lp.cutoff_hz = float(a.get("lowpass_hz", 20000))
 	AudioServer.set_bus_effect_enabled(_bus["SFX"], 1, lp.cutoff_hz < 19000.0)
+	play_music(str(a.get("music", MUSIC_DEFAULT)))
 
 
 # ---------------------------------------------------------------- music
 
 func _build_music() -> void:
-	var pl := AudioStreamPlaylist.new()
+	_music = _music_player("Music")
+	_music_old = _music_player("MusicOld")
+
+
+func _music_player(n: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.name = n
+	p.bus = "Music"
+	p.volume_db = MUSIC_DB
+	add_child(p)
+	return p
+
+
+func music_sets() -> PackedStringArray:
+	## folders under audio/music/ that hold tracks
+	var out := PackedStringArray()
 	for f in ResourceLoader.list_directory(MUSIC_DIR):
-		if f.get_extension() == "ogg" and music_tracks.size() < AudioStreamPlaylist.MAX_STREAMS:
-			music_tracks.append(f.get_basename())
-	pl.stream_count = music_tracks.size()
-	for i in music_tracks.size():
-		var st := load(MUSIC_DIR + music_tracks[i] + ".ogg") as AudioStreamOggVorbis
+		if f.ends_with("/") and not _set_tracks(f.trim_suffix("/")).is_empty():
+			out.append(f.trim_suffix("/"))
+	return out
+
+
+func _set_tracks(set_name: String) -> Array[String]:
+	var out: Array[String] = []
+	for f in ResourceLoader.list_directory(MUSIC_DIR + set_name + "/"):
+		if f.get_extension() == "ogg" and out.size() < AudioStreamPlaylist.MAX_STREAMS:
+			out.append(f.get_basename())
+	return out
+
+
+func _playlist(set_name: String) -> AudioStreamPlaylist:
+	if _playlists.has(set_name):
+		return _playlists[set_name]
+	var tracks := _set_tracks(set_name)
+	if tracks.is_empty():
+		return null
+	var pl := AudioStreamPlaylist.new()
+	pl.stream_count = tracks.size()
+	for i in tracks.size():
+		var st := load(MUSIC_DIR + set_name + "/" + tracks[i] + ".ogg") as AudioStreamOggVorbis
 		st.loop = false              # the playlist moves on; a looping track would never end
 		# The playlist starts the next track once this one's beats are used up, and fades the old
 		# one out under it for fade_time. Without beats it waits for the very end (a hard cut),
@@ -108,14 +151,44 @@ func _build_music() -> void:
 	pl.shuffle = true                # a new order every lap
 	pl.loop = true
 	pl.fade_time = MUSIC_FADE
-	_music = AudioStreamPlayer.new()
-	_music.name = "Music"
-	_music.bus = "Music"
-	_music.volume_db = MUSIC_DB
-	_music.stream = pl
-	add_child(_music)
-	if music_tracks.size():
+	pl.set_meta("tracks", tracks)
+	_playlists[set_name] = pl
+	return pl
+
+
+func play_music(set_name: String) -> void:
+	## Switch to a music set (a folder under audio/music/). Unknown or empty sets mean the default.
+	## Same set: nothing happens, the current track plays on. Another set: the two players
+	## crossfade over MUSIC_SWITCH seconds (a Tween on their volumes; the mixer does the rest).
+	if _quitting or _music == null:
+		return
+	if _playlist(set_name) == null:
+		set_name = MUSIC_DEFAULT
+	var pl := _playlist(set_name)
+	if set_name == music_set or pl == null:
+		return
+	var first := music_set == ""
+	music_set = set_name
+	music_tracks.assign(pl.get_meta("tracks"))
+	if _music_tween:
+		_music_tween.kill()
+	# switching back while the previous set is still fading out: bring it back, don't restart it
+	var resume := _music_old.playing and _music_old.stream == pl
+	var t := _music
+	_music = _music_old
+	_music_old = t
+	if not resume:
+		_music.stream = pl
+		_music.volume_db = MUSIC_DB if first else MUSIC_SILENT_DB
 		_music.play()
+	if first:
+		return
+	_music_tween = create_tween().set_parallel().set_ignore_time_scale()
+	_music_tween.tween_property(_music, "volume_db", MUSIC_DB, MUSIC_SWITCH) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_music_tween.tween_property(_music_old, "volume_db", MUSIC_SILENT_DB, MUSIC_SWITCH) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_music_tween.chain().tween_callback(_music_old.stop)
 
 
 func quit(code := 0) -> void:
@@ -127,7 +200,10 @@ func quit(code := 0) -> void:
 	_quitting = true
 	Release.end_session()   # [release] a clean exit: no "closed by surprise" note next time
 	get_tree().paused = true
+	if _music_tween:
+		_music_tween.kill()
 	_music.stop()
+	_music_old.stop()
 	for p in _ui:
 		p.stop()
 	for n in get_tree().get_nodes_in_group(&"sound"):

@@ -54,8 +54,9 @@ Read this file fully before changing anything; README.md is the player-facing do
   3D particles and physics debris. Five 2.5D styles render correctly (`docs/style_*.png`, `docs/menu.png`,
   regenerate with `./run.sh shots`). Menu has a live 3D preview of the selected map/style and an Effects
   High/Low setting.
-- Sound: one shuffled **synthwave playlist** (8 CC0 tracks, ~23 min) that crossfades track to track so it
-  never audibly loops (owner's ask), and per-style SFX reverb/low-pass. 22 data-driven
+- Sound: shuffled music playlists that crossfade track to track so they never audibly loop (owner's ask):
+  the **synthwave** set (8 CC0 tracks, ~23 min) by default, and **Luminara's own** set (8 CC0 orchestral/harp/
+  piano tracks, ~19 min; the owner picked Luminara as the main look). Per-style SFX reverb/low-pass. 22 data-driven
   events (`audio/sfx.json`); positional 3D effects are heard per split-screen camera. Lock-on warning,
   countdown/pause/results stingers, UI clicks, and Master/Music/Effects volume settings. Verified with
   `audio_test` and Movie Maker captures (`docs/sound_demo.mp4`).
@@ -151,11 +152,11 @@ scripts/
   fx.gd              CPUParticles3D bursts, flash lights, debris (class_name Fx)
   hud.gd             per-cell HUD drawn with _draw
   post.gd            builds/applies the post-FX ShaderMaterial (class_name Post)
-  sound.gd           autoload Sound: buses + effects, interactive music, sfx.json events, 3D/flat play(), quit()
+  sound.gd           autoload Sound: buses + effects, per-style music sets, sfx.json events, 3D/flat play(), quit()
 shaders/             post.gdshader (2D post stack per cell), rock3d.gdshader (rock material), backdrop.gdshader
 styles/*.json        the 5 styles — pure data, format cavern-style/2 (incl. an `audio` block)
 fonts/               Fredoka.ttf (variable, OFL) + licence
-audio/               music/synth-*.ogg (the playlist), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
+audio/               music/<set>/*.ogg (synth = default, luminara), sfx/*.ogg (Kenney), sfx.json event map, CREDITS.md (all CC0)
 icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted in code
 models/ships/*.glb   CC0 ship hulls (dart/classic/tank), recoloured per style + pilot; credits in models/CREDITS.md
 missions/*.json      tutorial + 8 missions (format cavern-mission/1)
@@ -218,10 +219,15 @@ docs/                style, menu and in-game overlay screenshots (.gdignore keep
   in `gen_maps.py` specs when a built-in changes.
 - **Audio** (`sound.gd`, all engine audio, no hand-rolled mixing):
   - **Buses** are built in code: Master (HardLimiter) ← Music (pause muffle), SFX (style reverb + low-pass), UI (dry).
-  - **Music** is one `AudioStreamPlaylist` (shuffle + loop, 5 s `fade_time`) of every ogg in `audio/music/`,
-    independent of style. Each track is `loop = false` with `bpm = 60` and `beat_count = length − fade`:
-    the playlist only overlaps tracks when those are set (it starts the next stream after
-    `beat_count * 60 / bpm` s); without them it hard-cuts.
+  - **Music** comes in sets: each folder under `audio/music/` (`synth`, `luminara`) becomes one
+    `AudioStreamPlaylist` (shuffle + loop, 5 s `fade_time`) of its oggs, built on first use. Each track is
+    `loop = false` with `bpm = 60` and `beat_count = length − fade`: the playlist only overlaps tracks when
+    those are set (it starts the next stream after `beat_count * 60 / bpm` s); without them it hard-cuts.
+  - **Music follows the style:** the style's `audio.music` names its set (missing or unknown = `synth`).
+    `_on_style` calls `Sound.play_music(set)`; a different set crossfades over `MUSIC_SWITCH` (2.5 s) between
+    two AudioStreamPlayers (`_music` = current, `_music_old` fading out; a Tween on volume_db), the same
+    set does nothing (the track plays on). Add a set = a folder of mastered oggs + `"music"` in a style +
+    CREDITS rows (`credits.gd` reads every table row, `validate_test` counts them).
   - **Effects:** each `sfx.json` event is an `AudioStreamRandomizer`.
     - `Sound.play(ev, pos2d, parent)` gives a positional `AudioStreamPlayer3D`; without a position it plays flat on the UI pool.
     - `make_loop(ev)` gives an owned loop (ship engine, missile motor).
