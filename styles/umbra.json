@@ -17,6 +17,9 @@
   "#f0b72f",
   "#6fd36a"
  ],
+ "teams": ["#e0392b", "#2f8fe6"],
+ "checkpoint": {"ring": "#f0e6c8", "next": "#d33b2c"},
+ "pod": "#f0b72f",
  "env": {
   "background": "#c8cfcd",
   "ambient": "#9aa4a3",
