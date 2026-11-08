@@ -227,6 +227,6 @@
   "chroma": 0.0,
   "scan": 0.0
  },
-  "audio": { "lowpass_hz": 16000,
+  "audio": { "music": "luminara", "lowpass_hz": 16000,
              "reverb": { "room_size": 0.9, "damping": 0.25, "wet": 0.35, "predelay_msec": 60 } }
 }
