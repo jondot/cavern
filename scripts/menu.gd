@@ -10,6 +10,7 @@ signal editor_requested         # "Make a level" (main.gd opens editor.gd)
 const LevelScript := preload("res://scripts/level.gd")
 const StageScript := preload("res://scripts/stage.gd")
 const BotScript := preload("res://scripts/bot.gd")
+const LanScript := preload("res://scripts/lan.gd")   # games on the same network (online page)
 const SCORE_LIMITS := [3, 5, 10, 20, 0]
 const SCORE_NAMES := ["3", "5", "10", "20", "∞"]
 const ArsenalScript := preload("res://scripts/arsenal.gd")
@@ -41,6 +42,8 @@ var preview_level: Node2D
 var preview_stage: Node3D
 var _map_cache := {}            # id -> parsed map (thumbnails)
 var _pan := 0.0
+var lan_list: VBoxContainer       # online page: one big JOIN button per game found on the network
+var _lan: Node                    # lan.gd looking while the online page shows
 var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
 
 
@@ -119,6 +122,7 @@ func show_page(n: String) -> void:
 	tagline.visible = n == "title"
 	style_note.visible = n in ["title", "settings"]
 	_sync_widgets()
+	_lan_look(n == "online")
 	Ui.first_focus(pages[n])
 	if n in ["local", "host"]:
 		_focus_selected_tile.call_deferred(n)
@@ -315,7 +319,12 @@ func _page_online(stack: Node) -> void:
 	p.add_child(Ui.row("Your name", name_edit, 170))
 	p.add_child(Ui.big_button("◆  HOST A GAME", "Pick a cave, then friends join you", func(): show_page("host")))
 	p.add_child(HSeparator.new())
-	p.add_child(Ui.label("Join a friend: type their address", 16, 0.85))
+	p.add_child(Ui.label("Games near you", 16, 0.85))
+	lan_list = VBoxContainer.new()
+	lan_list.add_theme_constant_override("separation", 6)
+	p.add_child(lan_list)
+	_fill_lan()
+	p.add_child(Ui.label("Or join a friend: type their address", 16, 0.85))
 	var addr_edit := LineEdit.new(); addr_edit.text = App.settings["address"]
 	addr_edit.text_changed.connect(func(t): App.settings["address"] = t)
 	addr_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -350,6 +359,42 @@ func _page_online(stack: Node) -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(back)
+
+
+func _lan_look(on: bool) -> void:
+	## look for games on the network only while the online page is open
+	if on and not _lan:
+		_lan = LanScript.new().look()
+		_lan.changed.connect(_fill_lan)
+		add_child(_lan)
+	elif not on and _lan:
+		_lan.queue_free()
+		_lan = null
+	_fill_lan()
+
+
+func _fill_lan() -> void:
+	var had_focus := false
+	for c in lan_list.get_children():
+		had_focus = had_focus or c.has_focus()
+		lan_list.remove_child(c)
+		c.queue_free()
+	var found: Array = _lan.games.values() if _lan else []
+	if found.is_empty():
+		lan_list.add_child(Ui.label("Looking for games on your network…", 14, 0.7))
+		return
+	for g in found.slice(0, 4):
+		var hint := "%s · %d %s" % [g["map"], g["players"], "pilot" if g["players"] == 1 else "pilots"]
+		var b := Ui.big_button("▶  FLY WITH %s" % g["name"].to_upper(), hint, _join_lan.bind(g))
+		lan_list.add_child(b)
+	if had_focus:
+		lan_list.get_child(0).grab_focus()
+
+
+func _join_lan(g: Dictionary) -> void:
+	App.settings["address"] = g["ip"]
+	App.settings["port"] = g["port"]
+	start_requested.emit("client")
 
 
 func _page_settings(stack: Node) -> void:
