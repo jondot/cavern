@@ -561,7 +561,10 @@ func _want_supply(me: Node, nav: Nav) -> bool:
 	if not fuel_pad.is_empty():
 		if me.fuel > 96.0 or _mode() != "cargo":
 			_fill_up = {}
-		if not _fill_up.is_empty() and not _fuel_low(me):
+		if state in ["supply", "docked"] and not _pad.is_empty() and "fuel" in _pad["services"] \
+				and me.fuel < 60.0 and pos.distance_to(_pad["pos"]) < 200.0:
+			pd = _pad                       # bounced off the deck mid-refuel: settle again, don't wander off
+		elif not _fill_up.is_empty() and not _fuel_low(me):
 			pd = _fill_up
 		elif _fuel_low(me) or me.health < 40.0:
 			pd = fuel_pad
@@ -661,7 +664,10 @@ func _act(me: Node, nav: Nav, delta: float) -> int:
 			or (absf(pos.x - _pad["pos"].x) < 40.0 and pos.y > _pad["pos"].y - 100.0 and pos.y < _pad["pos"].y + 20.0)):
 		# final descent onto the pad: slow, upright, centred
 		var pp: Vector2 = _pad["pos"]
-		v_des = Vector2(clampf((pp.x - pos.x) * 2.0, -35.0, 35.0), clampf((pp.y - 13.0 - pos.y) * 1.1, 14.0, 42.0))
+		var dx := pp.x - pos.x
+		if absf(dx) < float(_pad["width"]) * 0.5 - 22.0 and pos.y > pp.y - 45.0:
+			dx = -vel.x * 0.5          # over the deck already: just kill the drift and sit down upright
+		v_des = Vector2(clampf(dx * 2.0, -35.0, 35.0), clampf((pp.y - 13.0 - pos.y) * 1.1, 14.0, 42.0))
 		avoid = false
 		tilt_max = 0.3
 	elif _wp != Vector2.INF:
@@ -793,6 +799,10 @@ func _follow(pos: Vector2, nav: Nav, cruise: float) -> Vector2:
 		var bend := absf(angle_difference(to.angle(), (nxt - _wp).angle()))
 		v_end = lerpf(cruise, 55.0, clampf(bend / 1.8, 0.0, 1.0))
 	var cap := minf(cruise, sqrt(v_end * v_end + 2.0 * dec * room))
+	if final and _arrive:
+		# stopping: the nose has to swing round first (~0.35 s of coasting): v t + v^2 / 2a <= room
+		var tt := 0.35
+		cap = minf(cap, -dec * tt + sqrt(dec * dec * tt * tt + 2.0 * dec * room))
 	cap = minf(cap, 70.0 + nav.clearance(pos) * 2.0)   # narrow tunnel: slow down
 	return to / to.length() * cap
 
@@ -878,16 +888,29 @@ func _avoid_things(me: Node, pos: Vector2, v_des: Vector2, cruise: float) -> Vec
 
 func _friend_in_line(me: Node, from: Vector2, to: Vector2) -> bool:
 	## teams: a team mate in the corridor a burst would fly through (past the target too, for misses),
-	## now or where it drifts in the next ~0.4 s -> hold fire
+	## now or where it drifts in the next ~0.8 s -> hold fire
 	if _mode() != "teams" and not is_enemy.is_valid():
 		return false
 	var far := to + (to - from).normalized() * 250.0
 	for o in game.all_ships():
 		if o == me or not o.alive or _enemy(o):
 			continue
-		for t in [0.0, 0.4]:
+		for t in [0.0, 0.4, 0.8]:
 			var at: Vector2 = o.position + o.linear_velocity * t
 			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, far)) < 55.0:
+				return true
+	return false
+
+
+func _friend_in_fan(me: Node, pos: Vector2, nose: Vector2, reach := 600.0) -> bool:
+	## spread pellets fan out (and the nose keeps turning while a laser charges): no team mate
+	## anywhere ahead inside the fan, plus a margin
+	if _mode() != "teams" and not is_enemy.is_valid():
+		return false
+	for o in game.all_ships():
+		if o != me and o.alive and not _enemy(o):
+			var rel: Vector2 = o.position - pos
+			if rel.length() < reach and absf(angle_difference(nose.angle(), rel.angle())) < ArsenalScript.SPREAD_FAN * 0.5 + 0.25:
 				return true
 	return false
 
@@ -952,9 +975,10 @@ func _want_special(me: Node, pos: Vector2, vel: Vector2, aim_ship: bool, tgt_ok:
 			if tgt_ok and d < ArsenalScript.LASER_RANGE * 0.8:
 				var hit: Dictionary = game.arsenal.laser_ray(pos + nose * 14.0, nose, me)
 				var c: Object = hit.get("collider")
-				return c != null and c.has_method("damage") and c.get("slot") != null and _enemy(c)
+				return c != null and c.has_method("damage") and c.get("slot") != null and _enemy(c) \
+						and not _friend_in_fan(me, pos, nose, ArsenalScript.LASER_RANGE)
 		"spread":
-			if aim_ship and d < 300.0:
+			if aim_ship and d < 300.0 and not _friend_in_fan(me, pos, nose):
 				return absf(angle_difference(nose.angle(), (_target.position - pos).angle())) < 0.3
 		"bomb":
 			# lob it at someone below us (it bounces, so close enough is good enough)
