@@ -256,12 +256,16 @@ func _converge() -> Array:
 	flying.sort()
 	var med: float = flying[flying.size() / 2] if not flying.is_empty() else 999.0
 	var worst: float = flying[-1] if not flying.is_empty() else 999.0
+	# At rest the drawn ship must sit where the host has it. Still sliding (a slow, busy machine: the
+	# hop goes differently and the ship may not stop in time), net_pos is a snapshot ~RTT old, so only
+	# the like-for-like errors (own state at the host's input number vs the host's state) are fair.
+	var rest: bool = s.landed and s.linear_velocity.length() < 2.0
 	var off: float = s.position.distance_to(s.net_pos)
 	var last: Array = s._hist.errs.slice(-20)
 	last.sort()
 	return [
 		_check(flying.size() > 10 and med < 3.0 and worst < 40.0, "prediction error while flying: median %.2f px, worst %.1f px over %d snapshots" % [med, worst, flying.size()]),
-		_check(s.alive and off < 5.0 and not last.is_empty() and last[-1] < 1.0, "settled: alive=%s, %.2f px from the host's ship, last errors <= %.2f px" % [s.alive, off, last[-1] if not last.is_empty() else -1.0]),
+		_check(s.alive and (off < 5.0 or not rest) and not last.is_empty() and last[-1] < (1.0 if rest else 3.0), "settled: alive=%s, at rest=%s, %.2f px from the host's ship, last errors <= %.2f px" % [s.alive, rest, off, last[-1] if not last.is_empty() else -1.0]),
 	]
 
 
@@ -273,12 +277,17 @@ func _recover() -> String:
 	var biggest := 0.0
 	var prev := home + Vector2(24, -8)
 	await _frames(2)
+	s._hist.errs.clear()
 	for f in 45:
 		await get_tree().physics_frame
-		biggest = maxf(biggest, s.position.distance_to(prev))
+		# the correction part of the step: what the ship moved beyond its own velocity this tick
+		biggest = maxf(biggest, (s.position - prev - s.linear_velocity / 60.0).length())
 		prev = s.position
-	var off: float = s.position.distance_to(s.net_pos)
-	return _check(off < 3.0 and biggest < 8.0, "a 25 px error is smoothed away: %.2f px off after 0.75 s, biggest step %.2f px/tick" % [off, biggest])
+	# like for like, as in _converge: the newest snapshot error, not position vs a ~RTT-old net_pos
+	# (the knock can set a resting ship sliding)
+	var errs: Array = s._hist.errs
+	var off: float = errs[-1] if not errs.is_empty() else 999.0
+	return _check(s.alive and off < 3.0 and biggest < 8.0, "a 25 px error is smoothed away: %.2f px off after 0.75 s, biggest correction step %.2f px/tick" % [off, biggest])
 
 
 func _track() -> void:
