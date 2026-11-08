@@ -15,7 +15,7 @@ import json, math, os, sys
 import numpy as np
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
 from shapely.ops import unary_union, split
-from shapely import affinity
+from shapely import affinity, set_precision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "maps")
@@ -99,6 +99,20 @@ def no_holes(geom):
         pieces = split(g, cut)
         todo.extend(pieces.geoms)
     return done
+
+
+def solid_rings(p):
+    """One hole-free piece -> flat rings as written to the map (0.1 px). Rounding each vertex on its own
+    could fold a thin spike back over itself (worm-burrow once got a ring that crossed itself, which
+    Geometry2D.triangulate_polygon rejects), so the piece is snapped to the 0.1 px grid with GEOS
+    (set_precision keeps it valid: spikes collapse, pinches split into separate polygons)."""
+    out = []
+    for g in polys(set_precision(p.buffer(0), 0.1)):
+        for q in no_holes(g):
+            cs = [(round(x, 1), round(y, 1)) for x, y in list(q.exterior.coords)[:-1]]
+            if q.area >= 30 and len(cs) >= 3 and Polygon(cs).is_valid:
+                out.append([v for xy in cs for v in xy])
+    return out
 
 
 def tile(geom, size):
@@ -282,12 +296,7 @@ def build(spec):
         pieces.extend(no_holes(chunk))
     solids = []
     for p in pieces:
-        p = p.buffer(0)
-        if p.geom_type != "Polygon" or p.area < 30:
-            continue
-        cs = list(p.exterior.coords)[:-1]
-        if len(cs) >= 3:
-            solids.append([round(v, 1) for xy in cs for v in xy])
+        solids.extend(solid_rings(p))
 
     return {
         "format": "cavern-map/1",
