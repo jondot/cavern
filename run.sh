@@ -110,6 +110,9 @@ case "$cmd" in
     ui weapons game_weapons 4.95 --autostart --players=2 --map=low-g-arena --hulls=dart,tank
     run --editor --snap="$out/editor_start.png" --warmup=3 --quality=high --style=level   # level editor
     run --editor=twin-caverns --snap="$out/editor.png" --warmup=3 --quality=high --style=level
+    carve() { SHOT="$1" CARVE_AT="$2" CARVE_DIR="$3" run --quality=high --style=level --autostart --players=1 --map="$4" --test=res://tests/terrain_shot.gd --snap="$out/$5.png" --warmup=5; }
+    carve before 1450,297 -1.5708 low-g-arena carve_before; carve after 1450,297 -1.5708 low-g-arena carve_after
+    carve before 1500,1330 1.5708 crossroads carve_pad_before; carve after 1500,1330 1.5708 crossroads carve_pad_after
     echo "wrote $out/style_*.png, menu*.png, game_*.png, editor*.png" ;;
   check)
     PORT="${CAVERN_PORT:-7777}"

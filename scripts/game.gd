@@ -22,6 +22,7 @@ const MISSILE_RADIUS := 95.0     # blast radius, px
 const MISSILE_DAMAGE := 80.0     # at the centre of the blast, falls off linearly
 const MISSILE_RANGE := 1500.0    # seeker range, px
 const MAX_PEERS := 7
+const CARVE_SCALE := 0.55        # a missile blast digs a hole this fraction of its radius (breakable.gd)
 
 var demo := false
 var level: Node2D
@@ -560,7 +561,6 @@ func server_projectile_end(p: RigidBody2D, explode: bool) -> void:
 
 
 func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_DAMAGE, carve_rock := false) -> void:
-	if carve_rock and has_method("carve"): call("carve", pos, radius * 0.6)   # DESTRUCTIBLE TERRAIN hook: bombs bite the rock
 	# physics-engine query for everything in the blast radius
 	var q := PhysicsShapeQueryParameters2D.new()
 	var c := CircleShape2D.new()
@@ -576,6 +576,48 @@ func _explode(pos: Vector2, slot: int, radius := MISSILE_RADIUS, dmg := MISSILE_
 			b.apply_central_impulse(d.normalized() * 420.0 * f * b.mass)
 			if b.has_method("damage"):
 				b.damage(dmg * minf(1.0, f * 1.25), slot)
+	carve(pos, radius * CARVE_SCALE)   # and the rock gives way (breakable walls)
+
+
+# ------------------------------------------------------------------ breakable walls (host decides)
+
+var _carves: Array = []   # host: every carve this round as [pos, radius, seed], replayed to late joiners
+
+func carve(pos: Vector2, radius: float) -> void:
+	## Host API: blow a rough hole of `radius` px into the rock at `pos` (bombs, blasts...). Rock under
+	## pads and crates, the map frame and the map's `unbreakable` shapes never go. Every peer applies the
+	## same (pos, radius, seed), in the same order, so the cave stays identical everywhere.
+	if not multiplayer.is_server() or not level or not level.breakable.enabled or radius <= 0.0:
+		return
+	var seed := randi()
+	_carves.append([pos, radius, seed])
+	_apply_carve.call_deferred(pos, radius, seed)   # never edit collision inside a physics callback
+	if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		_net_carve.rpc(pos, radius, seed)
+
+
+func _apply_carve(pos: Vector2, radius: float, seed: int) -> void:
+	if level:
+		level.breakable.carve(pos, radius, seed)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_carve(pos: Vector2, radius: float, seed: int) -> void:
+	_apply_carve(pos, radius, seed)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_carves(list: Array) -> void:
+	## late joiner: replay the round's carves, in order, on the freshly loaded map
+	for c in list:
+		if c is Array and c.size() == 3:
+			_apply_carve(Vector2(c[0]), float(c[1]), int(c[2]))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_terrain_reset() -> void:
+	if level:
+		level.breakable.reset()
 
 
 func server_take_missile(pad: Dictionary) -> bool:
@@ -640,6 +682,8 @@ func _rq_join(count: int, pilot: String, hulls: Array) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	_net_map.rpc_id(id, App.map_text(App.settings["map_id"]))
+	if not _carves.is_empty():
+		_net_carves.rpc_id(id, _carves)     # the cave as it is now, not as it was loaded
 	for pad in level.pads:
 		if pad["stock"] >= 0:
 			_net_stock.rpc_id(id, pad["idx"], pad["stock"])
@@ -747,6 +791,10 @@ func rematch() -> void:
 			_net_stock.rpc(i, level.pads[i]["stock"])
 		for i in level.reset_crates():
 			_net_crate.rpc(i, true)
+		if not _carves.is_empty():       # the rock grows back for a fresh round
+			_carves.clear()
+			level.breakable.reset()
+			_net_terrain_reset.rpc()
 	_begin_round()
 
 

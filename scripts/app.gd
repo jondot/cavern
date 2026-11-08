@@ -26,6 +26,7 @@ var settings := {
 	"fullscreen": false,
 	"vsync": true,
 	"shake": true,        # camera shake on explosions
+	"breakable": true,    # blasts carve the rock (maps can opt out with "destructible": false)
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
 	"vol_music": 0.6,
 	"vol_sfx": 0.9,
@@ -200,6 +201,13 @@ func validate_map(d: Variant) -> bool:
 			if not (c is Dictionary) or not _num_pair(c.get("pos")): return false
 			if not (str(c.get("kind", "")) in CRATE_KINDS): return false
 			if c.has("respawn") and not (c["respawn"] is float or c["respawn"] is int): return false
+	if d.has("destructible") and not (d["destructible"] is bool): return false   # breakable walls
+	if d.has("unbreakable"):   # optional rock that blasts never carve: simple polygons like solids
+		if not (d["unbreakable"] is Array) or d["unbreakable"].size() > 256: return false
+		for s in d["unbreakable"]:
+			if not (s is Array) or s.size() < 6 or s.size() % 2 or s.size() > 2048: return false
+			for v in s:
+				if not (v is float or v is int): return false
 	return true
 
 

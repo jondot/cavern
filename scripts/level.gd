@@ -38,6 +38,12 @@ var _vis: Node3D
 var _building := false
 var _dirty := false
 
+## destructible rock (scripts/breakable.gd): carving, its collision and 3D chunks; see Game.carve
+const BreakableScript := preload("res://scripts/breakable.gd")
+var breakable: Node
+var terrain_rev := 0                 # bumps on every carve (the minimap redraws on change)
+var _cps: Array = []                 # CollisionPolygon2D per solid, same order as _polys
+
 
 func build(map: Dictionary) -> void:
 	data = map
@@ -61,6 +67,11 @@ func build(map: Dictionary) -> void:
 		cp.build_mode = CollisionPolygon2D.BUILD_SOLIDS
 		body.add_child(cp)
 		_polys.append(pts)
+		_cps.append(cp)
+	breakable = BreakableScript.new()
+	breakable.name = "Breakable"
+	add_child(breakable)
+	breakable.setup(self, body, _polys, _cps, map)
 
 	for p in map["pads"]:
 		var home := int(p.get("home", -1))
@@ -173,8 +184,11 @@ func _rebuild_visuals() -> void:
 	var rock: Dictionary = App.style().get("rock", {})
 	var front := float(rock.get("front", 1.0))
 	var back := float(rock.get("back", -1.0))
-	var jobs: Array = []   # [csg_root, material, cast_shadows]
-	jobs.append([_slab(_plane_polys(_polys), front, back), Look.material("rock"), true])
+	var jobs: Array = []   # [csg_root, material, cast_shadows(, breakable chunk key)]
+	if breakable.chunked:
+		jobs.append_array(breakable.rock_jobs())   # slab + trims per chunk, so carves rebuild locally
+	else:
+		jobs.append([_slab(_plane_polys(_polys), front, back), Look.material("rock"), true])
 
 	var layers: Array = App.style().get("layers", [])
 	for i in layers.size():
@@ -184,7 +198,7 @@ func _rebuild_visuals() -> void:
 		jobs.append([_slab(_plane_polys(grown), z, z - float(L.get("depth", 0.5))), Look.material("layer%d" % i), L.get("shadows", false)])
 
 	var trim: Dictionary = App.style().get("trim", {})
-	if float(trim.get("width", 0.0)) > 0.0:
+	if float(trim.get("width", 0.0)) > 0.0 and not breakable.chunked:
 		for tz in trim.get("z", [front]):
 			jobs.append([_trim(float(trim["width"]), float(tz), float(trim.get("depth", 0.03))), Look.material("trim"), false])
 
@@ -205,6 +219,8 @@ func _rebuild_visuals() -> void:
 		mi.material_override = j[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if j[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+		if j.size() > 3:
+			breakable.own(j[3], mi)
 
 	_build_pads(root, front, back)
 	_crate_nodes.clear()
