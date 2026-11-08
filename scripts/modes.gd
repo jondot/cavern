@@ -421,7 +421,8 @@ func _cargo_tick(delta: float) -> void:
 			if absf(dp.x) < float(pad["width"]) / 2.0 + 30.0 and dp.y > -10.0 and dp.y < 90.0:
 				_deliver(s)
 	var sz: Vector2 = game.level.size
-	if pod.position.x < -60 or pod.position.y < -60 or pod.position.x > sz.x + 60 or pod.position.y > sz.y + 60:
+	if pod.position.x < -60 or pod.position.y < -60 or pod.position.x > sz.x + 60 or pod.position.y > sz.y + 60 \
+			or game.level.hazards.in_zone("lava", pod.position):   # dropped into lava: nobody can fetch it
 		_respawn_pod()
 	_pod_tick += 1
 	if _pod_tick % 3 == 0 and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
