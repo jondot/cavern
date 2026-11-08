@@ -3,7 +3,7 @@ extends Node
 
 signal style_changed
 
-const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles"]
+const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
 const MAX_LOCAL := 4
@@ -30,6 +30,7 @@ var settings := {
 	"vol_music": 0.6,
 	"vol_sfx": 0.9,
 	"keys": [],           # per-pilot physical keycodes [left, right, thrust, fire, missile]; [] = defaults
+	"hulls": ["classic", "classic", "classic", "classic"],   # ship type per local pilot (see arsenal.gd HULLS)
 }
 
 var mode := "local"          # local | host | client
@@ -196,6 +197,19 @@ func validate_map(d: Variant) -> bool:
 
 func _num_pair(v: Variant) -> bool:
 	return v is Array and v.size() == 2 and (v[0] is float or v[0] is int) and (v[1] is float or v[1] is int)
+
+
+func hull_for(li: int) -> String:
+	## the ship type local pilot li picked (validated: settings files can be stale or hand-edited)
+	var h: Variant = settings.get("hulls", [])
+	return str(h[li]) if h is Array and li < h.size() and str(h[li]) in ["dart", "classic", "tank"] else "classic"
+
+
+func set_hull(li: int, id: String) -> void:
+	var h := []
+	for i in MAX_LOCAL:
+		h.append(id if i == li else hull_for(i))
+	set_setting("hulls", h)
 
 
 func map_text(id: String) -> String:
@@ -380,6 +394,7 @@ func _parse_cmdline() -> void:
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
 			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
+			"hulls": settings["hulls"] = Array(kv[1].split(","))   # --hulls=dart,tank (validated by hull_for)
 
 
 func _read_json(path: String) -> Variant:

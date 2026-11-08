@@ -9,6 +9,12 @@ extends RigidBody2D
 ##           rock between you and it (it needs line of sight) and it loses the lock. Once the
 ##           motor is spent it is a falling stick that still explodes on contact.
 ##
+## mine    — special weapon (arsenal.gd): dropped from the tail, drifts to a stop and floats there
+##           (or sticks to rock it touches), arms after MINE_ARM s, then blows up when a ship comes
+##           within MINE_TRIGGER px. Its layer owner is safe for MINE_OWNER_SAFE s.
+## bomb    — special weapon: a bouncy ball (PhysicsMaterial bounce, Worms-grenade style) on a fuse;
+##           explodes when the fuse runs out or when it hits a ship. Biggest blast in the game.
+##
 ## Authoritative copies (host / local) do damage. Client copies are cosmetic: bullets fly
 ## the same ballistic arc against terrain; missiles follow the host's ~20 Hz state stream.
 
@@ -26,6 +32,12 @@ const GIMBAL := 1.75             # rad: target further off the nose than this br
 const BLIND_TIME := 0.6          # s without line of sight before the lock is lost
 const FUSE_RANGE := 24.0         # px proximity fuse
 const NET_EVERY := 3             # physics frames between missile state packets
+const MINE_ARM := 1.0            # s before a mine is live
+const MINE_TRIGGER := 42.0       # px: a ship this close sets it off
+const MINE_OWNER_SAFE := 3.0     # s the layer can't trip its own mine
+const MINE_LIFE := 45.0
+const BOMB_FUSE := 3.0
+const FOLLOWS_HOST := ["missile", "mine", "bomb"]   # client copies track the host's state stream
 
 var kind := "bullet"
 var bid := 0
@@ -34,6 +46,10 @@ var authority := true
 var game: Node
 var life := 2.6
 var dmg := 9.0
+var blast_radius := 95.0         # explosion size when this one goes off (Game._explode)
+var blast_damage := 80.0
+var age := 0.0
+var _stuck := false
 
 # missile state
 var heading := 0.0               # nose direction, radians (Vector2.from_angle)
@@ -79,18 +95,40 @@ func setup(k: String, id: int, pos: Vector2, vel: Vector2, slot: int, is_auth: b
 		_net_vel = vel
 		linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
 		linear_damp = MISSILE_DAMP
+	elif kind == "mine":
+		shape.radius = 5.0
+		mass = 0.2
+		life = MINE_LIFE
+		blast_radius = 75.0
+		blast_damage = 65.0
+		gravity_scale = 0.3              # sinks a little while it slows down, then floats
+		linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
+		linear_damp = 2.5
+		physics_material_override.friction = 1.0
+	elif kind == "bomb":
+		shape.radius = 6.0
+		mass = 0.25
+		life = BOMB_FUSE
+		blast_radius = 150.0
+		blast_damage = 100.0
+		physics_material_override.bounce = 0.5    # + rock 0.25 (Godot adds them) = 0.75 restitution
+		physics_material_override.friction = 0.3
+		continuous_cd = RigidBody2D.CCD_MODE_DISABLED   # CCD's clamp to the contact ate the bounce; it's slow anyway
 	else:
 		shape.radius = 2.0
 		mass = 0.04
 		life = 2.6
+	_net_pos = pos
+	_net_vel = vel
 	var cs := CollisionShape2D.new()
 	cs.shape = shape
 	add_child(cs)
 
 	if authority:
 		collision_layer = 1 << (LAYER_PROJ - 1)
-		collision_mask = 1 | 2   # terrain + ships
-	elif kind == "missile":
+		collision_mask = 1 if kind == "mine" else 1 | 2   # terrain + ships (mines go off by proximity)
+	elif kind in FOLLOWS_HOST:
+		life += 2.0              # the host's end event removes it
 		freeze = true            # follows the host's stream instead of simulating
 		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
 		collision_layer = 0
@@ -113,17 +151,21 @@ func lock(t: Node) -> void:
 
 func _physics_process(delta: float) -> void:
 	life -= delta
+	age += delta
 	if kind == "missile":
 		motor = maxf(0.0, motor - delta)
 		if authority:
 			_guide(delta)
-		else:
-			# cosmetic copy: dead-reckon with the last velocity and ease onto the host's position
-			_net_pos += _net_vel * delta
-			position = position.lerp(_net_pos, 0.25) + _net_vel * delta * 0.75
+	if not authority and kind in FOLLOWS_HOST:
+		# cosmetic copy: dead-reckon with the last velocity and ease onto the host's position
+		_net_pos += _net_vel * delta
+		position = position.lerp(_net_pos, 0.25) + _net_vel * delta * 0.75
+	elif authority and kind in ["mine", "bomb"]:
+		if _special_tick():
+			return
 	if life <= 0.0:
 		if authority:
-			game.server_projectile_end(self, kind == "missile")
+			game.server_projectile_end(self, kind == "missile" or kind == "bomb")
 		else:
 			queue_free()
 
@@ -177,7 +219,28 @@ func _guide(delta: float) -> void:
 		game.send_missile_state(self)
 
 
+func _special_tick() -> bool:
+	## host: mines arm and trip, bombs stream their bounces; true if it just went off
+	if kind == "mine" and age > MINE_ARM:
+		if gravity_scale != 0.0:
+			gravity_scale = 0.0              # armed: hangs where it is
+		for s in game.all_ships():
+			if s.alive and s.position.distance_to(position) < MINE_TRIGGER and (s.slot != shooter_slot or age > MINE_OWNER_SAFE):
+				game.server_projectile_end(self, true)
+				return true
+	var every := NET_EVERY if kind == "bomb" else 15
+	if not _stuck and Engine.get_physics_frames() % every == bid % every:
+		game.send_missile_state(self)
+	return false
+
+
+func armed() -> bool:
+	return kind == "mine" and age > MINE_ARM
+
+
 func net_state(pos: Vector2, vel: Vector2, h: float, tname: String) -> void:
+	if kind == "bomb" and (vel - _net_vel).length() > 120.0:
+		Sound.play("bomb_bounce", pos, game.fx_root)   # clients hear the bounces the host saw
 	_net_pos = pos
 	_net_vel = vel
 	heading = h
@@ -187,6 +250,19 @@ func net_state(pos: Vector2, vel: Vector2, h: float, tname: String) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
+	if authority and kind == "mine":
+		if not body.has_method("damage") and not _stuck:
+			_stuck = true                    # glued to the rock
+			linear_velocity = Vector2.ZERO
+			set_deferred("freeze", true)
+			game.send_missile_state(self)
+		return
+	if authority and kind == "bomb":
+		if body.has_method("damage"):
+			game.server_projectile_end(self, true)
+		else:
+			Sound.play("bomb_bounce", position, game.fx_root)
+		return
 	if authority:
 		game.server_projectile_hit(self, body)
 	elif kind == "bullet":
@@ -208,6 +284,22 @@ func _build_visual() -> void:
 	body.mesh = Look.mesh(kind)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vis.add_child(body)
+	if kind == "mine" or kind == "bomb":
+		var tip := MeshInstance3D.new()      # the blinking arm / fuse light
+		var tm := SphereMesh.new()
+		tm.radius = 0.016; tm.height = 0.032; tm.radial_segments = 8; tm.rings = 4
+		tip.mesh = tm
+		tip.name = "Tip"
+		tip.position = Vector3(0, 0.0, 0.06) if kind == "mine" else Vector3(0, 0.075, 0)
+		tip.material_override = Look.material("missile_hot")
+		_vis.add_child(tip)
+		if kind == "mine":
+			for i in 6:                       # spikes
+				var sp := MeshInstance3D.new()
+				sp.mesh = Look.mesh("mine_spike")
+				sp.rotation.z = i * TAU / 6.0
+				sp.position = Vector3(0, 0.055, 0).rotated(Vector3.BACK, i * TAU / 6.0)
+				_vis.add_child(sp)
 	if kind == "missile":
 		var fin := MeshInstance3D.new()
 		fin.mesh = Look.mesh("missile_fin")
@@ -253,7 +345,24 @@ func _build_visual() -> void:
 		_vis.add_child(_light)
 
 
+var _spin := 0.0
+var _arm_heard := false
+
 func _process(_d: float) -> void:
+	if kind == "mine" or kind == "bomb":
+		var v := linear_velocity if authority else _net_vel
+		_spin += (1.5 if kind == "mine" else v.x / 6.0) * _d      # a bomb rolls with its speed
+		_vis.transform = Look.xform(position, _spin)
+		var blink: bool
+		if kind == "mine":   # slow blink while arming, fast red blink once live
+			blink = int(age * (2.0 if age < MINE_ARM else 6.0)) % 2 == 0
+			if age >= MINE_ARM and not _arm_heard:
+				_arm_heard = true
+				Sound.play("mine_arm", position, game.fx_root)
+		else:                # the fuse light blinks faster and faster
+			blink = int(pow(age, 1.8) * 4.0) % 2 == 0
+		_vis.get_node("Tip").visible = blink
+		return
 	if kind == "bullet":
 		var v := linear_velocity
 		_vis.transform = Look.xform(position, v.angle() + PI / 2 if v.length_squared() > 1.0 else 0.0)
