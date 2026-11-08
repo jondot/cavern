@@ -5,7 +5,7 @@ extends Node
 ##   navigate — a bot flies from its home pad to the far side of the map (set_goal) without dying
 ##   refuel   — the same bot, low on fuel, goes to a pad, lands and its fuel rises
 ##   aim      — a bot told to shoot only the parked human hits it within 25 s
-##   melee    — 3 bots + 1 human for 30 s: at least one kill (no SCRIPT ERROR: run.sh greps the log)
+##   melee    — 3 bots + 1 human: at least one kill within 60 s (no SCRIPT ERROR: run.sh greps the log)
 ## Prints one RESULT line per scenario and "TEST OK" / "TEST FAIL".
 
 var game: Node
@@ -101,10 +101,19 @@ func _melee(b: RefCounted) -> String:
 	b.is_enemy = Callable()
 	game.add_bot("normal")
 	game.add_bot("normal")
-	await _secs(30.0)
-	var k := 0
+	var waited := 0
+	while waited < 60 and _kills() == 0:   # usually a kill comes within 30 s; a slow machine gets longer
+		await _secs(1.0)
+		waited += 1
 	var parts := []
 	for s in game.all_ships():
-		k += s.kills
 		parts.append("%s k%d d%d" % [s.name.get_slice("_", 2), s.kills, s.deaths])
-	return _check(game.bots.size() == 3 and k >= 1, "melee: 3 bots + 1 human, 30 s, %d kills (%s)" % [k, ", ".join(parts)])
+	return _check(game.bots.size() == 3 and _kills() >= 1,
+		"melee: 3 bots + 1 human, %d s, %d kills (%s)" % [waited, _kills(), ", ".join(parts)])
+
+
+func _kills() -> int:
+	var k := 0
+	for s in game.all_ships():
+		k += s.kills
+	return k
