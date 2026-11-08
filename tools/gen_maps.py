@@ -248,6 +248,8 @@ def build(spec):
         "physics": spec["physics"],
         "pads": [pad_json(p) for p in spec["pads"]],
         **({"crates": [crate_json(c) for c in spec["crates"]]} if spec.get("crates") else {}),
+        # breakable walls are on unless the level's sting is a wall that must stay (keyhole, vault door)
+        **({"destructible": spec["destructible"]} if "destructible" in spec else {}),
         "solids": solids,
         "edges": edges,
     }
@@ -382,7 +384,7 @@ SPECS = [
         ],
     },
     {
-        "id": "reactor", "version": 2, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
+        "id": "reactor", "destructible": False, "version": 2, "name": "Reactor", "style": "steel-abyss", "seed": 11, "players": [2, 4],
         "description": "A ring around a sealed core. The missile depot sits in the core; get in and out alive.",
         "size": [2800, 2600],
         "physics": {"gravity": 150, "linear_damp": 0.12},
@@ -679,7 +681,7 @@ SPECS += [
         ],
     },
     {
-        "id": "keyhole-duel", "version": 2, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
+        "id": "keyhole-duel", "destructible": False, "version": 2, "name": "Keyhole Showdown", "style": "umbra", "seed": 110,
         "players": [2, 2],
         "description": "A two-pilot duel where the quick way through is a tiny keyhole in the wall.",
         "size": [2400, 1800],
@@ -815,7 +817,7 @@ SPECS += [
         ],
     },
     {
-        "id": "treasure-vault", "version": 1, "name": "Treasure Vault", "style": "steel-abyss", "seed": 204,
+        "id": "treasure-vault", "destructible": False, "version": 1, "name": "Treasure Vault", "style": "steel-abyss", "seed": 204,
         "players": [2, 4],
         "description": "All the goodies are locked in the vault behind one skinny door. Get in, grab them, get out!",
         "size": [3000, 2200],
