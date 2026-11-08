@@ -32,6 +32,7 @@ static func theme() -> Theme:
 static func restyle() -> void:
 	## re-colour the shared theme for the style on screen (App.style_changed)
 	var th := theme()
+	th.default_font_size = roundi(19 * Access.text_scale())   # "Words size" (access.gd); overrides: Access.scale_text
 	var fg := App.col("ui.fg", Color.WHITE)
 	var bg := App.col("ui.bg", Color(0.05, 0.05, 0.08))
 	var accent := App.col("ui.accent", fg)

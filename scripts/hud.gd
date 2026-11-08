@@ -24,24 +24,30 @@ func _draw() -> void:
 	var bg := App.col("hud_bg", Color(0, 0, 0, 0.5))
 	var ship: Node = game.get_ship(ship_name) if ship_name != "" else null
 
+	var ts := Access.hud_scale()   # "Words size" (access.gd): the panels scale from their corner
+	if ship and ship.alive and Access.helper(ship.local_index, "help_aim") and label_idx < game.cameras.size():
+		Access.draw_aim(self, game.cameras[label_idx], Access.trajectory(game, ship, game.BULLET_SPEED), App.ship_color(ship.slot))
 	if ship:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(ts, ts))
 		var x := 14.0
 		var y := 14.0
 		draw_rect(Rect2(x - 6, y - 6, 268, 54), bg)
 		var sc := App.ship_color(ship.slot)
 		draw_rect(Rect2(x, y, 10, 40), sc)
+		_num_badge(Vector2(x + 5, y + 20), ship.slot, 9.0)   # pilot number: colour is never the only cue
 		draw_string(font, Vector2(x + 18, y + 12), "%s · %s" % [ship.pilot.to_upper(), ArsenalScript.hull(ship.hull)["name"].to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
 		_bar(Vector2(x + 18, y + 18), "HULL", ship.health / 100.0, hc)
 		_bar(Vector2(x + 18, y + 30), "FUEL", ship.fuel / 100.0, hc)
 		draw_string(font, Vector2(x + 180, y + 12), "K%d D%d" % [ship.kills, ship.deaths], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hc)
 		var warn := Color(1, 0.3, 0.2)
-		var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
+		var blink := Access.blink(250)   # gentle flashing: warnings stay on
 		var ammo_c := hc if ship.ammo > 10 or blink else warn
 		draw_string(font, Vector2(x + 180, y + 27), "AMMO %02d" % ship.ammo if ship.ammo > 0 else "NO AMMO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ammo_c)
 		var mx: int = ship.missiles_max
 		draw_string(font, Vector2(x + 180, y + 40), "MSL " + "▲".repeat(ship.missiles) + "·".repeat(maxi(0, mx - ship.missiles)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc)
 		var by := y + 54 + _power_badge(ship, Vector2(x - 6, y + 54), hc, bg)
 		_curse_badge(ship, Vector2(x - 6, by), hc, bg)
+		draw_set_transform(Vector2.ZERO)
 		game.modes.draw_hud(self, ship)     # race / cargo / teams panel, goal arrow, callouts
 		if ship.landed and game.level:
 			_center_at(_supply_text(ship), 13, hc, size.y - 24)
@@ -53,18 +59,21 @@ func _draw() -> void:
 	if label_idx == 0:
 		# scoreboard
 		var ships: Array = game.all_ships()
+		draw_set_transform(Vector2(size.x * (1.0 - ts), 0.0), 0.0, Vector2(ts, ts))
 		var y2 := 18.0
 		for s in ships:
 			var t: String = game.modes.score_text(s)   # kills, laps or pods
-			draw_rect(Rect2(size.x - 128, y2 - 9, 8, 8), App.ship_color(s.slot))
+			_num_badge(Vector2(size.x - 124, y2 - 4.5), s.slot, 6.5)
 			draw_string(font, Vector2(size.x - 114, y2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, hc)
 			y2 += 15
 		var goal: String = game.modes.goal_text()
 		if goal != "":
 			draw_string(font, Vector2(size.x - 128, y2 + 2), goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, hc * Color(1, 1, 1, 0.7))
+		draw_set_transform(Vector2(size.x, size.y) * (1.0 - ts), 0.0, Vector2(ts, ts))
 		var hint := "F1-F5 / TAB look: %s   ESC pause" % App.style()["name"]
 		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		draw_string(font, Vector2(size.x - hw - 14, size.y - 10), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, hc * Color(1, 1, 1, 0.7))
+		draw_set_transform(Vector2.ZERO)
 
 	var b: String = game.banner()
 	if b != "":
@@ -141,7 +150,7 @@ func _missile_warning(ship: Node, warn: Color) -> void:
 	var ms: Array = game.missiles_tracking(ship.name)
 	if ms.is_empty():
 		return
-	if int(Time.get_ticks_msec() / 180) % 2 == 0:
+	if Access.blink(180):
 		_center_at("▲ MISSILE LOCK ▲", 16, warn, 86.0)
 	var c := size / 2.0
 	var r := minf(size.x, size.y) * 0.5 - 46.0
@@ -156,9 +165,21 @@ func _missile_warning(ship: Node, warn: Color) -> void:
 		draw_string(font, tip - dir * 18.0 - Vector2(10, -4), "%d" % int(to.length() / 10.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
 
 
+func _num_badge(c: Vector2, slot: int, r: float) -> void:
+	## a round badge in the pilot's colour with their number on it
+	var col := App.ship_color(slot)
+	draw_circle(c, r + 1.0, Color(0, 0, 0, 0.6))
+	draw_circle(c, r, col)
+	var fs := int(r * 1.5)
+	var t := str(slot + 1)
+	var w := Ui.font(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(Ui.font(700), c + Vector2(-w / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Access.number_color(col))
+
+
 func _center_at(t: String, sz: int, c: Color, y: float) -> void:
 	if t == "":
 		return
+	sz = roundi(sz * Access.hud_scale())
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	draw_string(font, Vector2((size.x - w) / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
 
@@ -173,5 +194,6 @@ func _bar(p: Vector2, label: String, v: float, c: Color) -> void:
 
 
 func _center(t: String, sz: int, c: Color) -> void:
+	sz = roundi(sz * Access.hud_scale())
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	draw_string(font, Vector2((size.x - w) / 2, size.y / 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)

@@ -64,7 +64,7 @@ static func burst(parent: Node2D, pos: Vector2, big: bool, gravity: float) -> vo
 		smoke.emitting = true
 		life = 2.4
 
-	var fe := float(fx.get("flash", 4.0)) * (1.0 if big else 0.3)
+	var fe := float(fx.get("flash", 4.0)) * (1.0 if big else 0.3) * Access.flash_mult()   # gentle flashing (access.gd)
 	if fe > 0.0:
 		var flash := OmniLight3D.new()
 		flash.light_color = App.col("fx.flash_color", App.col("explosion.1", Color.ORANGE))

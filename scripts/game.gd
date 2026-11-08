@@ -102,6 +102,8 @@ func _ready() -> void:
 	_restyle.call_deferred()
 	_build_overlays()
 	score_limit = int(App.settings.get("score_limit", 0))
+	Access.apply_speed()      # "Game speed" helper: local matches only, online always 100 %
+	Access.reset_taps()
 
 	match App.mode:
 		"local":
@@ -305,7 +307,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _exit_tree() -> void:
+	Access.reset_speed()
+
+
 func leave() -> void:
+	Access.reset_speed()
 	get_tree().paused = false
 	Sound.muffle_music(false)
 	if multiplayer.multiplayer_peer:
@@ -371,6 +378,8 @@ func _host_add_player(peer: int, li: int, pilot: String, hull := "") -> void:
 		hull = str(App.hull_for(li))
 	var d := {"name": _ship_name(peer, li), "peer": peer, "li": li, "slot": _next_slot, "pilot": pilot,
 		"hull": ArsenalScript.hull_id(hull)}   # replicated with the spawn, so every peer builds the same hull
+	if peer == multiplayer.get_unique_id() and li < BOT_LI:
+		d["assist"] = Access.spawn_helpers(li)   # flying helpers: our own pilots, local matches only (access.gd)
 	_next_slot += 1
 	spawner.spawn(d)
 
@@ -927,6 +936,7 @@ func _build_overlays() -> void:
 	pv.add_child(Ui.button("✕  QUIT TO MENU", leave))
 	pv.add_child(Ui.label("Esc / Start resumes · F1-F5 or Tab flips the style", 12, 0.6))
 	pause_ui.hide()
+	Access.scale_text.call_deferred(root)   # words size (access.gd)
 
 	results_ui = _overlay_panel(root)
 	var rv: VBoxContainer = results_ui.get_child(0)
@@ -975,14 +985,21 @@ func _fill_results() -> void:
 		var s: Node = ships[i]
 		var sw := ColorRect.new()
 		sw.color = App.ship_color(s.slot)
-		sw.custom_minimum_size = Vector2(14, 14)
+		sw.custom_minimum_size = Vector2(22, 22)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var num := Ui.label(str(s.slot + 1), 15)   # pilot number on the swatch (access.gd)
+		num.add_theme_color_override("font_color", Access.number_color(sw.color))
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sw.add_child(num)
 		g.add_child(sw)
 		g.add_child(Ui.label("%d. %s" % [i + 1, s.pilot]))
 		for v in modes.results_row(s):
 			g.add_child(Ui.label(v))
 	_results_list.add_child(g)
 	modes.results_extra(_results_list)
+	Access.scale_text(results_ui)   # words size (access.gd)
 	_rematch_btn.visible = multiplayer.is_server()
 	if not multiplayer.is_server():
 		_results_list.add_child(Ui.label("Waiting for the host to start a rematch…", 12, 0.7))
