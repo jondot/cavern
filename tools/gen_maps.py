@@ -286,6 +286,8 @@ def add_extra_crates(m, idx):
                     break
     taken = [(p["pos"], p.get("width", 110) / 2 + 110) for p in m["pads"]]
     taken += [(c["pos"], 220) for c in m.get("crates", [])]
+    if m.get("pod"):
+        taken.append((m["pod"]["pos"], 80))
     crates = list(m.get("crates", []))
     for kind, respawn in ((WEAPON_KINDS[idx % len(WEAPON_KINDS)], 25), ("mystery", 15)):
         best, score = None, 0.0
@@ -293,8 +295,9 @@ def add_extra_crates(m, idx):
             gap = min(math.hypot(x - q[0], y - q[1]) - r for q, r in taken)
             if gap > score:
                 best, score = (x, y), gap
-        if best is None:
-            raise SystemExit(f"{m['id']}: no spot for a {kind} crate")
+        if best is None:   # a tight map (the-shaft): its last free floor went to the cargo pod
+            print(f"  note: {m['id']}: no free floor left for a {kind} crate, skipped")
+            continue
         crates.append({"pos": [best[0], best[1]], "kind": kind, "respawn": respawn})
         taken.append((best, 220))
     m["crates"] = crates
@@ -1442,7 +1445,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     index = {"format": "cavern-index/1", "maps": []}
     for i, s in enumerate(SPECS):
-        m = add_mode_data(add_extra_crates(build(s), i))
+        m = add_extra_crates(add_mode_data(build(s)), i)   # pod picks its floor first; crates avoid it
         fn = f"{m['id']}.json"
         with open(os.path.join(OUT, fn), "w") as f:
             json.dump(m, f, separators=(",", ":"))
