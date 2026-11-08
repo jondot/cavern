@@ -13,7 +13,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -42,13 +42,16 @@ jobs:
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Cavern $GITHUB_REF_NAME" --generate-notes
+        # A tag with a dash (v0.9.0-test1) makes a pre-release, for trying the pipeline out.
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Cavern $GITHUB_REF_NAME" --generate-notes $pre
 
       - name: itch.io (optional)
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
           ITCH_GAME: ${{ vars.ITCH_GAME }}
-        if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != ''
+        if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != '' && !contains(github.ref_name, '-')
         run: |
           curl -fL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip -d butler && chmod +x butler/butler
