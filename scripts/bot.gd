@@ -258,7 +258,7 @@ func _think(me: Node, nav: Nav) -> void:
 		state = "docked"
 	elif carrying and _objective(me, nav):
 		pass                                  # can't land with the pod hanging below: straight home
-	elif racing and not _fuel_low(me, 0.85) and me.health > 20.0 and _objective(me, nav):
+	elif racing and not _fuel_low(me, 1.2) and me.health > 20.0 and _objective(me, nav):
 		pass                                  # the race first; only an empty tank stops it
 	elif _want_supply(me, nav):
 		state = "supply"
@@ -657,7 +657,8 @@ func _act(me: Node, nav: Nav, delta: float) -> int:
 		if Engine.get_physics_frames() % 20 == 0:
 			_evade_side = 1.0 if _room(pos, side) >= _room(pos, -side) else -1.0
 		v_des = side * _evade_side * cruise * 1.4 + rel.normalized() * 40.0
-	elif not _pad.is_empty() and state == "supply" and pos.distance_to(_pad["pos"] + Vector2(0, -60)) < 45.0:
+	elif not _pad.is_empty() and state == "supply" and (pos.distance_to(_pad["pos"] + Vector2(0, -60)) < 45.0 \
+			or (absf(pos.x - _pad["pos"].x) < 40.0 and pos.y > _pad["pos"].y - 100.0 and pos.y < _pad["pos"].y + 20.0)):
 		# final descent onto the pad: slow, upright, centred
 		var pp: Vector2 = _pad["pos"]
 		v_des = Vector2(clampf((pp.x - pos.x) * 2.0, -35.0, 35.0), clampf((pp.y - 13.0 - pos.y) * 1.1, 14.0, 42.0))
@@ -876,12 +877,19 @@ func _avoid_things(me: Node, pos: Vector2, v_des: Vector2, cruise: float) -> Vec
 
 
 func _friend_in_line(me: Node, from: Vector2, to: Vector2) -> bool:
-	## teams: a team mate between the muzzle and the target -> hold fire
+	## teams: a team mate in the corridor a burst would fly through (past the target too, for misses),
+	## now or where it drifts in the next ~0.4 s -> hold fire
 	if _mode() != "teams" and not is_enemy.is_valid():
 		return false
-	var q := PhysicsRayQueryParameters2D.create(from, to, 2, [me.get_rid()])   # ships only
-	var hit: Dictionary = game.world.get_world_2d().direct_space_state.intersect_ray(q)
-	return not hit.is_empty() and hit["collider"].has_method("damage") and not _enemy(hit["collider"])
+	var far := to + (to - from).normalized() * 250.0
+	for o in game.all_ships():
+		if o == me or not o.alive or _enemy(o):
+			continue
+		for t in [0.0, 0.4]:
+			var at: Vector2 = o.position + o.linear_velocity * t
+			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, far)) < 55.0:
+				return true
+	return false
 
 
 func _friend_near(me: Node, at: Vector2, r: float) -> bool:
