@@ -269,6 +269,8 @@ func _page_settings(stack: Node) -> void:
 		func(i): App.set_setting("fullscreen", i == 1), 90.0)))
 	p.add_child(Ui.row("Screen shake", Ui.pills(["Off", "On"], 1 if App.settings["shake"] else 0,
 		func(i): App.set_setting("shake", i == 1), 90.0)))
+	p.add_child(Ui.row("Breakable walls", Ui.pills(["Off", "On"], 1 if App.settings["breakable"] else 0,
+		func(i): App.set_setting("breakable", i == 1), 90.0)))
 	quality_pills = Ui.pills(["Fancy", "Fast"], 0 if App.settings["quality"] == "high" else 1,
 		func(i): App.set_quality("high" if i == 0 else "low"), 90.0)
 	quality_pills.tooltip_text = "Fast is for older computers"

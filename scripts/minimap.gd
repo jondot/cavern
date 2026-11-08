@@ -16,6 +16,7 @@ var _terrain: Node2D
 var _blips: Node2D
 var _overlay: Control
 var _level: Node
+var _rev := -1                   # level.terrain_rev drawn (breakable walls)
 
 
 func _ready() -> void:
@@ -48,8 +49,9 @@ func _process(_d: float) -> void:
 	size = d
 	_mask.size = d
 	_overlay.size = d
-	if game.level != _level:
+	if game.level != _level or (_level and _level.terrain_rev != _rev):
 		_level = game.level
+		_rev = _level.terrain_rev if _level else -1
 		_terrain.queue_redraw()
 	var ship: Node = _ship()
 	visible = _level != null and ship != null
