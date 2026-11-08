@@ -162,6 +162,11 @@ Stay level / Soft landings / Endless fuel / game speed are off so everyone flies
 
 ![helpers](docs/game_access.png)
 
+## Languages
+
+Options → Language. Auto follows your computer; the others are English, Español, Deutsch, Français and עברית (Hebrew shows the menus right to left).
+Translators: edit `locale/<lang>.po` with Poedit or Weblate. After changing game text, run `python3 tools/gen_pot.py --check` (needs `pip install polib`).
+
 ## Minimap
 
 Every pilot has a round, GTA-style radar in the bottom-left of their screen, centred on their ship and

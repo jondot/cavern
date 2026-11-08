@@ -106,6 +106,10 @@ Read this file fully before changing anything; README.md is the player-facing do
   optional itch.io push). Neither workflow has run on GitHub yet.
 - **LAN lobby** (`lan.gd`): clients broadcast `CAVERN?1` on UDP 7779 (`--lan_port=`), hosts reply with JSON
   (treated as untrusted).
+- **Languages**: `locale/` holds cavern.pot plus es/de/fr/he .po files (gettext, listed in project setting
+  `internationalization/locale/translations`). `scripts/l10n.gd` (L10n) handles the language pick, RTL and text rules.
+  `tools/gen_pot.py` extracts and merges; `--check` reports coverage and placeholder order. Setting `language`
+  (auto|en|es|de|fr|he); `--lang=xx` applies for one run, and `--test=` runs use English.
 
 ## Layout
 
@@ -144,6 +148,7 @@ icons/*.svg          white pickup / pad icons (crates, pad badges, HUD); tinted 
 missions/*.json      tutorial + 8 missions (format cavern-mission/1)
 maps/*.json          36 built-in maps + index.json (format cavern-map/1)
 tests/               headless tests: every tests/*_test.gd runs in `./run.sh test` (+ ui_shot.gd screenshot driver)
+tools/gen_pot.py     gettext extractor + .po merge (polib); --check = coverage + placeholder order
 tools/gen_maps.py    map generator (Shapely/GEOS): carve caves, roughen, split into hole-free polygons
 tools/install_rapier.sh  optional swap to Rapier v0.36.0 (download verified; never run with the game — see below)
 export_presets.cfg, run.ps1, run.bat, icon.svg, branding/, .github/workflows/   publishing
@@ -329,3 +334,6 @@ crates; placement treats lava and gate bars as rock (`placement_rock`).
 - Prefer building nodes in code (as now) over hand-edited .tscn to keep diffs readable, unless an editor-made
   scene is clearly better.
 - Keep styles and maps as data; no style-specific `if` branches in gameplay code.
+- Player text: plain literals on Controls translate automatically. Formatted text is `tr("fmt") % args` (`App.tr` in static
+  funcs), keeping placeholder order. Word tables get `# i18n`. JSON names go through tr() at display. Text the host sends
+  to clients stays English and goes through `L10n.shown()`. Run `tools/gen_pot.py` after adding text, then translate the new entries.
