@@ -139,6 +139,14 @@ Read this file fully before changing anything; README.md is the player-facing do
   lights skip (they washed the shading flat). All five styles use the CC0 Quaternius ships in `models/ships/`
   (`models/CREDITS.md`); they were FBX, converted to .glb with Godot's own GLTFDocument.
 
+- **Controllers, rumble, ship health bars** (2026-11-14): `pads.gd` (class_name Pads, node `App/Pads`, `App.pads`) seats a
+  joypad per pilot (`device[p]`, -1 = keys only) and remembers its GUID; a pad that drops out keeps its seat, comes back to it,
+  shows a toast (`say()`) and pauses a local match (`game._on_pad_lost`). `App.setup_input` binds joypad events to
+  `pads.device[p]`. Menu level page row "Controllers": press a pilot's button, then A on their pad (`menu._join_input`).
+  `pads.rumble()` (setting `rumble`) from `ship.rumble()` (hits, death; own pilots only) and `game._spawn_projectile` (shots).
+  `hud._ship_bars` draws a bar over every ship in view through the cell camera; camera pixels -> HUD units is
+  `size / viewport size` (`Access.draw_aim` too). `tests/pads_test.gd`.
+
 ## Layout
 
 ```
@@ -154,6 +162,7 @@ scripts/
   arsenal.gd, modes.gd, bot.gd, breakable.gd, hazards.gd, missions.gd   Game children / level parts (see "Added")
   props.gd           class_name Props: cosmetic cave set dressing (style `props` block): MultiMesh flora + light shafts
   netplay.gd, lan.gd       client prediction + snapshot interpolation (Netplay), LAN discovery
+  pads.gd            class_name Pads: controller per pilot (press A to join, reconnects), rumble, toasts
   access.gd, records.gd, release.gd, map_limits.gd   accessibility, saved records, version/crash lock, map limits
   view3d.gd          class_name View3D: a 3D view (match cell, menu preview) rendered at real screen pixels + render_scale
   ui.gd              class_name Ui: shared Theme recoloured from the style's ui.* colours (type variations MenuItem,

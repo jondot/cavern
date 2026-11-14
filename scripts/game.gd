@@ -88,6 +88,7 @@ func _ready() -> void:
 	if App.mode == "local" and not App.mission.is_empty():
 		local_count = Missions.pilots()   # missions: solo or 2-pilot co-op
 	_build_views()
+	App.pads.pad_lost.connect(_on_pad_lost)
 	arsenal = ArsenalScript.new()
 	arsenal.name = "Arsenal"
 	arsenal.game = self
@@ -599,6 +600,10 @@ func _spawn_projectile(bid: int, kind: String, pos: Vector2, vel: Vector2, slot:
 	proj_root.add_child(p)
 	_projectiles[bid] = p
 	Sound.play({"bullet": "cannon", "missile": "missile_launch", "mine": "mine_drop", "bomb": "bomb_launch"}.get(kind, "cannon"), pos, fx_root)
+	for s in all_ships():   # the shooter's controller kicks a little (pads.gd)
+		if s.slot == slot:
+			var k: Array = {"bullet": [0.25, 0.0, 0.06], "missile": [0.5, 0.45, 0.2], "bomb": [0.4, 0.5, 0.18]}.get(kind, [0.2, 0.1, 0.08])
+			s.rumble(k[0], k[1], k[2])
 	return p
 
 
@@ -930,6 +935,12 @@ func banner() -> String:
 		"countdown": return str(ceili(state_t)) if state_t > 0.0 else "GO!"  # i18n
 		"play": return "GO!" if state_t < 0.8 else ""
 	return ""
+
+
+func _on_pad_lost(li: int) -> void:
+	## a pilot's controller went off (flat battery, Bluetooth sleep): stop and wait for it (pads.gd says so)
+	if li < local_count and not demo and match_state == "play" and pause_ui and not pause_ui.visible:
+		set_paused(true)
 
 
 func set_paused(on: bool) -> void:

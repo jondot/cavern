@@ -67,8 +67,11 @@ Already have Godot 4.7? `GODOT=/path/to/godot ./run.sh`. Engine flags after `--`
 | P3 | J / L | I | ; | ' | K |
 | P4 | numpad 4 / 6 | 8 | 0 | . | 5 |
 
-Keys are the defaults; rebind them under **Controls**. Gamepad *n* drives player *n* (stick/d-pad turn,
-A or RT thrust, X or RB cannon, B or LB missile, Y or d-pad down power-up, Start pause). **F1–F5 / Tab** switch visual style live.
+Keys are the defaults; rebind them under **Controls**. Controllers (Xbox, PlayStation, Switch,
+Bluetooth or USB) go to pilots in the order they turn on; to choose, press a pilot's button in the **Controllers** row and then
+A on that pilot's controller. A controller that switches off pauses the match and gets its pilot back when it reconnects.
+Stick/d-pad turn, A or RT thrust, X or RB cannon, B or LB missile, Y or d-pad down power-up, Start pause. Controllers rumble
+on hits, crashes and shots (**Rumble** in Options). Each ship has a small health bar floating over it. **F1–F5 / Tab** switch visual style live.
 **F12** screenshot. **Esc** pause menu.
 
 ## Weapons and supplies

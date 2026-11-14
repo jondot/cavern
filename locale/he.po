@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:325 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
+#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:385 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
 msgid "Normal"
 msgstr "רגיל"
 
@@ -182,7 +182,7 @@ msgstr "טנק"
 msgid "tough & slow"
 msgstr "חזקה ואיטית"
 
-#: scripts/cave_doc.gd:45
+#: scripts/cave_doc.gd:45 scripts/pads.gd:69
 msgid "Pad"
 msgstr "מנחת"
 
@@ -306,7 +306,7 @@ msgstr "כמה חזק"
 msgid "Gently"
 msgstr "בעדינות"
 
-#: scripts/cave_doc.gd:86 scripts/menu.gd:325
+#: scripts/cave_doc.gd:86 scripts/menu.gd:385
 msgid "Hard"
 msgstr "חזק"
 
@@ -487,11 +487,11 @@ msgstr "אף חללית לא יכולה להגיע לאוויר הכתום. לח
 msgid "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"
 msgstr "טיפ: תחפרו לולאה (מנהרה מסביב לסלע) כדי שהטייסים יוכלו לרדוף אחד אחרי השני"
 
-#: scripts/credits.gd:11 scripts/menu.gd:466
+#: scripts/credits.gd:11 scripts/menu.gd:526
 msgid "Music"
 msgstr "מוזיקה"
 
-#: scripts/credits.gd:11 scripts/menu.gd:466
+#: scripts/credits.gd:11 scripts/menu.gd:526
 msgid "Sounds"
 msgstr "צלילים"
 
@@ -615,7 +615,7 @@ msgstr "רשימת בדיקה"
 msgid "About the level"
 msgstr "על השלב"
 
-#: scripts/editor.gd:295 scripts/menu.gd:487
+#: scripts/editor.gd:295 scripts/menu.gd:549
 msgid "World look"
 msgstr "מראה העולם"
 
@@ -913,184 +913,184 @@ msgstr "משנים את „%s“"
 msgid "Copied \"%s\". Make it your own!"
 msgstr "„%s“ הועתק. תעשו אותו שלכם!"
 
-#: scripts/game.gd:136
+#: scripts/game.gd:137
 #, c-format
 msgid "Could not host on port %s (%s)"
 msgstr "אי אפשר לארח בפורט %s (%s)"
 
-#: scripts/game.gd:147
+#: scripts/game.gd:148
 #, c-format
 msgid "HOSTING :%s — waiting for pilots"
 msgstr "מארחים :%s — מחכים לטייסים"
 
-#: scripts/game.gd:152
+#: scripts/game.gd:153
 #, c-format
 msgid "Could not connect (%s)"
 msgstr "אי אפשר להתחבר (%s)"
 
-#: scripts/game.gd:156
+#: scripts/game.gd:157
 msgid "Connection failed"
 msgstr "החיבור נכשל"
 
-#: scripts/game.gd:158
+#: scripts/game.gd:159
 msgid "Host left"
 msgstr "המארח יצא"
 
-#: scripts/game.gd:161
+#: scripts/game.gd:162
 #, c-format
 msgid "CONNECTING to %s:%s"
 msgstr "מתחברים אל %s:%s"
 
-#: scripts/game.gd:350
+#: scripts/game.gd:351
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC לתפריט"
 
-#: scripts/game.gd:367
+#: scripts/game.gd:368
 msgid "Map failed validation"
 msgstr "המפה לא עברה בדיקה"
 
-#: scripts/game.gd:769
+#: scripts/game.gd:774
 #, c-format
 msgid "%s joined"
 msgstr "%s הצטרף"
 
-#: scripts/game.gd:784
+#: scripts/game.gd:789
 msgid "CONNECTED — receiving map"
 msgstr "מחוברים — המפה בדרך"
 
-#: scripts/game.gd:791
+#: scripts/game.gd:796
 msgid "The host's map is too big"
 msgstr "המפה של המארח גדולה מדי"
 
-#: scripts/game.gd:930
+#: scripts/game.gd:935
 msgid "GO!"
 msgstr "יוצאים!"
 
-#: scripts/game.gd:960
+#: scripts/game.gd:971
 msgid "PAUSED"
 msgstr "הפסקה"
 
-#: scripts/game.gd:960
+#: scripts/game.gd:971
 msgid "MENU — the match keeps running"
 msgstr "תפריט — המשחק ממשיך"
 
-#: scripts/game.gd:964
+#: scripts/game.gd:975
 msgid "RESUME"
 msgstr "להמשיך"
 
-#: scripts/game.gd:965
+#: scripts/game.gd:976
 msgid "RESTART MATCH"
 msgstr "להתחיל מחדש"
 
-#: scripts/game.gd:970 scripts/game.gd:992
+#: scripts/game.gd:981 scripts/game.gd:1003
 msgid "BACK TO THE EDITOR"
 msgstr "חזרה לעורך"
 
-#: scripts/game.gd:971
+#: scripts/game.gd:982
 msgid "QUIT TO MENU"
 msgstr "יציאה לתפריט"
 
-#: scripts/game.gd:972
+#: scripts/game.gd:983
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: להמשיך · F1-F5 או Tab: מראה אחר"
 
-#: scripts/game.gd:990
+#: scripts/game.gd:1001
 msgid "REMATCH"
 msgstr "עוד סיבוב"
 
-#: scripts/game.gd:992
+#: scripts/game.gd:1003
 msgid "BACK TO MENU"
 msgstr "חזרה לתפריט"
 
-#: scripts/game.gd:1033
+#: scripts/game.gd:1044
 msgid "MATCH OVER"
 msgstr "המשחק נגמר"
 
-#: scripts/game.gd:1043 scripts/mode_menu.gd:204
+#: scripts/game.gd:1054 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "טייס"
 
-#: scripts/game.gd:1068
+#: scripts/game.gd:1079
 msgid "Waiting for the host to start a rematch…"
 msgstr "מחכים שהמארח יתחיל עוד סיבוב…"
 
-#: scripts/hud.gd:40
+#: scripts/hud.gd:43
 msgid "HULL"
 msgstr "גוף"
 
-#: scripts/hud.gd:41
+#: scripts/hud.gd:44
 msgid "FUEL"
 msgstr "דלק"
 
-#: scripts/hud.gd:46
+#: scripts/hud.gd:49
 #, c-format
 msgid "AMMO %02d"
 msgstr "תחמושת %02d"
 
-#: scripts/hud.gd:46
+#: scripts/hud.gd:49
 msgid "NO AMMO"
 msgstr "אין תחמושת"
 
-#: scripts/hud.gd:48
+#: scripts/hud.gd:51
 msgid "MSL"
 msgstr "טיל"
 
-#: scripts/hud.gd:58
+#: scripts/hud.gd:61
 msgid "WRECKED"
 msgstr "התרסק"
 
-#: scripts/hud.gd:76
+#: scripts/hud.gd:79
 #, c-format
 msgid "F1-F5 / TAB look: %s   ESC pause"
 msgstr "F1-F5 / TAB מראה: %s   ESC הפסקה"
 
-#: scripts/hud.gd:97
+#: scripts/hud.gd:100
 #, c-format
 msgid "SHIELD %.1fs"
 msgstr "מגן %.1fs"
 
-#: scripts/hud.gd:99
+#: scripts/hud.gd:102
 msgid "PARACHUTE OPEN"
 msgstr "המצנח פתוח"
 
-#: scripts/hud.gd:103
+#: scripts/hud.gd:106
 #, c-format
 msgid "%s  · press %s"
 msgstr "%s  · לחצו %s"
 
-#: scripts/hud.gd:105
+#: scripts/hud.gd:108
 #, c-format
 msgid "%s ×%d  · press %s"
 msgstr "%s ×%d  · לחצו %s"
 
-#: scripts/hud.gd:140
+#: scripts/hud.gd:143
 msgid "REFUEL"
 msgstr "תדלוק"
 
-#: scripts/hud.gd:141
+#: scripts/hud.gd:144
 msgid "REPAIR"
 msgstr "תיקון"
 
-#: scripts/hud.gd:142
+#: scripts/hud.gd:145
 #, c-format
 msgid "REARM %d/%d"
 msgstr "טעינה %d/%d"
 
-#: scripts/hud.gd:144
+#: scripts/hud.gd:147
 msgid "MISSILES"
 msgstr "טילים"
 
-#: scripts/hud.gd:145
+#: scripts/hud.gd:148
 msgid "DEPOT EMPTY"
 msgstr "המחסן ריק"
 
-#: scripts/hud.gd:146
+#: scripts/hud.gd:149
 #, c-format
 msgid "MISSILES (%d in depot)"
 msgstr "טילים (%d במחסן)"
 
-#: scripts/hud.gd:156
+#: scripts/hud.gd:159
 msgid "▲ MISSILE LOCK ▲"
 msgstr "▲ טיל ננעל עליך ▲"
 
@@ -1128,276 +1128,272 @@ msgstr "לירות"
 msgid "Power-up"
 msgstr "תוספת"
 
-#: scripts/menu.gd:85
+#: scripts/menu.gd:88
 msgid "CAVERN"
 msgstr "CAVERN"
 
-#: scripts/menu.gd:204
+#: scripts/menu.gd:210
 msgid "PLAY"
 msgstr "לשחק"
 
-#: scripts/menu.gd:204
+#: scripts/menu.gd:210
 msgid "Up to 4 pilots on one screen"
 msgstr "עד 4 טייסים במסך אחד"
 
-#: scripts/menu.gd:205
+#: scripts/menu.gd:211
 msgid "MISSIONS"
 msgstr "משימות"
 
-#: scripts/menu.gd:205
+#: scripts/menu.gd:211
 msgid "Learn to fly, then win stars, alone or with a friend"
 msgstr "לומדים לטוס ואז מנצחים כוכבים, לבד או עם חבר"
 
-#: scripts/menu.gd:208
+#: scripts/menu.gd:214
 msgid "PLAY ONLINE"
 msgstr "לשחק ברשת"
 
-#: scripts/menu.gd:208
+#: scripts/menu.gd:214
 msgid "Fly with friends on other computers"
 msgstr "לטוס עם חברים במחשבים אחרים"
 
-#: scripts/menu.gd:209
+#: scripts/menu.gd:215
 msgid "Download Cavern to fly online (not in the browser)"
 msgstr "הורידו את Cavern כדי לטוס ברשת (לא בדפדפן)"
 
-#: scripts/menu.gd:212
+#: scripts/menu.gd:218
 msgid "MAKE A LEVEL"
 msgstr "לבנות שלב"
 
-#: scripts/menu.gd:212
+#: scripts/menu.gd:218
 msgid "Dig your own cave"
 msgstr "תחפרו מערה משלכם"
 
-#: scripts/menu.gd:213
+#: scripts/menu.gd:219
 msgid "OPTIONS"
 msgstr "אפשרויות"
 
-#: scripts/menu.gd:213
+#: scripts/menu.gd:219
 msgid "Sound, screen and keys"
 msgstr "צליל, מסך ומקשים"
 
-#: scripts/menu.gd:214
+#: scripts/menu.gd:220
 msgid "RECORDS"
 msgstr "שיאים"
 
-#: scripts/menu.gd:216
+#: scripts/menu.gd:222
 msgid "QUIT"
 msgstr "יציאה"
 
-#: scripts/menu.gd:222
+#: scripts/menu.gd:228
 msgid "Who made Cavern, and the music, sounds and engine"
 msgstr "מי יצר את Cavern, את המוזיקה, את הצלילים ואת המנוע"
 
-#: scripts/menu.gd:224 scripts/menu.gd:686
+#: scripts/menu.gd:230 scripts/menu.gd:751
 #, c-format
 msgid "version %s"
 msgstr "גרסה %s"
 
-#: scripts/menu.gd:540
+#: scripts/menu.gd:602
 msgid "How to fly"
 msgstr "איך טסים"
 
-#: scripts/menu.gd:234
+#: scripts/menu.gd:240
 msgid "Pick a cave"
 msgstr "בחרו מערה"
 
-#: scripts/menu.gd:234
+#: scripts/menu.gd:240
 msgid "Host a game: pick a cave"
 msgstr "לארח משחק: בחרו מערה"
 
-#: scripts/menu.gd:263 scripts/mission_menu.gd:15
+#: scripts/menu.gd:269 scripts/mission_menu.gd:15
 msgid "Pilots"
 msgstr "טייסים"
 
-#: scripts/menu.gd:263
+#: scripts/menu.gd:269
 msgid "Pilots here"
 msgstr "טייסים כאן"
 
-#: scripts/credits.gd:62 scripts/menu.gd:264
+#: scripts/credits.gd:62 scripts/menu.gd:271
 msgid "Ships"
 msgstr "חלליות"
 
-#: scripts/menu.gd:265
+#: scripts/menu.gd:272
 msgid "Robot pilots"
 msgstr "טייסים רובוטים"
 
-#: scripts/menu.gd:268 scripts/mode_menu.gd:19 scripts/mode_menu.gd:139
+#: scripts/menu.gd:275 scripts/mode_menu.gd:19 scripts/mode_menu.gd:139
 msgid "Wins needed"
 msgstr "ניצחונות לזכייה"
 
-#: scripts/menu.gd:276
+#: scripts/menu.gd:283
 msgid "START HOSTING"
 msgstr "להתחיל לארח"
 
-#: scripts/menu.gd:325
+#: scripts/menu.gd:385
 msgid "Easy"
 msgstr "קל"
 
-#: scripts/menu.gd:377
+#: scripts/menu.gd:437
 msgid "Play online"
 msgstr "לשחק ברשת"
 
-#: scripts/menu.gd:381
+#: scripts/menu.gd:441
 msgid "Your name"
 msgstr "השם שלך"
 
-#: scripts/menu.gd:382
+#: scripts/menu.gd:442
 msgid "HOST A GAME"
 msgstr "לארח משחק"
 
-#: scripts/menu.gd:382
+#: scripts/menu.gd:442
 msgid "Pick a cave, then friends join you"
 msgstr "בוחרים מערה, ואז חברים מצטרפים"
 
-#: scripts/menu.gd:384
+#: scripts/menu.gd:444
 msgid "Games near you"
 msgstr "משחקים לידך"
 
-#: scripts/menu.gd:389
+#: scripts/menu.gd:449
 msgid "Or join a friend: type their address"
 msgstr "או להצטרף לחבר: כתבו את הכתובת שלו"
 
-#: scripts/menu.gd:400
+#: scripts/menu.gd:460
 msgid "JOIN"
 msgstr "להצטרף"
 
-#: scripts/menu.gd:406
+#: scripts/menu.gd:466
 msgid "Get more caves from the internet"
 msgstr "עוד מערות מהאינטרנט"
 
-#: scripts/menu.gd:412
+#: scripts/menu.gd:472
 msgid "GET"
 msgstr "להביא"
 
-#: scripts/menu.gd:444
+#: scripts/menu.gd:504
 msgid "Looking for games on your network…"
 msgstr "מחפשים משחקים ברשת שלך…"
 
-#: scripts/menu.gd:447
+#: scripts/menu.gd:507
 #, c-format
 msgid "%s · %d pilot"
 msgid_plural "%s · %d pilots"
 msgstr[0] "%s · טייס %d"
 msgstr[1] "%s · %d טייסים"
 
-#: scripts/menu.gd:448
+#: scripts/menu.gd:508
 #, c-format
 msgid "FLY WITH %s"
 msgstr "לטוס עם %s"
 
-#: scripts/menu.gd:465
+#: scripts/menu.gd:525
 msgid "Options"
 msgstr "אפשרויות"
 
-#: scripts/menu.gd:466
+#: scripts/menu.gd:526
 msgid "Volume"
 msgstr "עוצמה"
 
-#: scripts/menu.gd:469
+#: scripts/menu.gd:529
 msgid "Full screen"
 msgstr "מסך מלא"
 
-#: scripts/menu.gd:469 scripts/menu.gd:471 scripts/menu.gd:473 scripts/menu.gd:481 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:529 scripts/menu.gd:531 scripts/menu.gd:533 scripts/menu.gd:535 scripts/menu.gd:543 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28 scripts/pads.gd:58
 msgid "Off"
 msgstr "כבוי"
 
-#: scripts/menu.gd:469 scripts/menu.gd:471 scripts/menu.gd:473 scripts/menu.gd:481 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:529 scripts/menu.gd:531 scripts/menu.gd:533 scripts/menu.gd:535 scripts/menu.gd:543 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "On"
 msgstr "דולק"
 
-#: scripts/menu.gd:471
+#: scripts/menu.gd:531
 msgid "Screen shake"
 msgstr "רעידת מסך"
 
-#: scripts/menu.gd:473
+#: scripts/menu.gd:535
 msgid "Breakable walls"
 msgstr "קירות שבירים"
 
-#: scripts/menu.gd:475
+#: scripts/menu.gd:537
 msgid "Fancy"
 msgstr "יפה"
 
-#: scripts/menu.gd:475
+#: scripts/menu.gd:537
 msgid "Fast"
 msgstr "מהיר"
 
-#: scripts/menu.gd:477
+#: scripts/menu.gd:539
 msgid "Fast is for older computers"
 msgstr "מהיר זה בשביל מחשבים ישנים"
 
-#: scripts/menu.gd:478
+#: scripts/menu.gd:540
 msgid "Graphics"
 msgstr "גרפיקה"
 
-#: scripts/menu.gd:481
+#: scripts/menu.gd:543
 msgid "No tearing"
 msgstr "בלי קריעת תמונה"
 
-#: scripts/menu.gd:483
+#: scripts/menu.gd:545
 msgid "Cave's own"
 msgstr "כמו המערה"
 
-#: scripts/menu.gd:490
+#: scripts/menu.gd:552
 msgid "Language"
 msgstr "שפה"
 
-#: scripts/menu.gd:495
+#: scripts/menu.gd:557
 msgid "CHANGE KEYS"
 msgstr "להחליף מקשים"
 
-#: scripts/menu.gd:499
+#: scripts/menu.gd:561
 msgid "HELPERS"
 msgstr "עוזרים"
 
-#: scripts/menu.gd:502
+#: scripts/menu.gd:564
 msgid "Bigger words, easy colours, slower game, flying helpers"
 msgstr "מילים גדולות יותר, צבעים קלים, משחק איטי יותר, עוזרי טיסה"
 
-#: scripts/menu.gd:513
+#: scripts/menu.gd:575
 msgid "Change keys"
 msgstr "להחליף מקשים"
 
-#: scripts/menu.gd:514
+#: scripts/menu.gd:576
 msgid "Click a box, then press the new key. (Esc to cancel)"
 msgstr "לוחצים על משבצת, ואז על המקש החדש. (Esc לביטול)"
 
-#: scripts/menu.gd:538
-msgid "Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses"
-msgstr "גם שלטים עובדים! סטיק מסובב · A דחף · X יורה · B טיל · Y תוספת · Start הפסקה"
-
-#: scripts/menu.gd:545
+#: scripts/menu.gd:607
 msgid "START OVER"
 msgstr "להתחיל מההתחלה"
 
-#: scripts/menu.gd:560
+#: scripts/menu.gd:622
 msgid "press…"
 msgstr "לחצו…"
 
-#: scripts/menu.gd:648
+#: scripts/menu.gd:713
 #, c-format
 msgid "World look: %s   ·   F1–F5 to try another"
 msgstr "מראה העולם: %s   ·   F1–F5 לנסות אחר"
 
-#: scripts/menu.gd:760
+#: scripts/menu.gd:825
 #, c-format
 msgid "Looking for caves at %s ..."
 msgstr "מחפשים מערות ב-%s ..."
 
-#: scripts/menu.gd:763
+#: scripts/menu.gd:828
 #, c-format
 msgid "Couldn't connect (%s)"
 msgstr "אי אפשר להתחבר (%s)"
 
-#: scripts/menu.gd:767
+#: scripts/menu.gd:832
 #, c-format
 msgid "Couldn't get the cave list (result %d, HTTP %d)"
 msgstr "אי אפשר להביא את רשימת המערות (תוצאה %d, HTTP %d)"
 
-#: scripts/menu.gd:771
+#: scripts/menu.gd:836
 msgid "That address doesn't have any caves"
 msgstr "בכתובת הזאת אין מערות"
 
-#: scripts/menu.gd:789
+#: scripts/menu.gd:854
 #, c-format
 msgid "Got %d new cave! Find it under PLAY."
 msgid_plural "Got %d new caves! Find them under PLAY."
@@ -2437,11 +2433,11 @@ msgstr "משא כבד"
 msgid "Super heavy gravity and hot lava. Carry three pods home without melting!"
 msgstr "כוח משיכה סופר כבד ולבה חמה. תביאו שלוש קפסולות הביתה בלי להימס!"
 
-#: scripts/menu.gd:276 scripts/mission_menu.gd:35
+#: scripts/menu.gd:283 scripts/mission_menu.gd:35
 msgid "START"
 msgstr "התחלה"
 
-#: scripts/menu.gd:219
+#: scripts/menu.gd:225
 msgid "CREDITS"
 msgstr "קרדיטים"
 
@@ -2449,15 +2445,15 @@ msgstr "קרדיטים"
 msgid "Credits"
 msgstr "קרדיטים"
 
-#: scripts/menu.gd:93
+#: scripts/menu.gd:96
 msgid "A cave flyer for one to four pilots"
 msgstr "טיסה במערות לטייס אחד עד ארבעה"
 
-#: scripts/menu.gd:214
+#: scripts/menu.gd:220
 msgid "Best laps and races, pilot totals"
 msgstr "הקפות ומרוצים מיטביים, סיכומי טייסים"
 
-#: scripts/menu.gd:541
+#: scripts/menu.gd:603
 msgid ""
 "Turn left and right, and hold thrust to climb against gravity.\n"
 "Land gently on a pad to refuel and repair. Some pads restock bullets or homing missiles.\n"
@@ -2475,10 +2471,44 @@ msgstr "Cinzel (כותרות), מאת נתנאל גמא; Frank Ruhl Libre (כו�
 msgid "Spaceship models by Quaternius (quaternius.com). Free for everyone (CC0)."
 msgstr "דגמי חלליות מאת Quaternius (quaternius.com). חופשי לכולם (CC0)."
 
-#: scripts/menu.gd:479
+#: scripts/menu.gd:541
 msgid "Resolution"
 msgstr "רזולוציה"
 
-#: scripts/menu.gd:479
+#: scripts/menu.gd:541
 msgid "Full"
 msgstr "מלאה"
+
+#: scripts/menu.gd:270
+msgid "Controllers"
+msgstr "שלטים"
+
+#: scripts/menu.gd:314
+msgid "Press this, then press A on the controller this pilot will use (Enter = keys only)"
+msgstr "לחצו כאן ואז A בשלט של הטייס הזה (Enter = מקלדת בלבד)"
+
+#: scripts/menu.gd:331
+msgid "Press A"
+msgstr "לחצו A"
+
+#: scripts/menu.gd:533
+msgid "Rumble"
+msgstr "רטט"
+
+#: scripts/menu.gd:600
+msgid "Gamepads work too (Xbox, PlayStation, Switch...): Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses. Pick whose is whose under Controllers before a match."
+msgstr "אפשר גם עם שלט (Xbox, PlayStation, Switch...): סטיק מסובב · A דחף · X יורה · B טיל · Y כוח · Start עוצר. בחרו של מי כל שלט תחת שלטים לפני המשחק."
+
+#: scripts/pads.gd:58
+msgid "Keys"
+msgstr "מקלדת"
+
+#: scripts/pads.gd:108
+#, c-format
+msgid "Pilot %d: %s controller ready"
+msgstr "טייס %d: שלט %s מוכן"
+
+#: scripts/pads.gd:120
+#, c-format
+msgid "Pilot %d's controller went off. Turn it on to carry on."
+msgstr "השלט של טייס %d כבה. הדליקו אותו כדי להמשיך."

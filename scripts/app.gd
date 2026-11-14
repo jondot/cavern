@@ -31,6 +31,7 @@ var settings := {
 	"vsync": true,
 	"render_scale": 1.0,  # 3D resolution vs the screen: 1.0 = sharp, lower = faster (View3D, FSR upscaling)
 	"shake": true,        # camera shake on explosions
+	"rumble": true,       # controller rumble on hits, crashes and shots (pads.gd)
 	"breakable": true,    # blasts carve the rock (maps can opt out with "destructible": false)
 	"vol_master": 0.8,    # 0..1, applied to the audio buses by Sound
 	"vol_music": 0.6,
@@ -68,6 +69,7 @@ var pending_map_text := ""    # map JSON text, used when the host streams a map 
 var test_map := ""            # level editor "Test fly": the map JSON being made (editor.gd); "" = none
 var mission := {}             # the mission being played (scripts/missions.gd); {} = a normal match
 var team_colors := false      # set by modes.gd in a Teams match: ship_color() answers with team colours
+var pads: Pads                # which controller drives which pilot (scripts/pads.gd)
 
 
 func _ready() -> void:
@@ -75,6 +77,8 @@ func _ready() -> void:
 	_load_styles()
 	refresh_maps()
 	_load_settings()
+	pads = Pads.new()
+	add_child(pads)
 	setup_input()
 	_parse_cmdline()
 	L10n.apply()   # language (l10n.gd)
@@ -390,20 +394,23 @@ func setup_input() -> void:
 			var k := InputEventKey.new()
 			k.physical_keycode = key_for(p, a) as Key
 			InputMap.action_add_event(act, k)
-			# gamepad p drives player p (works alongside the keyboard)
+			# the pilot's own controller (pads.gd), alongside the keyboard
+			var dev := pads.device[p] if pads else p
+			if dev < 0:
+				continue
 			match ACTIONS[a]:
 				"left":
-					_joy_axis(act, p, JOY_AXIS_LEFT_X, -1.0); _joy_btn(act, p, JOY_BUTTON_DPAD_LEFT)
+					_joy_axis(act, dev, JOY_AXIS_LEFT_X, -1.0); _joy_btn(act, dev, JOY_BUTTON_DPAD_LEFT)
 				"right":
-					_joy_axis(act, p, JOY_AXIS_LEFT_X, 1.0); _joy_btn(act, p, JOY_BUTTON_DPAD_RIGHT)
+					_joy_axis(act, dev, JOY_AXIS_LEFT_X, 1.0); _joy_btn(act, dev, JOY_BUTTON_DPAD_RIGHT)
 				"thrust":
-					_joy_btn(act, p, JOY_BUTTON_A); _joy_axis(act, p, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+					_joy_btn(act, dev, JOY_BUTTON_A); _joy_axis(act, dev, JOY_AXIS_TRIGGER_RIGHT, 1.0)
 				"fire":
-					_joy_btn(act, p, JOY_BUTTON_X); _joy_btn(act, p, JOY_BUTTON_RIGHT_SHOULDER)
+					_joy_btn(act, dev, JOY_BUTTON_X); _joy_btn(act, dev, JOY_BUTTON_RIGHT_SHOULDER)
 				"missile":
-					_joy_btn(act, p, JOY_BUTTON_B); _joy_btn(act, p, JOY_BUTTON_LEFT_SHOULDER)
+					_joy_btn(act, dev, JOY_BUTTON_B); _joy_btn(act, dev, JOY_BUTTON_LEFT_SHOULDER)
 				"power":
-					_joy_btn(act, p, JOY_BUTTON_Y); _joy_btn(act, p, JOY_BUTTON_DPAD_DOWN)
+					_joy_btn(act, dev, JOY_BUTTON_Y); _joy_btn(act, dev, JOY_BUTTON_DPAD_DOWN)
 
 
 func _joy_btn(act: String, dev: int, b: int) -> void:

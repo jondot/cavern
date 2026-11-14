@@ -6,6 +6,7 @@ var ship_name := ""
 var label_idx := 0
 var message := ""
 var font: Font
+var _shown_hp := {}   # ship name -> health the bar's "just lost" part is easing down from
 
 
 func _ready() -> void:
@@ -26,6 +27,8 @@ func _draw() -> void:
 	var ship: Node = game.get_ship(ship_name) if ship_name != "" else null
 
 	var ts := Access.hud_scale()   # "Words size" (access.gd): the panels scale from their corner
+	if label_idx < game.cameras.size():
+		_ship_bars(game.cameras[label_idx])
 	if ship and ship.alive and Access.helper(ship.local_index, "help_aim") and label_idx < game.cameras.size():
 		Access.draw_aim(self, game.cameras[label_idx], Access.trajectory(game, ship, game.BULLET_SPEED), App.ship_color(ship.slot))
 	if ship:
@@ -210,3 +213,33 @@ func _center(t: String, sz: int, c: Color) -> void:
 	sz = roundi(sz * Access.hud_scale())
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	draw_string(font, Vector2((size.x - w) / 2, size.y / 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
+
+
+func _ship_bars(cam: Camera3D) -> void:
+	## a small health bar floating over every ship in view
+	var px := size / Vector2(cam.get_viewport().get_visible_rect().size)   # screen pixels -> HUD units
+	var dt := get_process_delta_time()
+	var w := 44.0 * Access.hud_scale()
+	var h := 5.0 * Access.hud_scale()
+	for s in game.all_ships():
+		var key := str(s.name)
+		var hp := clampf(s.health / 100.0, 0.0, 1.0)
+		var shown: float = maxf(_shown_hp.get(key, hp), hp)
+		shown = move_toward(shown, hp, dt * 0.6) if shown - hp < 0.5 else hp   # big jumps = respawn
+		_shown_hp[key] = shown
+		if not s.alive:
+			_shown_hp[key] = 1.0
+			continue
+		var p3 := Look.to3(s.position + Vector2(0, -34.0 * s.hull_scale))
+		if cam.is_position_behind(p3):
+			continue
+		var c := cam.unproject_position(p3) * px
+		if not Rect2(Vector2.ZERO, size).grow(w).has_point(c):
+			continue
+		var r := Rect2(c - Vector2(w / 2.0, h), Vector2(w, h))
+		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6))
+		var col: Color = App.ship_color(s.slot) if hp > 0.3 else Color(1, 0.3, 0.2).lerp(Color(1, 0.85, 0.3), 0.5 if Access.blink(250) else 0.0)
+		draw_rect(Rect2(r.position, Vector2(w * shown, h)), Color(1, 1, 1, 0.75))   # just lost
+		draw_rect(Rect2(r.position, Vector2(w * hp, h)), col)
+		if s.shield_t > 0.0:
+			draw_rect(r.grow(2.5), Color(0.5, 0.9, 1.0, 0.9), false, 1.5)

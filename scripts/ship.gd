@@ -329,6 +329,10 @@ func _update_sound(delta: float) -> void:
 		Sound.play("respawn", position, self)
 	elif alive and health < _snd_prev["health"] - 4.0:
 		Sound.play("hull_hit", position, self, clampf((_snd_prev["health"] - health) / 4.0, 0.0, 6.0) - 3.0)
+		var hit := clampf((_snd_prev["health"] - health) / 40.0, 0.15, 1.0)
+		rumble(0.4 + hit * 0.5, hit, 0.12 + hit * 0.25)
+	if not alive and _snd_prev["alive"]:
+		rumble(1.0, 1.0, 0.6)
 	if alive and landed and not _snd_prev["landed"]:
 		Sound.play("dock", position, self)
 	if alive and _snd_prev["alive"] and landed:
@@ -340,6 +344,16 @@ func _update_sound(delta: float) -> void:
 		if missiles > _snd_prev["missiles"]:
 			Sound.play("missile_load", position, self)
 	_snd_prev = {"health": health, "alive": alive, "landed": landed, "ammo": ammo, "missiles": missiles, "shield": shield_t > 0.0, "chute": chute, "curse": curse}
+
+
+func rumble(weak: float, strong: float, secs: float) -> void:
+	## shake this pilot's controller, if the pilot sits at this computer (pads.gd)
+	if is_mine():
+		App.pads.rumble(local_index, weak, strong, secs)
+
+
+func is_mine() -> bool:
+	return owner_peer == game.multiplayer.get_unique_id() and local_index < game.BOT_LI and not game.demo
 
 
 # ------------------------------------------------------------------ netplay (client side, see netplay.gd)

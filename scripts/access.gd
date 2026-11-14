@@ -227,11 +227,12 @@ static func draw_aim(ctl: Control, cam: Camera3D, pts: PackedVector2Array, col: 
 	## dotted line on a split-screen cell's HUD, drawn through that cell's camera
 	if cam == null or pts.size() < 2:
 		return
+	var px := ctl.size / Vector2(cam.get_viewport().get_visible_rect().size)   # screen pixels -> HUD units
 	for i in range(1, pts.size()):
 		var p3 := Look.to3(pts[i])
 		if cam.is_position_behind(p3):
 			continue
-		var sp := cam.unproject_position(p3)
+		var sp := cam.unproject_position(p3) * px
 		var fade := 1.0 - float(i) / pts.size() * 0.7
 		var r := 3.2 if i == pts.size() - 1 else 2.2
 		ctl.draw_circle(sp, r + 1.2, Color(0, 0, 0, 0.5 * fade))

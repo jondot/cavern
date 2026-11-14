@@ -50,6 +50,8 @@ var _pan := 0.0
 var _scroll: ScrollContainer     # around the page stack; as tall as the page, or the room left
 var lan_list: VBoxContainer       # online page: one big JOIN button per game found on the network
 var _lan: Node                    # lan.gd looking while the online page shows
+var pad_buttons := []           # [Button, pilot index] — which controller each pilot has (pads.gd)
+var _joining := -1              # pilot waiting for "press A on your controller", -1 = none
 var hull_buttons := []          # [Button, pilot index] — one ship picker per pilot (arsenal.gd HULLS)
 var language_pills: Container    # Options: Auto + each language (l10n.gd)
 var _ver: Label
@@ -62,6 +64,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	theme = Ui.theme()
 	_build_preview()
+	App.pads.changed.connect(_sync_pads)
 
 	scrim = TextureRect.new()   # the menu side of the screen darkens; the live cave stays clear beside it
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -174,6 +177,9 @@ func _new_page(stack: Node, pname: String) -> VBoxContainer:
 func show_page(n: String) -> void:
 	page = n
 	_rebinding = Vector2i(-1, -1)
+	if _joining >= 0:
+		_joining = -1
+		_sync_pads()
 	for k in pages:
 		pages[k].visible = k == n
 	# the big logo only on the front page; sub-pages need the room
@@ -261,6 +267,7 @@ func _page_play(stack: Node, mode: String) -> void:
 	else:
 		net_players_pills = pp
 	p.add_child(Ui.row("Pilots" if mode == "local" else "Pilots here", pp, 150))
+	p.add_child(Ui.row("Controllers", _pad_row(n), 150))
 	p.add_child(Ui.row("Ships", _hull_row(n), 150))
 	p.add_child(Ui.row("Robot pilots", _bot_row(), 150))   # computer pilots (bot.gd)
 	var sp := Ui.pills(SCORE_NAMES, 1, func(i): App.set_setting("score_limit", SCORE_LIMITS[i]), 56.0)
@@ -295,9 +302,62 @@ func _hull_row(n: int) -> HBoxContainer:
 	return h
 
 
+func _pad_row(n: int) -> HBoxContainer:
+	## one button per pilot: press it, then press A on the controller that pilot will hold
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	for li in n:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.tooltip_text = tr("Press this, then press A on the controller this pilot will use (Enter = keys only)")
+		b.pressed.connect(_start_join.bind(li))
+		h.add_child(b)
+		pad_buttons.append([b, li])
+	_sync_pads()
+	return h
+
+
+func _start_join(li: int) -> void:
+	_joining = li
+	_sync_pads()
+
+
+func _sync_pads() -> void:
+	for e in pad_buttons:
+		if not is_instance_valid(e[0]):
+			continue
+		e[0].text = "%d · %s" % [e[1] + 1, tr("Press A") if e[1] == _joining else App.pads.label(e[1])]
+		e[0].modulate = Color.WHITE if e[1] < int(App.settings["local_players"]) else Color(1, 1, 1, 0.45)
+
+
+func _join_input(e: InputEvent) -> bool:
+	## while a pilot waits for a controller: any pad button takes the seat; Enter/Space = keys; Esc stops
+	if _joining < 0:
+		return false
+	if e is InputEventJoypadButton and e.pressed:
+		App.pads.assign(_joining, e.device)
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		App.pads.assign(_joining, -1)
+	elif e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE:
+		_joining = -1
+		_sync_pads()
+		return true
+	else:
+		return e is InputEventJoypadButton or e is InputEventJoypadMotion   # keep pads from moving the menu meanwhile
+	Sound.play("ui_press")
+	_joining += 1   # the next pilot picks theirs straight away
+	if _joining >= int(App.settings["local_players"]):
+		_joining = -1
+	_sync_pads()
+	return true
+
+
 func _set_pilots(i: int) -> void:
 	App.set_setting("local_players", i + 1)
 	_sync_hulls()
+	_sync_pads()
 
 
 func _cycle_hull(li: int) -> void:
@@ -470,6 +530,8 @@ func _page_settings(stack: Node) -> void:
 		func(i): App.set_setting("fullscreen", i == 1), 90.0)))
 	p.add_child(Ui.row("Screen shake", Ui.pills(["Off", "On"], 1 if App.settings["shake"] else 0,
 		func(i): App.set_setting("shake", i == 1), 90.0)))
+	p.add_child(Ui.row("Rumble", Ui.pills(["Off", "On"], 1 if App.settings.get("rumble", true) else 0,
+		func(i): App.set_setting("rumble", i == 1), 90.0)))
 	p.add_child(Ui.row("Breakable walls", Ui.pills(["Off", "On"], 1 if App.settings["breakable"] else 0,
 		func(i): App.set_setting("breakable", i == 1), 90.0)))
 	quality_pills = Ui.pills(["Fancy", "Fast"], 0 if App.settings["quality"] == "high" else 1,
@@ -535,7 +597,7 @@ func _page_controls(stack: Node) -> void:
 			key_buttons[v] = b
 			g.add_child(b)
 	p.add_child(g)
-	p.add_child(Ui.label("Gamepads work too! Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses", 15, 0.8, true))
+	p.add_child(Ui.label("Gamepads work too (Xbox, PlayStation, Switch...): Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses. Pick whose is whose under Controllers before a match.", 15, 0.8, true))
 	p.add_child(HSeparator.new())
 	p.add_child(Ui.caption("How to fly", 13))
 	p.add_child(Ui.label("Turn left and right, and hold thrust to climb against gravity.\nLand gently on a pad to refuel and repair. Some pads restock bullets or homing missiles.\nFly into a crate to collect it: a parachute slows your fall, a shield protects you for 5 seconds. Use it when you like.", 15, 0.8, true))
@@ -581,6 +643,9 @@ func _sync_widgets() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _join_input(e):
+		get_viewport().set_input_as_handled()
+		return
 	if _rebinding.x >= 0 and e is InputEventKey and e.pressed and not e.echo:
 		var k := e as InputEventKey
 		if k.physical_keycode != KEY_ESCAPE:
