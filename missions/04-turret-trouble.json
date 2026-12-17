@@ -1,0 +1,21 @@
+{
+ "format": "cavern-mission/1",
+ "id": "turret-trouble",
+ "order": 4,
+ "name": "Turret Trouble",
+ "map": "turret-fortress",
+ "brief": "Four guard turrets watch this fortress. Shoot all of them!",
+ "objective": {
+  "type": "turrets",
+  "count": 4
+ },
+ "lives": 6,
+ "stars": [
+  {
+   "time": 150
+  },
+  {
+   "deaths": 0
+  }
+ ]
+}

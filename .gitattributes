@@ -1,0 +1,3 @@
+# cmd.exe wants CRLF batch files; shell scripts must stay LF even on Windows checkouts
+*.bat text eol=crlf
+*.sh text eol=lf

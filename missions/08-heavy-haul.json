@@ -1,0 +1,21 @@
+{
+ "format": "cavern-mission/1",
+ "id": "heavy-haul",
+ "order": 8,
+ "name": "Heavy Haul",
+ "map": "heavy-mine",
+ "brief": "Super heavy gravity and hot lava. Carry three pods home without melting!",
+ "objective": {
+  "type": "cargo",
+  "count": 3
+ },
+ "lives": 5,
+ "stars": [
+  {
+   "time": 240
+  },
+  {
+   "deaths": 0
+  }
+ ]
+}

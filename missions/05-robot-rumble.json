@@ -1,0 +1,25 @@
+{
+ "format": "cavern-mission/1",
+ "id": "robot-rumble",
+ "order": 5,
+ "name": "Robot Rumble",
+ "map": "keyhole-duel",
+ "brief": "Two sleepy robot pilots want a fight. Knock them out three times!",
+ "objective": {
+  "type": "bots",
+  "count": 3
+ },
+ "bots": {
+  "count": 2,
+  "level": "easy"
+ },
+ "lives": 6,
+ "stars": [
+  {
+   "time": 120
+  },
+  {
+   "deaths": 1
+  }
+ ]
+}

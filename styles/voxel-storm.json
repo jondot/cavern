@@ -1,0 +1,235 @@
+{
+ "format": "cavern-style/2",
+ "id": "voxel-storm",
+ "name": "Voxel Storm",
+ "inspired_by": "Resogun, Nex Machina",
+ "tagline": "Arcade voxel shooter: glossy dark blocks with neon seams, heavy bloom, explosions that shatter into glowing cubes.",
+ "ui": {
+  "bg": "#04061a",
+  "fg": "#bff8ff",
+  "accent": "#2de2ff"
+ },
+ "hud": "#bff8ff",
+ "hud_bg": "#02041a99",
+ "ships": [
+  "#ff3df2",
+  "#3dff8b",
+  "#ffe23d",
+  "#3da2ff"
+ ],
+ "teams": ["#ff3d5a", "#3da2ff"],
+ "checkpoint": {"ring": "#3dfff2", "next": "#ffe23d"},
+ "pod": "#ff3df2",
+ "env": {
+  "background": "#02030a",
+  "ambient": "#2a3a6a",
+  "ambient_energy": 0.45,
+  "tonemap": "aces",
+  "exposure": 1.1,
+  "white": 6.0,
+  "glow": {
+   "intensity": 0.8,
+   "strength": 1.1,
+   "bloom": 0.1,
+   "threshold": 0.8,
+   "screen": true,
+   "levels": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "fog": {
+   "color": "#050822",
+   "energy": 1.0,
+   "density": 1.0,
+   "begin": 0.5,
+   "end": 11.0,
+   "curve": 1.0
+  },
+  "volumetric": {
+   "density": 0.012,
+   "albedo": "#6078ff",
+   "anisotropy": 0.3,
+   "length": 6.0
+  },
+  "ssao": {
+   "intensity": 1.1,
+   "radius": 0.4
+  },
+  "adjust": {
+   "brightness": 1.0,
+   "contrast": 1.08,
+   "saturation": 1.2
+  }
+ },
+ "key_light": {
+  "angles": [
+   -55,
+   25
+  ],
+  "color": "#9fb4ff",
+  "energy": 0.9,
+  "shadow": true
+ },
+ "camera": {
+  "distance": 9.0,
+  "pitch": 4.0
+ },
+ "rock": {
+  "front": 1.0,
+  "back": -1.0,
+  "cap": "#1a2a60",
+  "cap_b": "#0c1434",
+  "wall": "#24387a",
+  "wall_b": "#0f183c",
+  "noise_scale": 1.0,
+  "bump": 0.0,
+  "roughness": 0.3,
+  "metallic": 0.35,
+  "grid": 1.0,
+  "grid_size": 0.25,
+  "grid_color": "#2de2ff",
+  "grid_emission": 0.45,
+  "rim": 0.25,
+  "rim_color": "#4060ff",
+  "grid_width": 0.014
+ },
+ "layers": [
+  {
+   "z": -1.7,
+   "depth": 0.5,
+   "grow": 40,
+   "cap": "#0b1230",
+   "cap_b": "#080d24",
+   "wall": "#0e1638",
+   "wall_b": "#0a1128",
+   "grid_color": "#ff2bd6",
+   "grid_emission": 0.5,
+   "grid_size": 0.3,
+   "grid_width": 0.016
+  },
+  {
+   "z": -3.6,
+   "depth": 0.5,
+   "grow": 110,
+   "cap": "#070a1e",
+   "cap_b": "#050818",
+   "wall": "#070a1e",
+   "wall_b": "#050818",
+   "grid_color": "#6f4bff",
+   "grid_emission": 0.35,
+   "grid_size": 0.5,
+   "grid_width": 0.014
+  }
+ ],
+ "trim": {
+  "width": 3.0,
+  "z": [
+   1.0
+  ],
+  "depth": 0.02,
+  "color": "#7ff8ff",
+  "emission": 4.0
+ },
+ "backdrop": {
+  "z": -7.0,
+  "top": "#00000c",
+  "bottom": "#0a0230",
+  "clouds": 0.15,
+  "cloud_color": "#8090ff",
+  "stars": 1.0
+ },
+ "dust": {
+  "density": 0.8,
+  "color": "#3df2ff",
+  "size": 0.03,
+  "emission": 3.0,
+  "additive": true,
+  "speed": 0.2,
+  "z": [
+   -1.5,
+   1.5
+  ]
+ },
+ "ship": {
+  "metallic": 0.8,
+  "roughness": 0.2,
+  "emission": 0.9,
+  "rim": 0.6,
+  "light": 1.0,
+  "light_range": 1.4,
+  "headlight": 1.2,
+  "headlight_color": "#c0f0ff",
+  "headlight_range": 4.0,
+  "headlight_angle": 28,
+  "canopy": "#ffffff",
+  "canopy_emission": 4.0,
+  "trim": "#1a1a2a",
+  "models": {
+   "dart": "res://models/ships/dart.glb",
+   "classic": "res://models/ships/classic.glb",
+   "tank": "res://models/ships/tank.glb"
+  },
+  "model_rotation": [-90, 180, 0],
+  "model_parts": {"White": "hull", "Black": "canopy", "Orange": "canopy"}
+ },
+ "flame": "#7ff8ff",
+ "bullet": "#ffffff",
+ "missile": "#ff3df2",
+ "pad": {
+  "color": "#1a2350",
+  "metallic": 0.7,
+  "roughness": 0.25,
+  "neutral": "#ffe23d",
+  "emission": 4.0,
+  "light": 0.8,
+  "ammo": "#3dff8b",
+  "missiles": "#ff3df2", "parachute": "#ff9b3d", "shield": "#3db8ff",
+  "mines": "#ff6a00", "spread": "#fff03d", "laser": "#ff2bd6", "bomb": "#5aff3d", "mystery": "#9d5cff",
+  "reverse": "#ffb000", "heavy": "#8e95ad", "floaty": "#6ae0ff", "sputter": "#e6c45a"
+ },
+ "zone": {
+  "water": "#1a60ff70", "water_surface": "#bff8ff", "water_emission": 0.8,
+  "lava": "#ff2a6a", "lava_glow": "#ffb0ff", "lava_emission": 3.5, "lava_light": 3.0,
+  "wind": "#bff8ff48"
+ },
+ "turret": { "body": "#20203a", "barrel": "#0a0a1a", "eye": "#ff2a6a" },
+ "gate": { "bar": "#00f0ff", "switch_off": "#ff2a6a", "switch_on": "#40ff90" },
+ "explosion": [
+  "#ffffff",
+  "#7ff8ff",
+  "#ff3df2",
+  "#3010a0"
+ ],
+ "fx": {
+  "flash": 6.0,
+  "flash_color": "#9ff4ff",
+  "sparks": 90,
+  "spark_emission": 5.0,
+  "debris": 40,
+  "debris_small": 4,
+  "debris_shape": "box",
+  "debris_size": 7,
+  "debris_color": "#2de2ff",
+  "debris_emission": 3.0,
+  "debris_metallic": 0.5,
+  "debris_roughness": 0.2,
+  "proj_emission": 6.0,
+  "bullet_light": 0.0,
+  "missile_light": 1.0,
+  "flame_light": 1.0,
+  "flame_emission": 5.0,
+  "trail": "#ff3df280"
+ },
+ "post": {
+  "vignette": 0.35,
+  "grain": 0.02,
+  "chroma": 0.003,
+  "scan": 0.05
+ },
+  "audio": { "lowpass_hz": 20000,
+             "reverb": { "room_size": 0.4, "damping": 0.4, "wet": 0.12, "predelay_msec": 20 } }
+}
