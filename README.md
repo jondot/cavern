@@ -6,9 +6,27 @@ ballistic rounds that inherit your ship's velocity and fall with the map's gravi
 homing missiles that a good pilot can out-fly.
 Gameplay is a strict 2D physics plane; everything you *see* is a lit 3D diorama around it.
 
+![gameplay](docs/gameplay.gif)
+
+[Watch 30 seconds with sound (mp4)](docs/gameplay.mp4)
+
+## Download and play
+
+Get the latest from [Releases](https://github.com/jondot/cavern/releases/latest):
+
+| | download | then |
+|---|---|---|
+| **Windows** | `Cavern-…-windows-setup.exe` | run it; Cavern goes in the Start menu and on the desktop. (Or the `-windows.zip`: unzip, run `Cavern.exe`.) |
+| **Mac** | `Cavern-…-macos.dmg` | open it, drag Cavern to Applications. The first time, right-click Cavern → **Open**. |
+| **Linux** | `Cavern-…-linux.AppImage` | double-click it (or `chmod +x` it first). |
+| **Browser** | `Cavern-…-web.zip` | put it on any web server (no online play in the browser). |
+
+The game isn't signed with a paid certificate yet, so Windows may say *Windows protected your PC*: press
+**More info → Run anyway**. Every download has a short *How to play* note.
+
 ![menu](docs/menu.png)
 
-## Play it (macOS / Linux)
+## Play from source (macOS / Linux)
 
 ```bash
 git pull
@@ -20,17 +38,17 @@ and it re-imports the project automatically whenever a pull changes scripts, sha
 Nothing is installed system-wide.
 
 - **Windows from source:** double-click `run.bat` (it runs `run.ps1`, which does the same as `run.sh`).
-- **Download:** grab a zip from Releases (Windows: `Cavern.exe`; macOS: `Cavern.app`, ad-hoc signed, so
-  right-click → Open the first time; Linux: `Cavern.x86_64`). `./run.sh export [linux|windows|macos|web|all]`
-  builds them into `build/`.
+- **Builds:** `./run.sh export [linux|windows|macos|web|all]` builds into `build/`; `tools/packaging/package.sh <tag>`
+  turns those into the installers (NSIS for Windows, an AppImage for Linux; the .dmg is made on a Mac by
+  `tools/packaging/make_dmg.sh`). The Release workflow does all of it.
 - If Cavern crashes, the menu offers to open the log folder next time.
 
 The menus use plain words and big targets (no dropdowns), in a quiet column over a live view of the cave:
 - **Play**: pick a cave from a grid of picture tiles (each a real picture of the whole level in its own look), choose 1–4
-  split-screen pilots and how many wins it takes, then **Start**
+  split-screen pilots and how many wins it takes, then **Start**. **More levels** adds levels from friends or the community pack
 - **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
-  address; get more caves from a map server.
+  address, or get caves from any level server address.
 - **Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
 - **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
@@ -49,7 +67,7 @@ score limit (or never, with *No limit*), and shows a results table with **Rematc
 | `./run.sh demo` | 4 autopilots — flip styles with F1–F5 / Tab |
 | `./run.sh host` / `./run.sh join <ip>` | online play, UDP 7777 |
 | `./run.sh duo` | host + client windows on one machine (netplay test) |
-| `./run.sh maps` | serve `./maps` on :8000, then *Get more caves* in the online menu |
+| `./run.sh maps` | serve `./maps` on :8000 for testing level downloads |
 | `./run.sh shots [dir]` | render all 5 styles to PNGs (default `docs/`; uses xvfb on headless Linux) |
 | `./run.sh editor` | open in the Godot editor |
 | `./run.sh check` | headless smoke test: local match + loopback netplay + gameplay tests, fails on any script error |
@@ -152,10 +170,22 @@ the left mouse button (right fills), put down pads, crates, race rings (numbered
 cargo pod, water/wind/lava areas, wall turrets and gates with a switch, and choose whether blasts break the
 rock. Press **TEST FLY** to try it; pause and pick *Back to the editor* to keep working. **Check** explains
 in plain words if a pilot could get stuck. **SAVE** puts it in the level list (marked ✎); **SHARE** copies
-it so you can send it to a friend. Gamepad: stick moves, A digs or places, B does the opposite, LB/RB change
+it so you can send it to a friend (see below). Gamepad: stick moves, A digs or places, B does the opposite, LB/RB change
 tool, Start goes to the menus.
 
 ![editor](docs/editor_hazards.png)
+
+## Share levels
+
+- **With a friend:** press **SHARE** in the level maker and paste into any message. Your friend copies it and
+  presses **PASTE** under *Play → More levels*. A level file works too: **OPEN FILE**, or drop it on the game window.
+- **With everyone:** **SHARE → SEND IT IN** opens the [level form](https://github.com/jondot/cavern/issues/new?template=level.yml).
+  Once a maintainer adds the *approved* label, a workflow checks the level with the game's own checks and adds it
+  to [community/](community/). Everyone gets it with **GET MORE**.
+- Levels you fly online are kept too: the host sends the level, and it stays in your list.
+
+A shared level goes through the same size and safety checks as every download, and never overwrites a newer
+copy you already have.
 
 ## Helpers (accessibility)
 
@@ -313,7 +343,13 @@ hits. The host **streams the map JSON to joining clients**, who cache it — a c
 in advance. Each client can bring 1–2 local pilots, the host up to 4. Default port 7777/UDP.
 
 Games on your network show up on the Online page under **Games near you**; press one to join. To play
-across the internet, type the host's address (they may need to forward UDP port 7777).
+across the internet, the host's router must let UDP port 7777 in (port forwarding) and the others type the
+host's public address. A tool like Tailscale or ZeroTier makes two homes look like one network, so
+*Games near you* works without touching the router.
+
+How well it's tested: `./run.sh check` plays real host/client games over loopback on one machine, including
+through a relay that adds ~130 ms of lag and jitter, and finds the game through the LAN broadcast. It hasn't
+been tested between two real computers over Wi-Fi or the internet yet.
 
 ## Maps (data: `maps/*.json`, format `cavern-map/1`)
 

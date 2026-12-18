@@ -3,10 +3,16 @@ extends Node
 
 signal style_changed
 signal display_changed   # window mode / vsync / render_scale changed (View3D re-applies)
+signal maps_changed      # a level was added from a file, the clipboard or the community pack (menu redraws tiles)
 
 const CRATE_KINDS := ["parachute", "shield", "ammo", "missiles", "mines", "spread", "laser", "bomb", "mystery"]
 const MAP_FORMAT := "cavern-map/1"
 const USER_MAPS := "user://maps"
+# the community level pack: levels players sent in (community/ in the game's repository)
+const COMMUNITY_URL := "https://raw.githubusercontent.com/jondot/cavern/main/community/index.json"
+const COMMUNITY_PAGE := "https://github.com/jondot/cavern/tree/main/community"
+const COMMUNITY_SUBMIT := "https://github.com/jondot/cavern/issues/new?template=level.yml"
+const OLD_MAPS_URL := "http://127.0.0.1:8000/index.json"   # the default before the community pack
 const MAX_LOCAL := 4
 const MAX_BOTS := 6                 # computer pilots per match (the menu offers 0-3)
 var _session_only := {}             # --bots / --bot_level: key -> saved value (cmdline must not leak into later runs)
@@ -22,7 +28,7 @@ var settings := {
 	"map_id": "twin-caverns",
 	"address": "127.0.0.1",
 	"port": 7777,
-	"maps_url": "http://127.0.0.1:8000/index.json",
+	"maps_url": COMMUNITY_URL,
 	"name": "pilot",
 	"quality": "high",    # high | low  (low: no volumetric fog / SSAO / DOF / spot shadows)
 	"style_pick": "level",   # "level" = each map's own style, or a style id to force everywhere
@@ -80,6 +86,7 @@ func _ready() -> void:
 	pads = Pads.new()
 	add_child(pads)
 	setup_input()
+	get_window().files_dropped.connect(_on_files_dropped)   # drop a level file on the window to add it
 	_parse_cmdline()
 	L10n.apply()   # language (l10n.gd)
 	apply_display()
@@ -298,10 +305,63 @@ func save_downloaded_map(text: String) -> String:
 	if not validate_map(d):
 		return ""
 	var id := str(d["id"]).validate_filename()
+	for m in maps:   # never overwrite a level file we keep with an older or equal copy (e.g. your own work)
+		if m["id"] == d["id"] and int(m["version"]) >= int(d.get("version", 1)) and str(m["path"]).begins_with(USER_MAPS):
+			return id
 	var f := FileAccess.open("%s/%s.json" % [USER_MAPS, id], FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
 	return id
+
+
+func add_level_text(text: String) -> Dictionary:
+	## a level someone shared (file, clipboard, message): check it, keep it in user://maps and pick it.
+	## Accepts the JSON with chat clutter around it (code fences, a line of text). Returns {ok, name, why}.
+	var a := text.find("{")
+	var b := text.rfind("}")
+	if a < 0 or b <= a:
+		return {"ok": false, "why": tr("That isn't a Cavern level.")}
+	var body := text.substr(a, b - a + 1)
+	if not MapLimits.text_ok(body):
+		return {"ok": false, "why": tr("That level is too big.")}
+	var d = JSON.parse_string(body)
+	if not (d is Dictionary) or d.get("format", "") != MAP_FORMAT:
+		return {"ok": false, "why": tr("That isn't a Cavern level.")}
+	if not validate_map(d):
+		return {"ok": false, "why": tr("That level is broken or made for a newer Cavern.")}
+	for m in maps:
+		if m["id"] == d["id"] and int(m["version"]) >= int(d.get("version", 1)):
+			settings["map_id"] = m["id"]
+			maps_changed.emit()
+			return {"ok": true, "name": str(m["name"]), "already": true}
+	if save_downloaded_map(body) == "":
+		return {"ok": false, "why": tr("That level couldn't be saved.")}
+	refresh_maps()
+	settings["map_id"] = str(d["id"])
+	maps_changed.emit()
+	return {"ok": true, "name": str(d.get("name", d["id"]))}
+
+
+func add_level_file(path: String) -> Dictionary:
+	if not path.get_extension().to_lower() in ["json", "txt", "cavern"]:
+		return {"ok": false, "why": tr("That isn't a Cavern level.")}
+	if not MapLimits.file_ok(path):
+		return {"ok": false, "why": tr("That level is too big.")}
+	return add_level_text(FileAccess.get_file_as_string(path))
+
+
+func level_note(r: Dictionary) -> String:
+	## the toast for add_level_*: what happened, in plain words
+	if not r["ok"]:
+		return str(r["why"])
+	if r.get("already", false):
+		return tr("You already have \"%s\". It's picked.") % tr(r["name"])
+	return tr("Added \"%s\" to your levels!") % tr(r["name"])
+
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	for f in files.slice(0, 16):
+		pads.say(level_note(add_level_file(f)))
 
 
 # ---------------------------------------------------------------- input
@@ -452,6 +512,8 @@ func _load_settings() -> void:
 		return
 	for k in settings:
 		settings[k] = cfg.get_value("settings", k, settings[k])
+	if str(settings["maps_url"]) == OLD_MAPS_URL:
+		settings["maps_url"] = COMMUNITY_URL
 	var forced := style_id_index(str(settings["style_pick"]))
 	if forced >= 0:
 		style_index = forced

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Cavern
+Comment=Fly, fight and race through caves, up to 4 pilots
+Exec=cavern
+Icon=cavern
+Categories=Game;ActionGame;
+Terminal=false

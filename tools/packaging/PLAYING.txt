@@ -1,0 +1,40 @@
+CAVERN - how to play
+====================
+
+Fly a little ship through caves: turn, thrust against gravity, shoot, and land on pads
+to refuel, rearm and repair. Up to 4 pilots on one screen, or online.
+
+Start
+-----
+Windows: run Cavern (Start menu or desktop), or Cavern.exe from the zip.
+Mac:     drag Cavern into Applications. The first time, right-click it and choose Open.
+Linux:   run Cavern-*.AppImage (or Cavern.x86_64 from the zip).
+
+Keys (change them under Options > Change keys)
+----
+        turn            thrust  cannon  missile  power-up
+P1      A / D           W       F       G        S
+P2      Left / Right    Up      /       .        Down
+P3      J / L           I       ;       '        K
+P4      numpad 4 / 6    8       0       .        5
+
+Controllers (Xbox, PlayStation, Switch, USB or Bluetooth) work too: stick turns,
+A thrusts, X shoots, B fires a missile, Y uses a power-up, Start pauses.
+Esc pauses. F12 takes a screenshot.
+
+New to it? Missions > Flight School teaches you to fly.
+
+More levels
+-----------
+Play > More levels:
+  GET MORE    download the community levels
+  PASTE       add a level a friend sent you in a message
+  OPEN FILE   add a level file (or just drop the file on the game window)
+Make your own under Make a level, then press SHARE to send it to friends.
+
+Online
+------
+Play online > Host, and friends on the same network see your game under "Games near you".
+Playing over the internet needs the host's router to let UDP port 7777 in.
+
+More: https://github.com/jondot/cavern

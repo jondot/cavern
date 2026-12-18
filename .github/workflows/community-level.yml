@@ -1,0 +1,74 @@
+# A level sent in with the "Send in a level" form is added to community/ when a maintainer adds the
+# "approved" label: the level is checked by the game itself, committed, and the issue is answered and closed.
+name: Community level
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: community-level
+  cancel-in-progress: false
+
+jobs:
+  add:
+    if: github.event.label.name == 'approved' && contains(github.event.issue.labels.*.name, 'level')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/cache@v4
+        with:
+          path: .tools/4.7.2/Godot_v4.7.2-stable_linux.x86_64
+          key: godot-4.7.2-linux-x86_64
+
+      - name: Add the level
+        id: add
+        env:
+          BODY: ${{ github.event.issue.body }}   # passed as data, never pasted into the script
+        run: |
+          set +e
+          name="$(printf '%s' "$BODY" | python3 -I tools/add_community_level.py)"; code=$?
+          echo "note<<EOF" >> "$GITHUB_OUTPUT"; echo "$name" >> "$GITHUB_OUTPUT"; echo "EOF" >> "$GITHUB_OUTPUT"
+          exit $code
+
+      - name: Game's own checks
+        id: check
+        run: ./run.sh test validate
+
+      - name: Commit
+        env:
+          NUMBER: ${{ github.event.issue.number }}
+          NAME: ${{ steps.add.outputs.note }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community/
+          git commit -m "Community level: $NAME (#$NUMBER)"
+          git push origin HEAD:main
+
+      - name: Thank and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          NAME: ${{ steps.add.outputs.note }}
+        run: |
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Added **$NAME** to the community pack. Players get it with **GET MORE** in the game. Thanks for making it!"
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY"
+
+      - name: Explain what went wrong
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          NOTE: ${{ steps.add.outcome == 'failure' && steps.add.outputs.note || '' }}
+        run: |
+          why="${NOTE:-it didn't pass the game's checks (see the Actions log).}"
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Couldn't add this level yet: $why"

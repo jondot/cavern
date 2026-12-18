@@ -1,4 +1,5 @@
-# Push a tag like v0.9.0 to build every platform and publish a GitHub Release with the zips.
+# Push a tag like v0.9.0 to build every platform and publish a GitHub Release with the installers:
+# Windows setup + zip, macOS .dmg, Linux AppImage + zip, web zip (tools/packaging/).
 # Optional itch.io upload: add the repository secret BUTLER_API_KEY and the repository variable
 # ITCH_GAME (e.g. "jondot/cavern"); without the secret the step is skipped.
 name: Release
@@ -40,26 +41,16 @@ jobs:
       - name: Export all platforms
         run: ./run.sh export all
 
-      - name: Zip builds
+      - name: Installers and zips
         run: |
-          mkdir -p dist
-          for p in linux windows macos web; do
-            (cd "build/$p" && zip -qr "../../dist/Cavern-${TAG}-$p.zip" .)
-          done
-          ls -la dist
+          sudo apt-get install -y -qq nsis >/dev/null
+          tools/packaging/package.sh "$TAG"
 
-      - name: GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A tag with a dash (v0.9.0-test1) makes a pre-release, for trying the pipeline out.
-        run: |
-          pre=""; case "$TAG" in *-*) pre="--prerelease" ;; esac
-          # Made from the GitHub website (Releases -> Draft a new release), the release already exists: add the zips to it.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip --clobber
-          else
-            gh release create "$TAG" dist/*.zip --title "Cavern $TAG" --generate-notes --target "$GITHUB_SHA" $pre
-          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          compression-level: 0
 
       - name: itch.io (optional)
         env:
@@ -69,8 +60,51 @@ jobs:
         run: |
           curl -fL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip -d butler && chmod +x butler/butler
-          v="${GITHUB_REF_NAME#v}"
           for p in linux windows macos web; do
             ch="$p"; [ "$p" = web ] && ch=html5
-            ./butler/butler push "build/$p" "$ITCH_GAME:$ch" --userversion "$v"
+            ./butler/butler push "build/$p" "$ITCH_GAME:$ch" --userversion "${TAG#v}"
           done
+
+  # The Mac disk image needs hdiutil, so it is made on a Mac from the exported Cavern.app.
+  dmg:
+    needs: export
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Disk image
+        run: tools/packaging/make_dmg.sh "dist/Cavern-${TAG}-macos-app.zip" "dmg/Cavern-${TAG}-macos.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dmg/
+          compression-level: 0
+
+  publish:
+    needs: [export, dmg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl/
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A tag with a dash (v0.9.0-test1) makes a pre-release, for trying the pipeline out.
+        run: |
+          mkdir -p out
+          cp dl/dist/* dl/dmg/* out/
+          rm -f out/*-macos-app.zip   # the .dmg replaces it
+          ls -la out
+          pre=""; case "$TAG" in *-*) pre="--prerelease" ;; esac
+          # Made from the GitHub website (Releases -> Draft a new release), the release already exists: add the files to it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "Cavern $TAG" --generate-notes --target "$GITHUB_SHA" $pre
+          fi

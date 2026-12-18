@@ -76,6 +76,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(menu.http.body_size_limit == MapLimits.MAX_BYTES, "map downloads are capped (%d)" % menu.http.body_size_limit)
 
+	_check_sharing(base)
+
 	# release bits
 	_check(Release.version() == str(ProjectSettings.get_setting("application/config/version")) and Release.version() != "",
 		"version string %s" % Release.version())
@@ -95,6 +97,44 @@ func _ready() -> void:
 
 	print("TEST OK" if ok else "TEST FAIL")
 	Sound.quit(0 if ok else 1)
+
+
+func _check_sharing(base: Dictionary) -> void:
+	## community pack levels, and levels people paste or drop into the game
+	var cidx = JSON.parse_string(FileAccess.get_file_as_string("res://community/index.json"))
+	_check(cidx is Dictionary and cidx.get("maps") is Array, "community/index.json is a level list")
+	var bad := []
+	for e in cidx.get("maps", []):
+		var t := FileAccess.get_file_as_string("res://community/" + str(e.get("file", "")).get_file())
+		if not (MapLimits.text_ok(t) and App.validate_map(JSON.parse_string(t))):
+			bad.append(e.get("file", "?"))
+	_check(bad.is_empty(), "every community level passes the limits, bad: %s" % [bad])
+
+	var keep_pick: String = App.settings["map_id"]
+	var d := base.duplicate(true)
+	d["id"] = "share-test-level"
+	d["name"] = "Share Test"
+	d["version"] = 1
+	var pasted := "here's my level!\n```json\n%s\n```\nhave fun" % JSON.stringify(d)
+	var r := App.add_level_text(pasted)
+	_check(r["ok"] and App.settings["map_id"] == "share-test-level", "a pasted level (with chat text around it) is added and picked")
+	_check(App.add_level_text(pasted).get("already", false), "pasting the same level again just picks it")
+	_check(not App.add_level_text("hello there")["ok"], "random text isn't taken as a level")
+	_check(not App.add_level_text("{\"format\":\"cavern-map/1\",\"id\":\"x\"}")["ok"], "a broken level is refused")
+	d["version"] = 2
+	d["name"] = "Share Test 2"
+	_check(App.add_level_text(JSON.stringify(d)).get("name", "") == "Share Test 2", "a newer version replaces the old one")
+	d["version"] = 1
+	d["name"] = "Old"
+	App.add_level_text(JSON.stringify(d))
+	var now := ""
+	for m in App.maps:
+		if m["id"] == "share-test-level":
+			now = str(m["name"])
+	_check(now == "Share Test 2", "an older copy never overwrites the level you have (%s)" % now)
+	DirAccess.remove_absolute(App.USER_MAPS + "/share-test-level.json")
+	App.refresh_maps()
+	App.settings["map_id"] = keep_pick
 
 
 func _reject(base: Dictionary, mutate: Callable, what: String) -> void:

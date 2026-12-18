@@ -6,7 +6,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:385 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
+#: scripts/access.gd:34 scripts/access_menu.gd:14 scripts/access_menu.gd:16 scripts/access_menu.gd:19 scripts/editor.gd:58 scripts/editor.gd:60 scripts/menu.gd:435 scripts/mode_menu.gd:22 scripts/mode_menu.gd:23
 msgid "Normal"
 msgstr ""
 
@@ -109,6 +109,32 @@ msgstr ""
 
 #: scripts/access_menu.gd:47
 msgid "Online games: Stay level, Soft landings, Endless fuel and Game speed take a break, so everyone flies the same way. The others still work."
+msgstr ""
+
+#: scripts/app.gd:323 scripts/app.gd:329 scripts/app.gd:347
+msgid "That isn't a Cavern level."
+msgstr ""
+
+#: scripts/app.gd:326 scripts/app.gd:349
+msgid "That level is too big."
+msgstr ""
+
+#: scripts/app.gd:331
+msgid "That level is broken or made for a newer Cavern."
+msgstr ""
+
+#: scripts/app.gd:338
+msgid "That level couldn't be saved."
+msgstr ""
+
+#: scripts/app.gd:358
+#, c-format
+msgid "You already have \"%s\". It's picked."
+msgstr ""
+
+#: scripts/app.gd:359
+#, c-format
+msgid "Added \"%s\" to your levels!"
 msgstr ""
 
 #: scripts/arsenal.gd:30
@@ -299,7 +325,7 @@ msgstr ""
 msgid "Gently"
 msgstr ""
 
-#: scripts/cave_doc.gd:86 scripts/menu.gd:385
+#: scripts/cave_doc.gd:86 scripts/menu.gd:435
 msgid "Hard"
 msgstr ""
 
@@ -480,11 +506,11 @@ msgstr ""
 msgid "Tip: dig a loop (a tunnel round a rock) so pilots can chase each other"
 msgstr ""
 
-#: scripts/credits.gd:11 scripts/menu.gd:526
+#: scripts/credits.gd:11 scripts/menu.gd:576
 msgid "Music"
 msgstr ""
 
-#: scripts/credits.gd:11 scripts/menu.gd:526
+#: scripts/credits.gd:11 scripts/menu.gd:576
 msgid "Sounds"
 msgstr ""
 
@@ -498,7 +524,7 @@ msgid ""
 "Thanks for flying!"
 msgstr ""
 
-#: scripts/credits.gd:62 scripts/menu.gd:271
+#: scripts/credits.gd:62 scripts/menu.gd:273
 msgid "Ships"
 msgstr ""
 
@@ -626,7 +652,7 @@ msgstr ""
 msgid "About the level"
 msgstr ""
 
-#: scripts/editor.gd:295 scripts/menu.gd:549
+#: scripts/editor.gd:295 scripts/menu.gd:599
 msgid "World look"
 msgstr ""
 
@@ -822,14 +848,20 @@ msgstr ""
 #: scripts/editor.gd:1254
 #, c-format
 msgid ""
-"Your level is saved here:\n"
+"We copied your level. Paste it into a message to a friend: they copy it and press PASTE under More levels (or drop the level file on the game).\n"
+"\n"
+"The file is here:\n"
 "%s\n"
 "\n"
-"We copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server)."
+"Want everyone to fly it? Send it in for the community pack: they get it with GET MORE."
 msgstr ""
 
 #: scripts/editor.gd:1255 scripts/release.gd:88
 msgid "OK"
+msgstr ""
+
+#: scripts/editor.gd:1255
+msgid "SEND IT IN"
 msgstr ""
 
 #: scripts/editor.gd:1260
@@ -1147,311 +1179,343 @@ msgstr ""
 msgid "A cave flyer for one to four pilots"
 msgstr ""
 
-#: scripts/menu.gd:210
+#: scripts/menu.gd:211
 msgid "PLAY"
 msgstr ""
 
-#: scripts/menu.gd:210
+#: scripts/menu.gd:211
 msgid "Up to 4 pilots on one screen"
 msgstr ""
 
-#: scripts/menu.gd:211
+#: scripts/menu.gd:212
 msgid "MISSIONS"
 msgstr ""
 
-#: scripts/menu.gd:211
+#: scripts/menu.gd:212
 msgid "Learn to fly, then win stars, alone or with a friend"
 msgstr ""
 
-#: scripts/menu.gd:214
+#: scripts/menu.gd:215
 msgid "PLAY ONLINE"
 msgstr ""
 
-#: scripts/menu.gd:214
+#: scripts/menu.gd:215
 msgid "Fly with friends on other computers"
 msgstr ""
 
-#: scripts/menu.gd:215
+#: scripts/menu.gd:216
 msgid "Download Cavern to fly online (not in the browser)"
 msgstr ""
 
-#: scripts/menu.gd:218
+#: scripts/menu.gd:219
 msgid "MAKE A LEVEL"
 msgstr ""
 
-#: scripts/menu.gd:218
+#: scripts/menu.gd:219
 msgid "Dig your own cave"
 msgstr ""
 
-#: scripts/menu.gd:219
+#: scripts/menu.gd:220
 msgid "OPTIONS"
 msgstr ""
 
-#: scripts/menu.gd:219
+#: scripts/menu.gd:220
 msgid "Sound, screen and keys"
 msgstr ""
 
-#: scripts/menu.gd:220
+#: scripts/menu.gd:221
 msgid "RECORDS"
 msgstr ""
 
-#: scripts/menu.gd:220
+#: scripts/menu.gd:221
 msgid "Best laps and races, pilot totals"
 msgstr ""
 
-#: scripts/menu.gd:222
+#: scripts/menu.gd:223
 msgid "QUIT"
 msgstr ""
 
-#: scripts/menu.gd:225
+#: scripts/menu.gd:226
 msgid "CREDITS"
 msgstr ""
 
-#: scripts/menu.gd:228
+#: scripts/menu.gd:229
 msgid "Who made Cavern, and the music, sounds and engine"
 msgstr ""
 
-#: scripts/menu.gd:230 scripts/menu.gd:751
+#: scripts/menu.gd:231 scripts/menu.gd:801
 #, c-format
 msgid "version %s"
 msgstr ""
 
-#: scripts/menu.gd:240
+#: scripts/menu.gd:241
 msgid "Pick a cave"
 msgstr ""
 
-#: scripts/menu.gd:240
+#: scripts/menu.gd:241
 msgid "Host a game: pick a cave"
 msgstr ""
 
-#: scripts/menu.gd:269 scripts/mission_menu.gd:15
+#: scripts/menu.gd:260
+msgid "More levels"
+msgstr ""
+
+#: scripts/menu.gd:271 scripts/mission_menu.gd:15
 msgid "Pilots"
 msgstr ""
 
-#: scripts/menu.gd:269
+#: scripts/menu.gd:271
 msgid "Pilots here"
 msgstr ""
 
-#: scripts/menu.gd:270
+#: scripts/menu.gd:272
 msgid "Controllers"
 msgstr ""
 
-#: scripts/menu.gd:272
+#: scripts/menu.gd:274
 msgid "Robot pilots"
 msgstr ""
 
-#: scripts/menu.gd:275 scripts/mode_menu.gd:19 scripts/mode_menu.gd:139
+#: scripts/menu.gd:277 scripts/mode_menu.gd:19 scripts/mode_menu.gd:139
 msgid "Wins needed"
 msgstr ""
 
-#: scripts/menu.gd:283 scripts/mission_menu.gd:35
+#: scripts/menu.gd:285 scripts/mission_menu.gd:35
 msgid "START"
 msgstr ""
 
-#: scripts/menu.gd:283
+#: scripts/menu.gd:285
 msgid "START HOSTING"
 msgstr ""
 
+#: scripts/menu.gd:297
+msgid "OPEN FILE"
+msgstr ""
+
+#: scripts/menu.gd:298
+msgid "PASTE"
+msgstr ""
+
+#: scripts/menu.gd:299
+msgid "GET MORE"
+msgstr ""
+
 #: scripts/menu.gd:314
+msgid "Cavern levels"
+msgstr ""
+
+#: scripts/menu.gd:315
+msgid "Open a level"
+msgstr ""
+
+#: scripts/menu.gd:330
+msgid "Nothing to paste. Copy a level from a message first."
+msgstr ""
+
+#: scripts/menu.gd:364
 msgid "Press this, then press A on the controller this pilot will use (Enter = keys only)"
 msgstr ""
 
-#: scripts/menu.gd:331
+#: scripts/menu.gd:381
 msgid "Press A"
 msgstr ""
 
-#: scripts/menu.gd:385
+#: scripts/menu.gd:435
 msgid "Easy"
 msgstr ""
 
-#: scripts/menu.gd:437
+#: scripts/menu.gd:487
 msgid "Play online"
 msgstr ""
 
-#: scripts/menu.gd:441
+#: scripts/menu.gd:491
 msgid "Your name"
 msgstr ""
 
-#: scripts/menu.gd:442
+#: scripts/menu.gd:492
 msgid "HOST A GAME"
 msgstr ""
 
-#: scripts/menu.gd:442
+#: scripts/menu.gd:492
 msgid "Pick a cave, then friends join you"
 msgstr ""
 
-#: scripts/menu.gd:444
+#: scripts/menu.gd:494
 msgid "Games near you"
 msgstr ""
 
-#: scripts/menu.gd:449
+#: scripts/menu.gd:499
 msgid "Or join a friend: type their address"
 msgstr ""
 
-#: scripts/menu.gd:460
+#: scripts/menu.gd:510
 msgid "JOIN"
 msgstr ""
 
-#: scripts/menu.gd:466
+#: scripts/menu.gd:516
 msgid "Get more caves from the internet"
 msgstr ""
 
-#: scripts/menu.gd:472
+#: scripts/menu.gd:522
 msgid "GET"
 msgstr ""
 
-#: scripts/menu.gd:504
+#: scripts/menu.gd:554
 msgid "Looking for games on your network…"
 msgstr ""
 
-#: scripts/menu.gd:507
+#: scripts/menu.gd:557
 #, c-format
 msgid "%s · %d pilot"
 msgid_plural "%s · %d pilots"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/menu.gd:508
+#: scripts/menu.gd:558
 #, c-format
 msgid "FLY WITH %s"
 msgstr ""
 
-#: scripts/menu.gd:525
+#: scripts/menu.gd:575
 msgid "Options"
 msgstr ""
 
-#: scripts/menu.gd:526
+#: scripts/menu.gd:576
 msgid "Volume"
 msgstr ""
 
-#: scripts/menu.gd:529
+#: scripts/menu.gd:579
 msgid "Full screen"
 msgstr ""
 
-#: scripts/menu.gd:529 scripts/menu.gd:531 scripts/menu.gd:533 scripts/menu.gd:535 scripts/menu.gd:543 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28 scripts/pads.gd:58
+#: scripts/menu.gd:579 scripts/menu.gd:581 scripts/menu.gd:583 scripts/menu.gd:585 scripts/menu.gd:593 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28 scripts/pads.gd:58
 msgid "Off"
 msgstr ""
 
-#: scripts/menu.gd:529 scripts/menu.gd:531 scripts/menu.gd:533 scripts/menu.gd:535 scripts/menu.gd:543 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
+#: scripts/menu.gd:579 scripts/menu.gd:581 scripts/menu.gd:583 scripts/menu.gd:585 scripts/menu.gd:593 scripts/mode_menu.gd:24 scripts/mode_menu.gd:25 scripts/mode_menu.gd:26 scripts/mode_menu.gd:28
 msgid "On"
 msgstr ""
 
-#: scripts/menu.gd:531
+#: scripts/menu.gd:581
 msgid "Screen shake"
 msgstr ""
 
-#: scripts/menu.gd:533
+#: scripts/menu.gd:583
 msgid "Rumble"
 msgstr ""
 
-#: scripts/menu.gd:535
+#: scripts/menu.gd:585
 msgid "Breakable walls"
 msgstr ""
 
-#: scripts/menu.gd:537
+#: scripts/menu.gd:587
 msgid "Fancy"
 msgstr ""
 
-#: scripts/menu.gd:537
+#: scripts/menu.gd:587
 msgid "Fast"
 msgstr ""
 
-#: scripts/menu.gd:539
+#: scripts/menu.gd:589
 msgid "Fast is for older computers"
 msgstr ""
 
-#: scripts/menu.gd:540
+#: scripts/menu.gd:590
 msgid "Graphics"
 msgstr ""
 
-#: scripts/menu.gd:541
+#: scripts/menu.gd:591
 msgid "Resolution"
 msgstr ""
 
-#: scripts/menu.gd:541
+#: scripts/menu.gd:591
 msgid "Full"
 msgstr ""
 
-#: scripts/menu.gd:543
+#: scripts/menu.gd:593
 msgid "No tearing"
 msgstr ""
 
-#: scripts/menu.gd:545
+#: scripts/menu.gd:595
 msgid "Cave's own"
 msgstr ""
 
-#: scripts/menu.gd:552
+#: scripts/menu.gd:602
 msgid "Language"
 msgstr ""
 
-#: scripts/menu.gd:557
+#: scripts/menu.gd:607
 msgid "CHANGE KEYS"
 msgstr ""
 
-#: scripts/menu.gd:561
+#: scripts/menu.gd:611
 msgid "HELPERS"
 msgstr ""
 
-#: scripts/menu.gd:564
+#: scripts/menu.gd:614
 msgid "Bigger words, easy colours, slower game, flying helpers"
 msgstr ""
 
-#: scripts/menu.gd:575
+#: scripts/menu.gd:625
 msgid "Change keys"
 msgstr ""
 
-#: scripts/menu.gd:576
+#: scripts/menu.gd:626
 msgid "Click a box, then press the new key. (Esc to cancel)"
 msgstr ""
 
-#: scripts/menu.gd:600
+#: scripts/menu.gd:650
 msgid "Gamepads work too (Xbox, PlayStation, Switch...): Stick turns · A thrust · X shoot · B missile · Y power-up · Start pauses. Pick whose is whose under Controllers before a match."
 msgstr ""
 
-#: scripts/menu.gd:602
+#: scripts/menu.gd:652
 msgid "How to fly"
 msgstr ""
 
-#: scripts/menu.gd:603
+#: scripts/menu.gd:653
 msgid ""
 "Turn left and right, and hold thrust to climb against gravity.\n"
 "Land gently on a pad to refuel and repair. Some pads restock bullets or homing missiles.\n"
 "Fly into a crate to collect it: a parachute slows your fall, a shield protects you for 5 seconds. Use it when you like."
 msgstr ""
 
-#: scripts/menu.gd:607
+#: scripts/menu.gd:657
 msgid "START OVER"
 msgstr ""
 
-#: scripts/menu.gd:622
+#: scripts/menu.gd:672
 msgid "press…"
 msgstr ""
 
-#: scripts/menu.gd:713
+#: scripts/menu.gd:763
 #, c-format
 msgid "World look: %s   ·   F1–F5 to try another"
 msgstr ""
 
-#: scripts/menu.gd:825
+#: scripts/menu.gd:883
 #, c-format
 msgid "Looking for caves at %s ..."
 msgstr ""
 
-#: scripts/menu.gd:828
+#: scripts/menu.gd:886
 #, c-format
 msgid "Couldn't connect (%s)"
 msgstr ""
 
-#: scripts/menu.gd:832
+#: scripts/menu.gd:890
 #, c-format
 msgid "Couldn't get the cave list (result %d, HTTP %d)"
 msgstr ""
 
-#: scripts/menu.gd:836
+#: scripts/menu.gd:894
 msgid "That address doesn't have any caves"
 msgstr ""
 
-#: scripts/menu.gd:854
+#: scripts/menu.gd:897
+msgid "No levels there yet. Make one and send it in!"
+msgstr ""
+
+#: scripts/menu.gd:920
 #, c-format
 msgid "Got %d new cave! Find it under PLAY."
 msgid_plural "Got %d new caves! Find them under PLAY."

@@ -1251,8 +1251,8 @@ func share() -> void:
 	if (saved_path == "" or dirty) and not save_level(false):
 		return
 	DisplayServer.clipboard_set(doc.to_json())
-	_dialog(tr("Share your level"), tr("Your level is saved here:\n%s\n\nWe copied it too, so you can paste it into a message for a friend. They put it in their own maps folder (or on a level server).") % ProjectSettings.globalize_path(saved_path),
-		[["OK", func(): pass]])  # i18n
+	_dialog(tr("Share your level"), tr("We copied your level. Paste it into a message to a friend: they copy it and press PASTE under More levels (or drop the level file on the game).\n\nThe file is here:\n%s\n\nWant everyone to fly it? Send it in for the community pack: they get it with GET MORE.") % ProjectSettings.globalize_path(saved_path),
+		[["OK", func(): pass], ["SEND IT IN", func(): OS.shell_open(App.COMMUNITY_SUBMIT)]])  # i18n
 
 
 func _can_export() -> bool:

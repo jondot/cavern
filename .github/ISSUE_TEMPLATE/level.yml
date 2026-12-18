@@ -1,0 +1,29 @@
+name: Send in a level
+description: Add your level to the community pack (everyone gets it with GET MORE in the game).
+title: "Level: "
+labels: ["level"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for making a level! In the level maker press **SHARE**: your level is copied.
+        Paste it in the box below. Once it's played and approved, it's added to the pack.
+  - type: input
+    id: name
+    attributes:
+      label: Level name
+    validations:
+      required: true
+  - type: textarea
+    id: level
+    attributes:
+      label: Level
+      description: Paste here (Ctrl+V / Cmd+V). It's a long block of text starting with {
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know?
+      description: Best game mode, how many pilots, tips.

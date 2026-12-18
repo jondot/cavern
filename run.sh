@@ -12,7 +12,7 @@
 #   ./run.sh shots [dir]          render all 5 styles to PNGs (default docs/)
 #   ./run.sh thumbs               render the level-picker pictures (maps/thumbs/); rerun after changing a map
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
-#   ./run.sh test                 headless gameplay tests (every tests/*_test.gd)
+#   ./run.sh test [name]          headless gameplay tests (every tests/*_test.gd, or just tests/<name>_test.gd)
 #   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
 #   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; environment)
 #
@@ -163,7 +163,7 @@ case "$cmd" in
     "$0" test || exit 1
     echo "OK" ;;
   test)
-    for f in tests/*_test.gd; do t="$(basename "$f" .gd)"
+    for f in tests/${1:-*}_test.gd; do t="$(basename "$f" .gd)"
       echo "-- $t"
       n=2; m=low-g-arena; [ "$t" = bot_test ] && n=1   # bot_test: 1 human + bots it adds itself
       [ "$t" = bot_modes_test ] && { n=1; m=lava-lake; }   # needs lava to avoid
@@ -173,6 +173,7 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" $LOGS/cavern-$t.log && { grep -A3 "SCRIPT ERROR" $LOGS/cavern-$t.log; exit 1; }
       grep -q "TEST OK" $LOGS/cavern-$t.log || exit 1
     done
+    [ -n "${1:-}" ] && exit 0   # ./run.sh test validate: just that one
     echo "-- environment_test (loopback: gates mirrored to a client, late-join sync)"
     EPORT=$(( ${CAVERN_PORT:-7777} + 1 ))
     "$G" --headless --path . -- --host --port=$EPORT --players=1 --map=turret-fortress \
@@ -240,7 +241,7 @@ case "$cmd" in
       if [ ! -s "build/$plat/$file" ] || grep -q "SCRIPT ERROR" "$LOGS/export-$plat.log"; then
         echo "export $plat failed:"; grep -E "ERROR|error" "$LOGS/export-$plat.log" | head -20; exit 1
       fi
-      cp README.md "build/$plat/" 2>/dev/null || true
+      [ "$plat" = web ] || cp tools/packaging/PLAYING.txt "build/$plat/How to play.txt"
     done
     ls -la build/* ;;
   *) sed -n '2,18p' "$0"; exit 1 ;;

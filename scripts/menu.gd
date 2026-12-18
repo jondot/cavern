@@ -135,6 +135,7 @@ func _ready() -> void:
 	http.body_size_limit = MapLimits.MAX_BYTES   # [release] untrusted servers: cap downloads
 	add_child(http)
 	_fill_maps()
+	App.maps_changed.connect(_fill_maps)
 	App.style_changed.connect(_restyle)
 	_restyle()
 	show_page("title")
@@ -256,6 +257,7 @@ func _page_play(stack: Node, mode: String) -> void:
 	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	map_descs.append(d)
 	p.add_child(d)
+	p.add_child(Ui.row("More levels", _levels_row(), 150))
 	var n := App.MAX_LOCAL if mode == "local" else 2
 	var names := []
 	for i in n:
@@ -284,6 +286,54 @@ func _page_play(stack: Node, mode: String) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(go)
 	p.add_child(h)
+
+
+func _levels_row() -> HBoxContainer:
+	## levels from friends and the community: a level file, one pasted from a message, or the community pack
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var row := []
+	if not OS.has_feature("web"):   # browsers can't open files from disk this way
+		row.append(["OPEN FILE", _open_level_file])  # i18n
+	row.append(["PASTE", _paste_level])  # i18n
+	row.append(["GET MORE", _get_community])  # i18n
+	for r in row:
+		var b := Ui.button(r[0], r[1])
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.add_child(b)
+	return h
+
+
+func _open_level_file() -> void:
+	var fd := FileDialog.new()
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.use_native_dialog = true
+	fd.filters = PackedStringArray(["*.json ; " + tr("Cavern levels")])
+	fd.title = tr("Open a level")
+	fd.files_selected.connect(_files_picked.bind(fd))
+	fd.canceled.connect(fd.queue_free)
+	add_child(fd)
+	fd.popup_centered_ratio(0.7)
+
+
+func _files_picked(files: PackedStringArray, fd: FileDialog) -> void:
+	App._on_files_dropped(files)
+	fd.queue_free()
+
+
+func _paste_level() -> void:
+	var text := DisplayServer.clipboard_get()
+	if text.strip_edges() == "":
+		App.pads.say(tr("Nothing to paste. Copy a level from a message first."))
+		return
+	App.pads.say(App.level_note(App.add_level_text(text)))
+
+
+func _get_community() -> void:
+	await _download_maps(App.COMMUNITY_URL)
 
 
 func _hull_row(n: int) -> HBoxContainer:
@@ -820,23 +870,36 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ map download
 
-func _download_maps() -> void:
-	var url: String = App.settings["maps_url"]
-	status.text = tr("Looking for caves at %s ...") % url
+func _note(text: String) -> void:
+	## download progress: on the online page's status line and as a toast (the level page has no status line)
+	status.text = text
+	App.pads.say(text)
+
+
+func _download_maps(from := "") -> void:
+	var url: String = from if from != "" else str(App.settings["maps_url"])
+	if http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return                          # already fetching
+	_note(tr("Looking for caves at %s ...") % url)
 	var err := http.request(url)
 	if err != OK:
-		status.text = tr("Couldn't connect (%s)") % error_string(err)
+		_note(tr("Couldn't connect (%s)") % error_string(err))
 		return
 	var res: Array = await http.request_completed
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
-		status.text = tr("Couldn't get the cave list (result %d, HTTP %d)") % [res[0], res[1]]
+		_note(tr("Couldn't get the cave list (result %d, HTTP %d)") % [res[0], res[1]])
 		return
 	var idx = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
 	if not (idx is Dictionary) or not (idx.get("maps") is Array):
-		status.text = "That address doesn't have any caves"
+		_note(tr("That address doesn't have any caves"))
+		return
+	if idx["maps"].is_empty():
+		_note(tr("No levels there yet. Make one and send it in!"))
 		return
 	var base := url.get_base_dir()
-	var got := 0
+	var had := {}                       # id -> version, so only new levels (or newer versions) count
+	for m in App.maps:
+		had[m["id"]] = int(m["version"])
 	for m in idx["maps"].slice(0, MapLimits.MAX_INDEX_MAPS):   # [release] bounded, malformed entries skipped
 		if not (m is Dictionary) or not (m.get("file") is String):
 			continue
@@ -847,8 +910,11 @@ func _download_maps() -> void:
 			continue
 		var r: Array = await http.request_completed
 		if r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200:
-			if App.save_downloaded_map((r[3] as PackedByteArray).get_string_from_utf8()) != "":
-				got += 1
+			App.save_downloaded_map((r[3] as PackedByteArray).get_string_from_utf8())
 	App.refresh_maps()
+	var got := 0
+	for m in App.maps:
+		if int(m["version"]) > int(had.get(m["id"], 0)):
+			got += 1
 	_fill_maps()
-	status.text = tr_n("Got %d new cave! Find it under PLAY.", "Got %d new caves! Find them under PLAY.", got) % got
+	_note(tr_n("Got %d new cave! Find it under PLAY.", "Got %d new caves! Find them under PLAY.", got) % got)
