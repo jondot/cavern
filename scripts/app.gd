@@ -537,6 +537,7 @@ func _parse_cmdline() -> void:
 			"players": settings["local_players"] = clampi(int(kv[1]), 1, MAX_LOCAL)
 			"quality": settings["quality"] = kv[1]
 			"port": settings["port"] = clampi(int(kv[1]), 1024, 65535)
+			"score_limit": settings["score_limit"] = maxi(0, int(kv[1]))   # 0: free play, no winner
 			"hulls": settings["hulls"] = Array(kv[1].split(","))   # --hulls=dart,tank (validated by hull_for)
 			"bots", "bot_level":            # session only (not saved), unlike the flags above
 				_session_only[kv[0]] = _session_only.get(kv[0], settings[kv[0]])
