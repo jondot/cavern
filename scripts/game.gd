@@ -207,9 +207,13 @@ func _poll_tunnel() -> void:
 
 
 func _copy_invite() -> void:
-	DisplayServer.clipboard_set(tunnel.invite())
-	print("invite: ", tunnel.invite())   # the log has it too
-	_set_message(tr("INVITE COPIED — paste it to your friends"), 6.0)
+	## the invite is three words: say them, or paste them (they're on the clipboard too)
+	var words: String = tunnel.invite()
+	DisplayServer.clipboard_set(words)
+	print("invite: ", words)   # the log has it too
+	_set_message(tr("INVITE: %s — friends type these words to join") % words.to_upper(), 20.0)
+	if _invite_btn:
+		_invite_btn.text = tr("INVITE: %s (copy)") % words.to_upper()
 
 
 # ------------------------------------------------------------------ views

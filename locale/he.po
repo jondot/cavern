@@ -928,77 +928,77 @@ msgstr "המארח יצא"
 msgid "CONNECTING to %s:%s"
 msgstr "מתחברים אל %s:%s"
 
-#: scripts/game.gd:404
+#: scripts/game.gd:408
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC לתפריט"
 
-#: scripts/game.gd:421
+#: scripts/game.gd:425
 msgid "Map failed validation"
 msgstr "המפה לא עברה בדיקה"
 
-#: scripts/game.gd:827
+#: scripts/game.gd:831
 #, c-format
 msgid "%s joined"
 msgstr "%s הצטרף"
 
-#: scripts/game.gd:842
+#: scripts/game.gd:846
 msgid "CONNECTED — receiving map"
 msgstr "מחוברים — המפה בדרך"
 
-#: scripts/game.gd:849
+#: scripts/game.gd:853
 msgid "The host's map is too big"
 msgstr "המפה של המארח גדולה מדי"
 
-#: scripts/game.gd:988
+#: scripts/game.gd:992
 msgid "GO!"
 msgstr "יוצאים!"
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "PAUSED"
 msgstr "הפסקה"
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "MENU — the match keeps running"
 msgstr "תפריט — המשחק ממשיך"
 
-#: scripts/game.gd:1028
+#: scripts/game.gd:1032
 msgid "RESUME"
 msgstr "להמשיך"
 
-#: scripts/game.gd:1029
+#: scripts/game.gd:1033
 msgid "RESTART MATCH"
 msgstr "להתחיל מחדש"
 
-#: scripts/game.gd:1037 scripts/game.gd:1059
+#: scripts/game.gd:1041 scripts/game.gd:1063
 msgid "BACK TO THE EDITOR"
 msgstr "חזרה לעורך"
 
-#: scripts/game.gd:1038
+#: scripts/game.gd:1042
 msgid "QUIT TO MENU"
 msgstr "יציאה לתפריט"
 
-#: scripts/game.gd:1039
+#: scripts/game.gd:1043
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: להמשיך · F1-F5 או Tab: מראה אחר"
 
-#: scripts/game.gd:1057
+#: scripts/game.gd:1061
 msgid "REMATCH"
 msgstr "עוד סיבוב"
 
-#: scripts/game.gd:1059
+#: scripts/game.gd:1063
 msgid "BACK TO MENU"
 msgstr "חזרה לתפריט"
 
-#: scripts/game.gd:1100
+#: scripts/game.gd:1104
 msgid "MATCH OVER"
 msgstr "המשחק נגמר"
 
-#: scripts/game.gd:1110 scripts/mode_menu.gd:204
+#: scripts/game.gd:1114 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "טייס"
 
-#: scripts/game.gd:1135
+#: scripts/game.gd:1139
 msgid "Waiting for the host to start a rematch…"
 msgstr "מחכים שהמארח יתחיל עוד סיבוב…"
 
@@ -2588,18 +2588,24 @@ msgstr "מחפש את המשחק של החבר שלך…"
 msgid "Internet invites are off: %s"
 msgstr "הזמנות דרך האינטרנט כבויות: %s"
 
-#: scripts/game.gd:212
-msgid "INVITE COPIED — paste it to your friends"
-msgstr "ההזמנה הועתקה — הדביקו אותה לחברים"
-
-#: scripts/game.gd:1031
+#: scripts/game.gd:1035
 msgid "COPY INVITE"
 msgstr "העתקת הזמנה"
 
+#: scripts/game.gd:214
+#, c-format
+msgid "INVITE: %s — friends type these words to join"
+msgstr "הזמנה: %s — החברים מקלידים את המילים האלה כדי להצטרף"
+
+#: scripts/game.gd:216
+#, c-format
+msgid "INVITE: %s (copy)"
+msgstr "הזמנה: %s (העתקה)"
+
 #: scripts/menu.gd:499
-msgid "Or join a friend: paste their invite, or type an address"
-msgstr "או הצטרפו לחבר: הדביקו את ההזמנה שלו, או הקלידו כתובת"
+msgid "Or join a friend: type their invite words, or an address"
+msgstr "או הצטרפו לחבר: הקלידו את מילות ההזמנה שלו, או כתובת"
 
 #: scripts/menu.gd:503
-msgid "invite, or e.g. 192.168.1.20"
-msgstr "הזמנה, או למשל 192.168.1.20"
+msgid "e.g. grape-otter-lunch, or 192.168.1.20"
+msgstr "למשל grape-otter-lunch, או 192.168.1.20"

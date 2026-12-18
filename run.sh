@@ -102,9 +102,9 @@ case "$cmd" in
     (cd native && cargo build --release)
     mkdir -p addons/cavern_net/bin
     case "$(uname -s)" in
-      Darwin) cp native/target/release/libcavern_net.dylib addons/cavern_net/bin/ ;;
+      Darwin) rm -f addons/cavern_net/bin/libcavern_net.dylib; cp native/target/release/libcavern_net.dylib addons/cavern_net/bin/ ;;
       MINGW*|MSYS*|CYGWIN*) cp native/target/release/cavern_net.dll addons/cavern_net/bin/ ;;
-      *) cp native/target/release/libcavern_net.so addons/cavern_net/bin/ ;;
+      *) rm -f addons/cavern_net/bin/libcavern_net.so; cp native/target/release/libcavern_net.so addons/cavern_net/bin/ ;;
     esac
     echo "Built addons/cavern_net/bin/" ;;
   thumbs)
@@ -166,7 +166,7 @@ case "$cmd" in
       IPORT=$(( PORT + 3 ))
       "$G" --headless --path . -- --host --port=$IPORT --demo --players=1 --quit_after=30 --trace >$LOGS/cavern-inv-host.log 2>&1 &
       INV=""
-      for _ in $(seq 1 30); do sleep 1; INV=$(grep -o "cavern:[0-9a-f]*" $LOGS/cavern-inv-host.log | head -1 || true); [ -n "$INV" ] && break; done
+      for _ in $(seq 1 30); do sleep 1; INV=$(grep -o "invite: [a-z-]*" $LOGS/cavern-inv-host.log | head -1 | cut -c9- || true); [ -n "$INV" ] && break; done
       if [ -n "$INV" ]; then
         "$G" --headless --path . -- --join="$INV" --demo --players=1 --quit_after=15 --trace >$LOGS/cavern-inv-client.log 2>&1 || true
       fi

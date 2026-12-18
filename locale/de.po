@@ -928,77 +928,77 @@ msgstr "Der Gastgeber ist weg"
 msgid "CONNECTING to %s:%s"
 msgstr "VERBINDE mit %s:%s"
 
-#: scripts/game.gd:404
+#: scripts/game.gd:408
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC fürs Menü"
 
-#: scripts/game.gd:421
+#: scripts/game.gd:425
 msgid "Map failed validation"
 msgstr "Die Karte hat die Prüfung nicht bestanden"
 
-#: scripts/game.gd:827
+#: scripts/game.gd:831
 #, c-format
 msgid "%s joined"
 msgstr "%s ist dabei"
 
-#: scripts/game.gd:842
+#: scripts/game.gd:846
 msgid "CONNECTED — receiving map"
 msgstr "VERBUNDEN — Karte kommt"
 
-#: scripts/game.gd:849
+#: scripts/game.gd:853
 msgid "The host's map is too big"
 msgstr "Die Karte des Gastgebers ist zu groß"
 
-#: scripts/game.gd:988
+#: scripts/game.gd:992
 msgid "GO!"
 msgstr "LOS!"
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "PAUSED"
 msgstr "PAUSE"
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "MENU — the match keeps running"
 msgstr "MENÜ — das Spiel läuft weiter"
 
-#: scripts/game.gd:1028
+#: scripts/game.gd:1032
 msgid "RESUME"
 msgstr "WEITER"
 
-#: scripts/game.gd:1029
+#: scripts/game.gd:1033
 msgid "RESTART MATCH"
 msgstr "NEU STARTEN"
 
-#: scripts/game.gd:1037 scripts/game.gd:1059
+#: scripts/game.gd:1041 scripts/game.gd:1063
 msgid "BACK TO THE EDITOR"
 msgstr "ZURÜCK ZUM EDITOR"
 
-#: scripts/game.gd:1038
+#: scripts/game.gd:1042
 msgid "QUIT TO MENU"
 msgstr "ZUM MENÜ"
 
-#: scripts/game.gd:1039
+#: scripts/game.gd:1043
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: weiter · F1-F5 oder Tab: anderer Stil"
 
-#: scripts/game.gd:1057
+#: scripts/game.gd:1061
 msgid "REMATCH"
 msgstr "REVANCHE"
 
-#: scripts/game.gd:1059
+#: scripts/game.gd:1063
 msgid "BACK TO MENU"
 msgstr "ZURÜCK ZUM MENÜ"
 
-#: scripts/game.gd:1100
+#: scripts/game.gd:1104
 msgid "MATCH OVER"
 msgstr "SPIEL VORBEI"
 
-#: scripts/game.gd:1110 scripts/mode_menu.gd:204
+#: scripts/game.gd:1114 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "PILOT"
 
-#: scripts/game.gd:1135
+#: scripts/game.gd:1139
 msgid "Waiting for the host to start a rematch…"
 msgstr "Warte, bis der Gastgeber eine Revanche startet…"
 
@@ -2588,18 +2588,24 @@ msgstr "SUCHE DAS SPIEL DEINES FREUNDES…"
 msgid "Internet invites are off: %s"
 msgstr "Einladungen übers Internet sind aus: %s"
 
-#: scripts/game.gd:212
-msgid "INVITE COPIED — paste it to your friends"
-msgstr "EINLADUNG KOPIERT — schick sie deinen Freunden"
-
-#: scripts/game.gd:1031
+#: scripts/game.gd:1035
 msgid "COPY INVITE"
 msgstr "EINLADUNG KOPIEREN"
 
+#: scripts/game.gd:214
+#, c-format
+msgid "INVITE: %s — friends type these words to join"
+msgstr "EINLADUNG: %s — Freunde tippen diese Wörter ein, um beizutreten"
+
+#: scripts/game.gd:216
+#, c-format
+msgid "INVITE: %s (copy)"
+msgstr "EINLADUNG: %s (kopieren)"
+
 #: scripts/menu.gd:499
-msgid "Or join a friend: paste their invite, or type an address"
-msgstr "Oder tritt einem Freund bei: Einladung einfügen oder Adresse eingeben"
+msgid "Or join a friend: type their invite words, or an address"
+msgstr "Oder tritt einem Freund bei: seine Einladungswörter oder eine Adresse eingeben"
 
 #: scripts/menu.gd:503
-msgid "invite, or e.g. 192.168.1.20"
-msgstr "Einladung, oder z. B. 192.168.1.20"
+msgid "e.g. grape-otter-lunch, or 192.168.1.20"
+msgstr "z. B. grape-otter-lunch, oder 192.168.1.20"

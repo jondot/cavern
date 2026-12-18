@@ -48,7 +48,7 @@ The menus use plain words and big targets (no dropdowns), in a quiet column over
   split-screen pilots and how many wins it takes, then **Start**. **More levels** adds levels from friends or the community pack
 - **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
-  pasting their invite (or typing an address), or get caves from any level server address.
+  typing their invite words (or an address), or get caves from any level server address.
 - **Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
 - **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
@@ -344,11 +344,12 @@ in advance. Each client can bring 1–2 local pilots, the host up to 4. Default 
 
 Games on your network show up on the Online page under **Games near you**; press one to join.
 
-**Across the internet, by invite.** When you host, the game copies an invite (`cavern:` and a long key)
-to your clipboard; send it to friends in any chat app, and they paste it into the join box. No router
+**Across the internet, by invite.** When you host, the game shows three invite words (like
+`grape-otter-lunch`, also copied to your clipboard); friends type them into the join box. No router
 settings: the add-on in `native/` (Rust, [iroh](https://iroh.computer)) connects the two computers
 directly when it can, and through a public relay when it can't, carrying the same game traffic.
-**Copy invite** in the in-game menu copies it again. Building from source needs Rust for this:
+The in-game menu shows them again. The words come from the [EFF short word list](https://www.eff.org/dice)
+(CC BY 3.0 US), and both sides turn them into the same key, so no server of ours is involved. Building from source needs Rust for this:
 `./run.sh native`. Without it the game still runs, and online play is by address (port forwarding of
 UDP 7777, or Tailscale / ZeroTier so *Games near you* works).
 

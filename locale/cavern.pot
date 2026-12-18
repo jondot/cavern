@@ -993,85 +993,91 @@ msgstr ""
 msgid "Internet invites are off: %s"
 msgstr ""
 
-#: scripts/game.gd:212
-msgid "INVITE COPIED — paste it to your friends"
+#: scripts/game.gd:214
+#, c-format
+msgid "INVITE: %s — friends type these words to join"
 msgstr ""
 
-#: scripts/game.gd:404
+#: scripts/game.gd:216
+#, c-format
+msgid "INVITE: %s (copy)"
+msgstr ""
+
+#: scripts/game.gd:408
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr ""
 
-#: scripts/game.gd:421
+#: scripts/game.gd:425
 msgid "Map failed validation"
 msgstr ""
 
-#: scripts/game.gd:827
+#: scripts/game.gd:831
 #, c-format
 msgid "%s joined"
 msgstr ""
 
-#: scripts/game.gd:842
+#: scripts/game.gd:846
 msgid "CONNECTED — receiving map"
 msgstr ""
 
-#: scripts/game.gd:849
+#: scripts/game.gd:853
 msgid "The host's map is too big"
 msgstr ""
 
-#: scripts/game.gd:988
+#: scripts/game.gd:992
 msgid "GO!"
 msgstr ""
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "PAUSED"
 msgstr ""
 
-#: scripts/game.gd:1024
+#: scripts/game.gd:1028
 msgid "MENU — the match keeps running"
 msgstr ""
 
-#: scripts/game.gd:1028
+#: scripts/game.gd:1032
 msgid "RESUME"
 msgstr ""
 
-#: scripts/game.gd:1029
+#: scripts/game.gd:1033
 msgid "RESTART MATCH"
 msgstr ""
 
-#: scripts/game.gd:1031
+#: scripts/game.gd:1035
 msgid "COPY INVITE"
 msgstr ""
 
-#: scripts/game.gd:1037 scripts/game.gd:1059
+#: scripts/game.gd:1041 scripts/game.gd:1063
 msgid "BACK TO THE EDITOR"
 msgstr ""
 
-#: scripts/game.gd:1038
+#: scripts/game.gd:1042
 msgid "QUIT TO MENU"
 msgstr ""
 
-#: scripts/game.gd:1039
+#: scripts/game.gd:1043
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr ""
 
-#: scripts/game.gd:1057
+#: scripts/game.gd:1061
 msgid "REMATCH"
 msgstr ""
 
-#: scripts/game.gd:1059
+#: scripts/game.gd:1063
 msgid "BACK TO MENU"
 msgstr ""
 
-#: scripts/game.gd:1100
+#: scripts/game.gd:1104
 msgid "MATCH OVER"
 msgstr ""
 
-#: scripts/game.gd:1110 scripts/mode_menu.gd:204
+#: scripts/game.gd:1114 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr ""
 
-#: scripts/game.gd:1135
+#: scripts/game.gd:1139
 msgid "Waiting for the host to start a rematch…"
 msgstr ""
 
@@ -1362,7 +1368,7 @@ msgid "Games near you"
 msgstr ""
 
 #: scripts/menu.gd:499
-msgid "Or join a friend: paste their invite, or type an address"
+msgid "Or join a friend: type their invite words, or an address"
 msgstr ""
 
 #: scripts/menu.gd:499
@@ -1370,7 +1376,7 @@ msgid "Or join a friend: type their address"
 msgstr ""
 
 #: scripts/menu.gd:503
-msgid "invite, or e.g. 192.168.1.20"
+msgid "e.g. grape-otter-lunch, or 192.168.1.20"
 msgstr ""
 
 #: scripts/menu.gd:510

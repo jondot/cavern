@@ -5,7 +5,7 @@
 use bytes::Bytes;
 use godot::prelude::*;
 use iroh::endpoint::{Connection, presets};
-use iroh::{Endpoint, EndpointId};
+use iroh::{Endpoint, EndpointId, SecretKey};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -13,6 +13,15 @@ use tokio::net::UdpSocket;
 
 const ALPN: &[u8] = b"cavern/tunnel/1";
 const PREFIX: &str = "cavern:";
+// Invite codes are three short words people can read out and type ("grape-otter-lunch", ~31 bits).
+// The host's key is made from the words, so whoever has them finds the host. No server needed.
+// Words: EFF short wordlist 1 (CC BY 3.0 US, https://www.eff.org/dice).
+const WORDS: &str = include_str!("words.txt");
+const CODE_WORDS: usize = 3;
+
+fn words() -> Vec<&'static str> {
+    WORDS.lines().filter(|w| !w.is_empty()).collect()
+}
 
 struct CavernNet;
 
@@ -52,7 +61,7 @@ impl IRefCounted for IrohTunnel {
 
 #[godot_api]
 impl IrohTunnel {
-    /// The endpoint id in an invite, or "" when the text holds none.
+    /// The host it names (endpoint id), or "" when the text is no invite code.
     #[func]
     fn parse_invite(text: GString) -> GString {
         GString::from(parse(&text.to_string()).map(|id| id.to_string()).unwrap_or_default().as_str())
@@ -64,8 +73,9 @@ impl IrohTunnel {
         let st = self.st.clone();
         let Some(rt) = self.start() else { return false };
         let target: SocketAddr = ([127, 0, 0, 1], enet_port as u16).into();
+        let code = new_code();
         rt.spawn(async move {
-            if let Err(e) = run_host(st.clone(), target).await {
+            if let Err(e) = run_host(st.clone(), target, code).await {
                 set(&st, |s| fail(s, e));
             }
         });
@@ -94,7 +104,7 @@ impl IrohTunnel {
         port as i64
     }
 
-    /// The invite friends paste to join ("" until online).
+    /// The invite code friends type to join, like K7MX-P3QR ("" until online).
     #[func]
     fn invite(&self) -> GString {
         GString::from(self.st.lock().map(|s| s.invite.clone()).unwrap_or_default().as_str())
@@ -166,8 +176,33 @@ fn fail(s: &mut Shared, e: String) {
     s.error = e;
 }
 
+fn new_code() -> String {
+    let w = words();
+    let r = SecretKey::generate().to_bytes(); // 32 random bytes
+    (0..CODE_WORDS)
+        .map(|i| w[u16::from_le_bytes([r[2 * i], r[2 * i + 1]]) as usize % w.len()])
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+fn code_key(code: &str) -> SecretKey {
+    let h = blake3::derive_key("cavern invite words v1", code.as_bytes());
+    SecretKey::from_bytes(&h)
+}
+
+/// "Grape otter, lunch" -> "grape-otter-lunch"; None when it isn't a code (an address, a name).
+fn norm_code(text: &str) -> Option<String> {
+    let w = words();
+    let t = text.to_lowercase();
+    let parts: Vec<&str> = t.split(|c: char| !c.is_ascii_alphabetic()).filter(|p| !p.is_empty()).collect();
+    (parts.len() == CODE_WORDS && parts.iter().all(|p| w.contains(p))).then(|| parts.join("-"))
+}
+
 fn parse(text: &str) -> Option<EndpointId> {
-    // Find the key anywhere in pasted text (chat apps add words around it).
+    if let Some(c) = norm_code(text) {
+        return Some(code_key(&c).public());
+    }
+    // the long form: cavern:<64 hex>, found anywhere in pasted text
     let t = text.trim();
     let t = t.find(PREFIX).map(|i| &t[i + PREFIX.len()..]).unwrap_or(t);
     let hex: String = t.chars().skip_while(|c| !c.is_ascii_hexdigit()).take_while(|c| c.is_ascii_hexdigit()).collect();
@@ -177,8 +212,11 @@ fn parse(text: &str) -> Option<EndpointId> {
     hex.parse().ok()
 }
 
-async fn endpoint() -> Result<Endpoint, String> {
+async fn endpoint(key: Option<SecretKey>) -> Result<Endpoint, String> {
     let mut b = Endpoint::builder(presets::N0).alpns(vec![ALPN.to_vec()]).proxy_from_env();
+    if let Some(k) = key {
+        b = b.secret_key(k);
+    }
     // Networks that inspect TLS (company proxies) need their own root certificate.
     let extra = std::env::var("CAVERN_EXTRA_CA").or_else(|_| std::env::var("SSL_CERT_FILE"));
     if let Ok(f) = extra {
@@ -198,10 +236,10 @@ async fn endpoint() -> Result<Endpoint, String> {
     Ok(ep)
 }
 
-async fn run_host(st: State, target: SocketAddr) -> Result<(), String> {
-    let ep = endpoint().await?;
+async fn run_host(st: State, target: SocketAddr, code: String) -> Result<(), String> {
+    let ep = endpoint(Some(code_key(&code))).await?;
     set(&st, |s| {
-        s.invite = format!("{PREFIX}{}", ep.id());
+        s.invite = code;
         s.state = "online";
     });
     while let Some(inc) = ep.accept().await {
@@ -227,7 +265,7 @@ async fn run_host(st: State, target: SocketAddr) -> Result<(), String> {
 
 async fn run_join(st: State, id: EndpointId, sock: UdpSocket) -> Result<(), String> {
     set(&st, |s| s.state = "connecting");
-    let ep = endpoint().await?;
+    let ep = endpoint(None).await?;
     let conn = tokio::time::timeout(Duration::from_secs(30), ep.connect(id, ALPN))
         .await
         .map_err(|_| "No answer from that game".to_string())?
@@ -316,4 +354,22 @@ async fn pump(conn: Connection, sock: Arc<UdpSocket>, to: Option<SocketAddr>) {
         _ = streams => {},
     }
     conn.close(0u32.into(), b"bye");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn codes() {
+        assert_eq!(words().len(), 1295);
+        let c = new_code();
+        assert_eq!(c.split('-').count(), 3);
+        let id = code_key(&c).public();
+        assert_eq!(parse(&c.to_uppercase().replace('-', " ")), Some(id));
+        assert_eq!(parse(&format!("  {}  ", c.replace('-', ", "))), Some(id));
+        assert_eq!(parse("192.168.1.20"), None);
+        assert_eq!(parse("localhost"), None);
+        assert_eq!(parse("my-home-pc"), None);
+        assert_ne!(new_code(), new_code());
+    }
 }
