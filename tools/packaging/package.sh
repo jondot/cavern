@@ -15,13 +15,15 @@ rm -rf dist && mkdir -p dist
 for p in windows linux macos; do cp "$PKG/PLAYING.txt" "$B/$p/How to play.txt"; done
 
 echo "== windows"
-(cd "$B/windows" && zip -q "$ROOT/dist/Cavern-$TAG-windows.zip" Cavern.exe "How to play.txt")
+# the game plus its add-on (cavern_net: internet play by invite), which sits next to it
+(cd "$B/windows" && zip -q "$ROOT/dist/Cavern-$TAG-windows.zip" Cavern.exe cavern_net.dll "How to play.txt")
 makensis -V2 -DVERSION="$VER" -DSRC="$B/windows" -DOUT="$ROOT/dist/Cavern-$TAG-windows-setup.exe" "$PKG/installer.nsi"
 
 echo "== linux"
-(cd "$B/linux" && zip -q "$ROOT/dist/Cavern-$TAG-linux.zip" Cavern.x86_64 "How to play.txt")
+(cd "$B/linux" && zip -q "$ROOT/dist/Cavern-$TAG-linux.zip" Cavern.x86_64 libcavern_net.so "How to play.txt")
 APPDIR="$B/Cavern.AppDir"; rm -rf "$APPDIR"; mkdir -p "$APPDIR/usr/bin"
 cp "$B/linux/Cavern.x86_64" "$APPDIR/usr/bin/cavern"
+cp "$B/linux/libcavern_net.so" "$APPDIR/usr/bin/"
 cp "$PKG/cavern.png" "$APPDIR/cavern.png"
 cp "$PKG/cavern.desktop" "$APPDIR/cavern.desktop"
 printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/cavern" "$@"\n' > "$APPDIR/AppRun"
