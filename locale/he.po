@@ -900,105 +900,105 @@ msgstr "משנים את „%s“"
 msgid "Copied \"%s\". Make it your own!"
 msgstr "„%s“ הועתק. תעשו אותו שלכם!"
 
-#: scripts/game.gd:137
+#: scripts/game.gd:141
 #, c-format
 msgid "Could not host on port %s (%s)"
 msgstr "אי אפשר לארח בפורט %s (%s)"
 
-#: scripts/game.gd:148
+#: scripts/game.gd:152
 #, c-format
 msgid "HOSTING :%s — waiting for pilots"
 msgstr "מארחים :%s — מחכים לטייסים"
 
-#: scripts/game.gd:153
+#: scripts/game.gd:173
 #, c-format
 msgid "Could not connect (%s)"
 msgstr "אי אפשר להתחבר (%s)"
 
-#: scripts/game.gd:157
+#: scripts/game.gd:179
 msgid "Connection failed"
 msgstr "החיבור נכשל"
 
-#: scripts/game.gd:159
+#: scripts/game.gd:181
 msgid "Host left"
 msgstr "המארח יצא"
 
-#: scripts/game.gd:162
+#: scripts/game.gd:185
 #, c-format
 msgid "CONNECTING to %s:%s"
 msgstr "מתחברים אל %s:%s"
 
-#: scripts/game.gd:351
+#: scripts/game.gd:404
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC לתפריט"
 
-#: scripts/game.gd:368
+#: scripts/game.gd:421
 msgid "Map failed validation"
 msgstr "המפה לא עברה בדיקה"
 
-#: scripts/game.gd:774
+#: scripts/game.gd:827
 #, c-format
 msgid "%s joined"
 msgstr "%s הצטרף"
 
-#: scripts/game.gd:789
+#: scripts/game.gd:842
 msgid "CONNECTED — receiving map"
 msgstr "מחוברים — המפה בדרך"
 
-#: scripts/game.gd:796
+#: scripts/game.gd:849
 msgid "The host's map is too big"
 msgstr "המפה של המארח גדולה מדי"
 
-#: scripts/game.gd:935
+#: scripts/game.gd:988
 msgid "GO!"
 msgstr "יוצאים!"
 
-#: scripts/game.gd:971
+#: scripts/game.gd:1024
 msgid "PAUSED"
 msgstr "הפסקה"
 
-#: scripts/game.gd:971
+#: scripts/game.gd:1024
 msgid "MENU — the match keeps running"
 msgstr "תפריט — המשחק ממשיך"
 
-#: scripts/game.gd:975
+#: scripts/game.gd:1028
 msgid "RESUME"
 msgstr "להמשיך"
 
-#: scripts/game.gd:976
+#: scripts/game.gd:1029
 msgid "RESTART MATCH"
 msgstr "להתחיל מחדש"
 
-#: scripts/game.gd:981 scripts/game.gd:1003
+#: scripts/game.gd:1037 scripts/game.gd:1059
 msgid "BACK TO THE EDITOR"
 msgstr "חזרה לעורך"
 
-#: scripts/game.gd:982
+#: scripts/game.gd:1038
 msgid "QUIT TO MENU"
 msgstr "יציאה לתפריט"
 
-#: scripts/game.gd:983
+#: scripts/game.gd:1039
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: להמשיך · F1-F5 או Tab: מראה אחר"
 
-#: scripts/game.gd:1001
+#: scripts/game.gd:1057
 msgid "REMATCH"
 msgstr "עוד סיבוב"
 
-#: scripts/game.gd:1003
+#: scripts/game.gd:1059
 msgid "BACK TO MENU"
 msgstr "חזרה לתפריט"
 
-#: scripts/game.gd:1044
+#: scripts/game.gd:1100
 msgid "MATCH OVER"
 msgstr "המשחק נגמר"
 
-#: scripts/game.gd:1054 scripts/mode_menu.gd:204
+#: scripts/game.gd:1110 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "טייס"
 
-#: scripts/game.gd:1079
+#: scripts/game.gd:1135
 msgid "Waiting for the host to start a rematch…"
 msgstr "מחכים שהמארח יתחיל עוד סיבוב…"
 
@@ -1954,19 +1954,19 @@ msgid_plural "best %d-lap race %s by %s"
 msgstr[0] "המרוץ הכי טוב של הקפה %d %s של %s"
 msgstr[1] "המרוץ הכי טוב של %d הקפות %s של %s"
 
-#: scripts/release.gd:78
+#: scripts/release.gd:83
 msgid "Oops! Cavern closed by surprise last time."
 msgstr "אופס! Cavern נסגר פתאום בפעם הקודמת."
 
-#: scripts/release.gd:79
+#: scripts/release.gd:84
 msgid "If it keeps happening, the log files help us find out why."
 msgstr "אם זה קורה שוב, קובצי היומן עוזרים לנו להבין למה."
 
-#: scripts/release.gd:85
+#: scripts/release.gd:90
 msgid "OPEN THE LOG FOLDER"
 msgstr "לפתוח את תיקיית היומן"
 
-#: scripts/editor.gd:1255 scripts/release.gd:88
+#: scripts/editor.gd:1255 scripts/release.gd:93
 msgid "OK"
 msgstr "אישור"
 
@@ -2578,3 +2578,28 @@ msgstr "הדבקה"
 #: scripts/menu.gd:299
 msgid "GET MORE"
 msgstr "עוד מהקהילה"
+
+#: scripts/game.gd:163
+msgid "FINDING YOUR FRIEND'S GAME…"
+msgstr "מחפש את המשחק של החבר שלך…"
+
+#: scripts/game.gd:204
+#, c-format
+msgid "Internet invites are off: %s"
+msgstr "הזמנות דרך האינטרנט כבויות: %s"
+
+#: scripts/game.gd:212
+msgid "INVITE COPIED — paste it to your friends"
+msgstr "ההזמנה הועתקה — הדביקו אותה לחברים"
+
+#: scripts/game.gd:1031
+msgid "COPY INVITE"
+msgstr "העתקת הזמנה"
+
+#: scripts/menu.gd:499
+msgid "Or join a friend: paste their invite, or type an address"
+msgstr "או הצטרפו לחבר: הדביקו את ההזמנה שלו, או הקלידו כתובת"
+
+#: scripts/menu.gd:503
+msgid "invite, or e.g. 192.168.1.20"
+msgstr "הזמנה, או למשל 192.168.1.20"

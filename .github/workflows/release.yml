@@ -21,11 +21,50 @@ permissions:
   contents: write   # create the release and upload its assets
 
 jobs:
+  # The internet-play add-on (native/, Rust + iroh), built on each OS it ships for.
+  native:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p out
+          cd native
+          case "$RUNNER_OS" in
+            Linux) cargo build --release && cp target/release/libcavern_net.so ../out/ ;;
+            Windows) cargo build --release && cp target/release/cavern_net.dll ../out/ ;;
+            macOS)
+              rustup target add x86_64-apple-darwin aarch64-apple-darwin
+              cargo build --release --target x86_64-apple-darwin
+              cargo build --release --target aarch64-apple-darwin
+              lipo -create -output ../out/libcavern_net.dylib \
+                target/x86_64-apple-darwin/release/libcavern_net.dylib target/aarch64-apple-darwin/release/libcavern_net.dylib ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ runner.os }}
+          path: out/
+
   export:
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: addons/cavern_net/bin/
 
       - uses: actions/cache@v4
         with:

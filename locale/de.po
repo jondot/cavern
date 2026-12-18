@@ -900,105 +900,105 @@ msgstr "Du änderst „%s“"
 msgid "Copied \"%s\". Make it your own!"
 msgstr "„%s“ kopiert. Mach es zu deinem!"
 
-#: scripts/game.gd:137
+#: scripts/game.gd:141
 #, c-format
 msgid "Could not host on port %s (%s)"
 msgstr "Konnte kein Spiel auf Port %s starten (%s)"
 
-#: scripts/game.gd:148
+#: scripts/game.gd:152
 #, c-format
 msgid "HOSTING :%s — waiting for pilots"
 msgstr "SPIEL OFFEN :%s — warte auf Piloten"
 
-#: scripts/game.gd:153
+#: scripts/game.gd:173
 #, c-format
 msgid "Could not connect (%s)"
 msgstr "Konnte nicht verbinden (%s)"
 
-#: scripts/game.gd:157
+#: scripts/game.gd:179
 msgid "Connection failed"
 msgstr "Verbindung fehlgeschlagen"
 
-#: scripts/game.gd:159
+#: scripts/game.gd:181
 msgid "Host left"
 msgstr "Der Gastgeber ist weg"
 
-#: scripts/game.gd:162
+#: scripts/game.gd:185
 #, c-format
 msgid "CONNECTING to %s:%s"
 msgstr "VERBINDE mit %s:%s"
 
-#: scripts/game.gd:351
+#: scripts/game.gd:404
 #, c-format
 msgid "%s  —  ESC for menu"
 msgstr "%s  —  ESC fürs Menü"
 
-#: scripts/game.gd:368
+#: scripts/game.gd:421
 msgid "Map failed validation"
 msgstr "Die Karte hat die Prüfung nicht bestanden"
 
-#: scripts/game.gd:774
+#: scripts/game.gd:827
 #, c-format
 msgid "%s joined"
 msgstr "%s ist dabei"
 
-#: scripts/game.gd:789
+#: scripts/game.gd:842
 msgid "CONNECTED — receiving map"
 msgstr "VERBUNDEN — Karte kommt"
 
-#: scripts/game.gd:796
+#: scripts/game.gd:849
 msgid "The host's map is too big"
 msgstr "Die Karte des Gastgebers ist zu groß"
 
-#: scripts/game.gd:935
+#: scripts/game.gd:988
 msgid "GO!"
 msgstr "LOS!"
 
-#: scripts/game.gd:971
+#: scripts/game.gd:1024
 msgid "PAUSED"
 msgstr "PAUSE"
 
-#: scripts/game.gd:971
+#: scripts/game.gd:1024
 msgid "MENU — the match keeps running"
 msgstr "MENÜ — das Spiel läuft weiter"
 
-#: scripts/game.gd:975
+#: scripts/game.gd:1028
 msgid "RESUME"
 msgstr "WEITER"
 
-#: scripts/game.gd:976
+#: scripts/game.gd:1029
 msgid "RESTART MATCH"
 msgstr "NEU STARTEN"
 
-#: scripts/game.gd:981 scripts/game.gd:1003
+#: scripts/game.gd:1037 scripts/game.gd:1059
 msgid "BACK TO THE EDITOR"
 msgstr "ZURÜCK ZUM EDITOR"
 
-#: scripts/game.gd:982
+#: scripts/game.gd:1038
 msgid "QUIT TO MENU"
 msgstr "ZUM MENÜ"
 
-#: scripts/game.gd:983
+#: scripts/game.gd:1039
 msgid "Esc / Start resumes · F1-F5 or Tab flips the style"
 msgstr "Esc / Start: weiter · F1-F5 oder Tab: anderer Stil"
 
-#: scripts/game.gd:1001
+#: scripts/game.gd:1057
 msgid "REMATCH"
 msgstr "REVANCHE"
 
-#: scripts/game.gd:1003
+#: scripts/game.gd:1059
 msgid "BACK TO MENU"
 msgstr "ZURÜCK ZUM MENÜ"
 
-#: scripts/game.gd:1044
+#: scripts/game.gd:1100
 msgid "MATCH OVER"
 msgstr "SPIEL VORBEI"
 
-#: scripts/game.gd:1054 scripts/mode_menu.gd:204
+#: scripts/game.gd:1110 scripts/mode_menu.gd:204
 msgid "PILOT"
 msgstr "PILOT"
 
-#: scripts/game.gd:1079
+#: scripts/game.gd:1135
 msgid "Waiting for the host to start a rematch…"
 msgstr "Warte, bis der Gastgeber eine Revanche startet…"
 
@@ -1954,19 +1954,19 @@ msgid_plural "best %d-lap race %s by %s"
 msgstr[0] "bestes Rennen mit %d Runde %s von %s"
 msgstr[1] "bestes Rennen mit %d Runden %s von %s"
 
-#: scripts/release.gd:78
+#: scripts/release.gd:83
 msgid "Oops! Cavern closed by surprise last time."
 msgstr "Hoppla! Cavern ist letztes Mal plötzlich zugegangen."
 
-#: scripts/release.gd:79
+#: scripts/release.gd:84
 msgid "If it keeps happening, the log files help us find out why."
 msgstr "Wenn das öfter passiert, helfen uns die Logdateien, herauszufinden, warum."
 
-#: scripts/release.gd:85
+#: scripts/release.gd:90
 msgid "OPEN THE LOG FOLDER"
 msgstr "LOG-ORDNER ÖFFNEN"
 
-#: scripts/editor.gd:1255 scripts/release.gd:88
+#: scripts/editor.gd:1255 scripts/release.gd:93
 msgid "OK"
 msgstr "OK"
 
@@ -2578,3 +2578,28 @@ msgstr "EINFÜGEN"
 #: scripts/menu.gd:299
 msgid "GET MORE"
 msgstr "MEHR HOLEN"
+
+#: scripts/game.gd:163
+msgid "FINDING YOUR FRIEND'S GAME…"
+msgstr "SUCHE DAS SPIEL DEINES FREUNDES…"
+
+#: scripts/game.gd:204
+#, c-format
+msgid "Internet invites are off: %s"
+msgstr "Einladungen übers Internet sind aus: %s"
+
+#: scripts/game.gd:212
+msgid "INVITE COPIED — paste it to your friends"
+msgstr "EINLADUNG KOPIERT — schick sie deinen Freunden"
+
+#: scripts/game.gd:1031
+msgid "COPY INVITE"
+msgstr "EINLADUNG KOPIEREN"
+
+#: scripts/menu.gd:499
+msgid "Or join a friend: paste their invite, or type an address"
+msgstr "Oder tritt einem Freund bei: Einladung einfügen oder Adresse eingeben"
+
+#: scripts/menu.gd:503
+msgid "invite, or e.g. 192.168.1.20"
+msgstr "Einladung, oder z. B. 192.168.1.20"

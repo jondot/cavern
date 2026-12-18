@@ -4,3 +4,5 @@ addons/godot-rapier2d/
 .tools/
 build/
 dist/
+native/target/
+addons/cavern_net/bin/

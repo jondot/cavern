@@ -77,6 +77,10 @@ var _results_list: VBoxContainer
 var _results_title: Label
 var _rematch_btn: Button
 var _restart_btn: Button
+var tunnel: RefCounted          # IrohTunnel (native add-on): internet play by invite, no port forwarding
+var _tunnel_port := 0           # client: the local end of the tunnel ENet talks to
+var _tunnel_shown := ""         # the last tunnel state told to the players
+var _invite_btn: Button
 
 
 func _ready() -> void:
@@ -146,20 +150,66 @@ func _ready() -> void:
 			_begin_round()
 			add_child(LanScript.new().advertise(self))   # friends on the same network see this game listed
 			_set_message(tr("HOSTING :%s — waiting for pilots") % App.settings["port"], 3.0)
+			if Release.internet_available():
+				tunnel = ClassDB.instantiate(&"IrohTunnel")
+				tunnel.host(int(App.settings["port"]))
 		"client":
-			var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
-			var err: int = peer.create_client(str(App.settings["address"]), int(App.settings["port"])) if peer else ERR_UNAVAILABLE
-			if err != OK:
-				_fail(tr("Could not connect (%s)") % error_string(err))
-				return
-			multiplayer.multiplayer_peer = peer
-			multiplayer.connected_to_server.connect(_on_connected)
-			multiplayer.connection_failed.connect(func(): _fail(tr("Connection failed")))
-			multiplayer.server_disconnected.connect(func():
-				_fail(tr("Host left"))
-				set_process(false)            # the peer is closed: stop polling it
-				set_physics_process(false))
-			_set_message(tr("CONNECTING to %s:%s") % [App.settings["address"], App.settings["port"]], 0.0)
+			var address := str(App.settings["address"])
+			if Release.internet_available():
+				tunnel = ClassDB.instantiate(&"IrohTunnel")
+				if tunnel.parse_invite(address) != "":
+					_tunnel_port = tunnel.join(address)   # a local port; packets wait there until the tunnel is up
+					_connect_enet("127.0.0.1", _tunnel_port)
+					_set_message(tr("FINDING YOUR FRIEND'S GAME…"), 0.0)
+					return
+				tunnel = null
+			_connect_enet(address, int(App.settings["port"]))
+
+
+func _connect_enet(address: String, port: int) -> void:
+	var peer = ClassDB.instantiate(&"ENetMultiplayerPeer")
+	var err: int = peer.create_client(address, port) if peer else ERR_UNAVAILABLE
+	if err != OK:
+		_fail(tr("Could not connect (%s)") % error_string(err))
+		return
+	if _tunnel_port:
+		peer.get_peer(1).set_timeout(0, 20000, 40000)   # finding the host can take a while
+	multiplayer.multiplayer_peer = peer
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(func(): _fail(tr("Connection failed")))
+	multiplayer.server_disconnected.connect(func():
+		_fail(tr("Host left"))
+		set_process(false)            # the peer is closed: stop polling it
+		set_physics_process(false))
+	if _tunnel_port == 0:
+		_set_message(tr("CONNECTING to %s:%s") % [address, port], 0.0)
+
+
+func _poll_tunnel() -> void:
+	## the tunnel works in its own threads; we look at it a few times a second
+	if tunnel == null or Engine.get_process_frames() % 10 != 0:
+		return
+	var st: Dictionary = tunnel.status()
+	var shown := str(st["state"])
+	if shown == _tunnel_shown:
+		return
+	_tunnel_shown = shown
+	match st["state"]:
+		"online":   # host: the invite exists now
+			_copy_invite()
+		"failed":
+			if App.mode == "client":
+				_fail(str(st["error"]))
+			else:
+				_set_message(tr("Internet invites are off: %s") % st["error"], 6.0)
+	if _invite_btn:
+		_invite_btn.visible = tunnel.invite() != ""
+
+
+func _copy_invite() -> void:
+	DisplayServer.clipboard_set(tunnel.invite())
+	print("invite: ", tunnel.invite())   # the log has it too
+	_set_message(tr("INVITE COPIED — paste it to your friends"), 6.0)
 
 
 # ------------------------------------------------------------------ views
@@ -239,6 +289,7 @@ func _build_views() -> void:
 
 
 func _process(delta: float) -> void:
+	_poll_tunnel()
 	var me := multiplayer.get_unique_id()
 	if match_state == "countdown":
 		var before := ceili(state_t)
@@ -329,6 +380,8 @@ func leave() -> void:
 	Sound.muffle_music(false)
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
+	if tunnel:
+		tunnel.stop()
 	quit_to_menu.emit()
 
 
@@ -975,6 +1028,9 @@ func _build_overlays() -> void:
 	pv.add_child(Ui.item("RESUME", func(): set_paused(false)))
 	_restart_btn = Ui.item("RESTART MATCH", rematch)
 	pv.add_child(_restart_btn)
+	_invite_btn = Ui.item("COPY INVITE", _copy_invite)
+	_invite_btn.visible = false
+	pv.add_child(_invite_btn)
 	# a level editor "Test fly" (App.test_map set): leave() goes back to the editor (main.show_menu),
 	# and Quit to menu forgets the test map first so it really reaches the menu
 	if App.test_map != "":

@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.5
+reloadable = false
+
+[libraries]
+linux.x86_64 = "res://addons/cavern_net/bin/libcavern_net.so"
+windows.x86_64 = "res://addons/cavern_net/bin/cavern_net.dll"
+macos = "res://addons/cavern_net/bin/libcavern_net.dylib"

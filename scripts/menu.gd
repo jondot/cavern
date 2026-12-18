@@ -496,11 +496,11 @@ func _page_online(stack: Node) -> void:
 	lan_list.add_theme_constant_override("separation", 6)
 	p.add_child(lan_list)
 	_fill_lan()
-	p.add_child(Ui.caption("Or join a friend: type their address", 13))
+	p.add_child(Ui.caption("Or join a friend: paste their invite, or type an address" if Release.internet_available() else "Or join a friend: type their address", 13))
 	var addr_edit := LineEdit.new(); addr_edit.text = App.settings["address"]
 	addr_edit.text_changed.connect(func(t): App.settings["address"] = t)
 	addr_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	addr_edit.placeholder_text = "e.g. 192.168.1.20"
+	addr_edit.placeholder_text = "invite, or e.g. 192.168.1.20" if Release.internet_available() else "e.g. 192.168.1.20"
 	var port_edit := LineEdit.new(); port_edit.text = str(App.settings["port"])
 	port_edit.custom_minimum_size.x = 90
 	port_edit.tooltip_text = "port"

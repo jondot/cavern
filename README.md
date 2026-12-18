@@ -48,7 +48,7 @@ The menus use plain words and big targets (no dropdowns), in a quiet column over
   split-screen pilots and how many wins it takes, then **Start**. **More levels** adds levels from friends or the community pack
 - **Missions**: Flight School (the tutorial) and 8 missions, alone or as two pilots.
 - **Play online**: host (same cave picker), join a game listed under *Games near you*, or join a friend by
-  address, or get caves from any level server address.
+  pasting their invite (or typing an address), or get caves from any level server address.
 - **Make a level**: the level maker (see below).
 - **Rules** and **Records**: game mode and match rules; fastest races and top pilots.
 - **Options**: volume / music / sounds, full screen (always drawn at your screen's real resolution), Resolution Full/75%/50% for slower computers, screen shake, graphics Fancy/Fast, no-tearing
@@ -342,14 +342,20 @@ other ships are drawn 100 ms in the past from a snapshot buffer, so they move sm
 hits. The host **streams the map JSON to joining clients**, who cache it — a client never needs the map
 in advance. Each client can bring 1–2 local pilots, the host up to 4. Default port 7777/UDP.
 
-Games on your network show up on the Online page under **Games near you**; press one to join. To play
-across the internet, the host's router must let UDP port 7777 in (port forwarding) and the others type the
-host's public address. A tool like Tailscale or ZeroTier makes two homes look like one network, so
-*Games near you* works without touching the router.
+Games on your network show up on the Online page under **Games near you**; press one to join.
+
+**Across the internet, by invite.** When you host, the game copies an invite (`cavern:` and a long key)
+to your clipboard; send it to friends in any chat app, and they paste it into the join box. No router
+settings: the add-on in `native/` (Rust, [iroh](https://iroh.computer)) connects the two computers
+directly when it can, and through a public relay when it can't, carrying the same game traffic.
+**Copy invite** in the in-game menu copies it again. Building from source needs Rust for this:
+`./run.sh native`. Without it the game still runs, and online play is by address (port forwarding of
+UDP 7777, or Tailscale / ZeroTier so *Games near you* works).
 
 How well it's tested: `./run.sh check` plays real host/client games over loopback on one machine, including
-through a relay that adds ~130 ms of lag and jitter, and finds the game through the LAN broadcast. It hasn't
-been tested between two real computers over Wi-Fi or the internet yet.
+through a relay that adds ~130 ms of lag and jitter, finds the game through the LAN broadcast, and joins
+by invite through iroh. Joining by invite has worked between two programs on one cloud machine, both
+directly and forced through the relay; not yet between two homes.
 
 ## Maps (data: `maps/*.json`, format `cavern-map/1`)
 

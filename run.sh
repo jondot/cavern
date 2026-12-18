@@ -13,6 +13,7 @@
 #   ./run.sh thumbs               render the level-picker pictures (maps/thumbs/); rerun after changing a map
 #   ./run.sh check                headless smoke test (local + loopback netplay + missile test)
 #   ./run.sh test [name]          headless gameplay tests (every tests/*_test.gd, or just tests/<name>_test.gd)
+#   ./run.sh native               build the internet-play add-on (native/, needs Rust) for this computer
 #   ./run.sh export [platform|all] release builds into build/<platform>/ (linux windows macos web; default all)
 #   ./run.sh test                 headless gameplay tests (missiles; match flow; audio; power-ups; environment)
 #
@@ -95,6 +96,17 @@ case "$cmd" in
     echo "Serving maps on http://127.0.0.1:8000/index.json (Ctrl-C to stop)"
     cd maps && exec python3 -m http.server 8000 ;;
   editor) exec "$G" --path . --editor ;;
+  native)
+    # Internet play by invite (iroh). Without it the game still runs; online is then LAN / address only.
+    command -v cargo >/dev/null || { echo "Needs Rust: https://rustup.rs" >&2; exit 1; }
+    (cd native && cargo build --release)
+    mkdir -p addons/cavern_net/bin
+    case "$(uname -s)" in
+      Darwin) cp native/target/release/libcavern_net.dylib addons/cavern_net/bin/ ;;
+      MINGW*|MSYS*|CYGWIN*) cp native/target/release/cavern_net.dll addons/cavern_net/bin/ ;;
+      *) cp native/target/release/libcavern_net.so addons/cavern_net/bin/ ;;
+    esac
+    echo "Built addons/cavern_net/bin/" ;;
   thumbs)
     if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then X="xvfb-run -a -s \"-screen 0 1280x720x24\""; else X=""; fi
     rm -f maps/thumbs/*.webp
@@ -148,6 +160,22 @@ case "$cmd" in
       grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
     done
     grep -q "\[t5 peer" $LOGS/cavern-client.log || { echo "client never reached t5"; exit 1; }
+    if ls addons/cavern_net/bin/*cavern_net* >/dev/null 2>&1; then
+      # joining by invite through the internet (iroh): needs internet, so a miss only warns
+      echo "== internet invite"
+      IPORT=$(( PORT + 3 ))
+      "$G" --headless --path . -- --host --port=$IPORT --demo --players=1 --quit_after=30 --trace >$LOGS/cavern-inv-host.log 2>&1 &
+      INV=""
+      for _ in $(seq 1 30); do sleep 1; INV=$(grep -o "cavern:[0-9a-f]*" $LOGS/cavern-inv-host.log | head -1 || true); [ -n "$INV" ] && break; done
+      if [ -n "$INV" ]; then
+        "$G" --headless --path . -- --join="$INV" --demo --players=1 --quit_after=15 --trace >$LOGS/cavern-inv-client.log 2>&1 || true
+      fi
+      wait
+      for l in inv-host inv-client; do
+        [ -f $LOGS/cavern-$l.log ] && grep -q "SCRIPT ERROR" $LOGS/cavern-$l.log && { echo "$l errors:"; grep -A3 "SCRIPT ERROR" $LOGS/cavern-$l.log; exit 1; }
+      done
+      grep -q "\[t10 peer" $LOGS/cavern-inv-client.log 2>/dev/null && echo "joined by invite" || echo "WARNING: joining by invite did not work (no internet here?)"
+    fi
     echo "== loopback game modes (race lap, then cargo pod, mirrored on the client)"
     "$G" --headless --path . -- --host --port=$PORT --demo --players=1 --map=low-g-arena --mode=race --quit_after=12 --trace \
       --test=res://tests/modes_net.gd >$LOGS/cavern-modes-host.log 2>&1 &

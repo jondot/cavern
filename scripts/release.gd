@@ -34,6 +34,11 @@ static func online_available() -> bool:
 	return ClassDB.class_exists(&"ENetMultiplayerPeer") and not OS.has_feature("web")
 
 
+static func internet_available() -> bool:
+	## invites through the internet (no port forwarding) need the cavern_net add-on (iroh)
+	return online_available() and ClassDB.class_exists(&"IrohTunnel")
+
+
 static func begin_session() -> void:
 	## called once at startup (App._ready). Leftover lock files of processes that no longer run
 	## mean a run that never reached Sound.quit(): a crash, a kill or a power cut.
